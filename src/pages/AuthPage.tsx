@@ -50,8 +50,8 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
           setErrorMsg('Please enter your full name.');
           return;
         }
-        if (password.length < 8) {
-          setErrorMsg('Password must be at least 8 characters.');
+        if (password.length < 6) {
+          setErrorMsg('Password must be at least 6 characters.');
           return;
         }
         const res = await signUpWithEmail(fullName, email, password);
@@ -70,6 +70,8 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
           setInfoMsg('Password reset instructions have been sent to your email.');
         }
       }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Authentication request failed. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -81,6 +83,8 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
     try {
       const res = await signInWithGoogle();
       if (res.error) setErrorMsg(res.error);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Google sign-in failed. Please try again.');
     } finally {
       setBusy(false);
     }
@@ -236,7 +240,7 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                 <>
                   <button
                     type="button"
-                    disabled={busy || !configStatus.supabaseConfigured}
+                    disabled={busy}
                     onClick={handleGoogleSignIn}
                     className="w-full flex items-center justify-center gap-2.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] py-2.5 px-4 text-sm font-medium text-[#171918] dark:text-[#F7F7F4] hover:bg-[#ECECE7] dark:hover:bg-[#252925] transition-colors disabled:opacity-50"
                   >
@@ -339,10 +343,10 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                       id="auth-password"
                       type="password"
                       required
-                      minLength={8}
+                      minLength={6}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      placeholder="Minimum 8 characters"
+                      placeholder="Minimum 6 characters or digits"
                       className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm text-[#171918] dark:text-[#F7F7F4] focus:border-[#171918] dark:focus:border-[#B7D96C] focus:outline-none"
                     />
                   </div>
@@ -350,7 +354,7 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
 
                 <button
                   type="submit"
-                  disabled={busy || !configStatus.supabaseConfigured}
+                  disabled={busy}
                   className="w-full rounded-lg bg-[#B7D96C] py-3 px-4 text-sm font-semibold text-[#171918] hover:bg-[#A6CA5A] transition-colors disabled:opacity-50"
                 >
                   {busy

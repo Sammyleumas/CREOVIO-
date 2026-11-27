@@ -76,20 +76,42 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     applyTheme(theme === 'dark' ? 'light' : 'dark');
   }, [applyTheme, theme]);
 
+  const hydratePublicClient = useCallback(async () => {
+    if (isSupabaseClientConfigured()) {
+      return getSupabaseClient();
+    }
+    try {
+      const pubRes = await fetch('/api/config/public');
+      const ct = pubRes.headers.get('content-type') || '';
+      if (pubRes.ok && ct.includes('application/json')) {
+        const pub = (await pubRes.json()) as {
+          supabaseUrl?: string | null;
+          supabasePublishableKey?: string | null;
+        };
+        const hydrated = ensureSupabaseClient(pub.supabaseUrl, pub.supabasePublishableKey);
+        if (hydrated) {
+          setConfigStatus((prev) => ({
+            ...prev,
+            supabaseConfigured: true,
+            supabaseUrl: pub.supabaseUrl ?? prev.supabaseUrl,
+          }));
+        }
+        return hydrated;
+      }
+    } catch {
+      // Fallback API unavailable
+    }
+    return getSupabaseClient();
+  }, []);
+
   const loadConfigStatus = useCallback(async () => {
     try {
       const res = await fetch('/api/config/status');
-      if (res.ok) {
+      const ct = res.headers.get('content-type') || '';
+      if (res.ok && ct.includes('application/json')) {
         const data = (await res.json()) as ServiceConfigStatus;
         if (!isSupabaseClientConfigured()) {
-          const pubRes = await fetch('/api/config/public');
-          if (pubRes.ok) {
-            const pub = (await pubRes.json()) as {
-              supabaseUrl?: string | null;
-              supabasePublishableKey?: string | null;
-            };
-            ensureSupabaseClient(pub.supabaseUrl, pub.supabasePublishableKey);
-          }
+          await hydratePublicClient();
         }
         setConfigStatus({
           ...data,
@@ -99,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // Server status unavailable during initial boot; keep defaults
     }
-  }, []);
+  }, [hydratePublicClient]);
 
   const loadWorkspaceData = useCallback(async (activeSession: Session | null) => {
     if (!activeSession) {
@@ -162,7 +184,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
-    let subscription: { unsubscribe: () => void } | null = null;
 
     async function init() {
       await loadConfigStatus();
@@ -179,38 +200,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(data.session?.user ?? null);
       await loadWorkspaceData(data.session);
       if (mounted) setLoading(false);
-
-      const { data: authListener } = client.auth.onAuthStateChange((_event, nextSession) => {
-        setSession(nextSession);
-        setUser(nextSession?.user ?? null);
-        void loadWorkspaceData(nextSession);
-      });
-      subscription = authListener.subscription;
     }
 
     init();
 
     return () => {
       mounted = false;
-      subscription?.unsubscribe();
     };
   }, [loadConfigStatus, loadWorkspaceData]);
 
-  const signInWithEmail = useCallback(async (email: string, password: string): Promise<AuthActionResult> => {
+  useEffect(() => {
     const client = getSupabaseClient();
-    if (!client) {
-      return { error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.' };
-    }
-    const { error } = await client.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) return { error: error.message };
-    return {};
-  }, []);
+    if (!client) return;
+
+    const { data: authListener } = client.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setUser(nextSession?.user ?? null);
+      void loadWorkspaceData(nextSession);
+    });
+
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
+  }, [configStatus.supabaseConfigured, loadWorkspaceData]);
+
+  const signInWithEmail = useCallback(
+    async (email: string, password: string): Promise<AuthActionResult> => {
+      const client = getSupabaseClient() ?? (await hydratePublicClient());
+      if (!client) {
+        return {
+          error:
+            'Supabase client is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your deployment environment variables.',
+        };
+      }
+      const { data, error } = await client.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) return { error: error.message };
+      if (data.session) {
+        setSession(data.session);
+        setUser(data.user ?? data.session.user ?? null);
+        void loadWorkspaceData(data.session);
+      }
+      return {};
+    },
+    [hydratePublicClient, loadWorkspaceData]
+  );
 
   const signUpWithEmail = useCallback(
     async (fullName: string, email: string, password: string): Promise<AuthActionResult> => {
-      const client = getSupabaseClient();
+      const client = getSupabaseClient() ?? (await hydratePublicClient());
       if (!client) {
-        return { error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.' };
+        return {
+          error:
+            'Supabase client is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your deployment environment variables.',
+        };
       }
       const { data, error } = await client.auth.signUp({
         email: email.trim(),
@@ -221,16 +263,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         },
       });
       if (error) return { error: error.message };
+      if (data.session) {
+        setSession(data.session);
+        setUser(data.user ?? data.session.user ?? null);
+        void loadWorkspaceData(data.session);
+      }
       const needsVerification = Boolean(data.user && !data.session);
       return { needsEmailVerification: needsVerification };
     },
-    []
+    [hydratePublicClient, loadWorkspaceData]
   );
 
   const signInWithGoogle = useCallback(async (): Promise<AuthActionResult> => {
-    const client = getSupabaseClient();
+    const client = getSupabaseClient() ?? (await hydratePublicClient());
     if (!client) {
-      return { error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.' };
+      return {
+        error:
+          'Supabase client is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your deployment environment variables.',
+      };
     }
     const { error } = await client.auth.signInWithOAuth({
       provider: 'google',
@@ -240,32 +290,44 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     if (error) return { error: error.message };
     return {};
-  }, []);
+  }, [hydratePublicClient]);
 
-  const sendPasswordReset = useCallback(async (email: string): Promise<AuthActionResult> => {
-    const client = getSupabaseClient();
-    if (!client) {
-      return { error: 'Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.' };
-    }
-    const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/auth?mode=reset`,
-    });
-    if (error) return { error: error.message };
-    return {};
-  }, []);
+  const sendPasswordReset = useCallback(
+    async (email: string): Promise<AuthActionResult> => {
+      const client = getSupabaseClient() ?? (await hydratePublicClient());
+      if (!client) {
+        return {
+          error:
+            'Supabase client is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your deployment environment variables.',
+        };
+      }
+      const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/auth?mode=reset`,
+      });
+      if (error) return { error: error.message };
+      return {};
+    },
+    [hydratePublicClient]
+  );
 
-  const resendVerificationEmail = useCallback(async (email: string): Promise<AuthActionResult> => {
-    const client = getSupabaseClient();
-    if (!client) {
-      return { error: 'Supabase is not configured.' };
-    }
-    const { error } = await client.auth.resend({
-      type: 'signup',
-      email: email.trim(),
-    });
-    if (error) return { error: error.message };
-    return {};
-  }, []);
+  const resendVerificationEmail = useCallback(
+    async (email: string): Promise<AuthActionResult> => {
+      const client = getSupabaseClient() ?? (await hydratePublicClient());
+      if (!client) {
+        return {
+          error:
+            'Supabase client is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your deployment environment variables.',
+        };
+      }
+      const { error } = await client.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+      });
+      if (error) return { error: error.message };
+      return {};
+    },
+    [hydratePublicClient]
+  );
 
   const signOut = useCallback(async () => {
     const client = getSupabaseClient();

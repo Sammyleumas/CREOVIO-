@@ -342,7 +342,7 @@ async function logActivity(
   });
 }
 
-async function startServer() {
+export async function createApiApp() {
   const app = express();
   app.set('trust proxy', 1);
 
@@ -2170,6 +2170,12 @@ async function startServer() {
     });
   });
 
+  return app;
+}
+
+async function startServer() {
+  const app = await createApiApp();
+
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -2190,7 +2196,9 @@ async function startServer() {
   });
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start CREOVIO server:', err);
-  process.exit(1);
-});
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Failed to start CREOVIO server:', err);
+    process.exit(1);
+  });
+}

@@ -1,11 +1,18 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 const envMeta = (import.meta as unknown as { env?: Record<string, unknown> }).env ?? {};
-const initialUrl = typeof envMeta.VITE_SUPABASE_URL === 'string' ? envMeta.VITE_SUPABASE_URL.trim() : '';
+const initialUrl =
+  (typeof envMeta.VITE_SUPABASE_URL === 'string' && envMeta.VITE_SUPABASE_URL.trim()) ||
+  (typeof envMeta.NEXT_PUBLIC_SUPABASE_URL === 'string' && envMeta.NEXT_PUBLIC_SUPABASE_URL.trim()) ||
+  '';
 const initialPublishableKey =
   (typeof envMeta.VITE_SUPABASE_ANON_KEY === 'string' && envMeta.VITE_SUPABASE_ANON_KEY.trim()) ||
   (typeof envMeta.VITE_SUPABASE_PUBLISHABLE_KEY === 'string' &&
     envMeta.VITE_SUPABASE_PUBLISHABLE_KEY.trim()) ||
+  (typeof envMeta.NEXT_PUBLIC_SUPABASE_ANON_KEY === 'string' &&
+    envMeta.NEXT_PUBLIC_SUPABASE_ANON_KEY.trim()) ||
+  (typeof envMeta.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY === 'string' &&
+    envMeta.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.trim()) ||
   '';
 
 function isValidPublicConfig(url: string, key: string): boolean {
