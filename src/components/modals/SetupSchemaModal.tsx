@@ -188,7 +188,7 @@ export function SetupSchemaModal({ isOpen, onClose, configStatus }: SetupSchemaM
               <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
                 Missing tables on your Supabase database:{' '}
                 <code className="font-mono">{verification.missingTables.join(', ')}</code>. Run the
-                5 SQL migrations below in your Supabase SQL Editor without resetting existing data.
+                6 SQL migrations below in your Supabase SQL Editor without resetting existing data.
               </p>
             )}
           </div>
@@ -217,7 +217,7 @@ export function SetupSchemaModal({ isOpen, onClose, configStatus }: SetupSchemaM
           </div>
 
           <div className="space-y-2">
-            <h3 className="font-semibold">2. Run PostgreSQL &amp; Private Storage Migrations</h3>
+            <h3 className="font-semibold">2. Run PostgreSQL, Storage &amp; Collaboration Migrations</h3>
             <p className="text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
               In your Supabase Dashboard SQL Editor, execute in order:{' '}
               <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">
@@ -235,13 +235,17 @@ export function SetupSchemaModal({ isOpen, onClose, configStatus }: SetupSchemaM
               <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">
                 0004_phase4_project_website_builder.sql
               </code>
-              , and{' '}
+              ,{' '}
               <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">
                 0005_phase5_client_portal_and_access.sql
               </code>
+              , and{' '}
+              <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">
+                0006_phase6_collaboration_messaging_revisions_approvals.sql
+              </code>
               . This creates all CREOVIO tables, the <strong>private</strong>{' '}
               <code className="font-mono text-xs">creovio-files</code> bucket, tenant-isolated
-              RLS policies, the Phase 4 website builder schema, and Phase 5 client portal access tables.
+              RLS policies, and Phase 6 real-time collaboration &amp; approval tables with Supabase Realtime replication enabled.
             </p>
           </div>
 

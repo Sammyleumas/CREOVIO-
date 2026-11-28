@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   BarChart3,
+  Bell,
+  Check,
   CreditCard,
   FolderKanban,
   LayoutDashboard,
@@ -25,12 +27,19 @@ import type {
   ProjectRecord,
   WorkspaceMember,
 } from '../types/database';
+import type { CreatorNotificationRecord } from '../types/collaboration';
 import {
   fetchClients,
   fetchDashboardSnapshot,
   fetchProjects,
   fetchTeamMembers,
 } from '../lib/workspaceApi';
+import {
+  fetchCreatorNotifications,
+  markAllCreatorNotificationsRead,
+  markCreatorNotificationRead,
+} from '../lib/collaborationApi';
+import { getSupabaseClient } from '../lib/supabase';
 import {
   DashboardOverview,
   type WorkspaceSection,
@@ -42,6 +51,8 @@ import { ClientsManagerView } from '../components/workspace/ClientsManagerView';
 import { TeamManagerView } from '../components/workspace/TeamManagerView';
 import { CreateProjectWizard } from '../components/workspace/CreateProjectWizard';
 import { ProjectFilesManager } from '../components/workspace/ProjectFilesManager';
+import { ProjectCollaborationHub } from '../components/collaboration/ProjectCollaborationHub';
+import { formatRelativeTime } from '../components/workspace/helpers';
 
 interface WorkspaceShellPageProps {
   onNavigate: (route: AppRoute) => void;
@@ -74,14 +85,29 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
   const [dataError, setDataError] = useState<string | null>(null);
 
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [projectInitialTab, setProjectInitialTab] = useState<'files' | 'collaboration'>('files');
   const [uploadProjectId, setUploadProjectId] = useState<string>('');
+  const [messagesProjectId, setMessagesProjectId] = useState<string>('');
   const [wizardOpen, setWizardOpen] = useState(false);
   const [openAddClientFlag, setOpenAddClientFlag] = useState(false);
+
+  const [notifications, setNotifications] = useState<CreatorNotificationRecord[]>([]);
+  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+  const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
 
   const accessToken = session?.access_token || '';
   const workspaceId = workspace?.id || '';
   const userId = user?.id || '';
   const actorName = profile?.full_name || user?.email || 'Creator';
+
+  const loadNotifications = useCallback(async () => {
+    if (!accessToken) return;
+    const res = await fetchCreatorNotifications(accessToken);
+    if (res.data) {
+      setNotifications(res.data.notifications);
+      setUnreadNotifCount(res.data.unreadCount);
+    }
+  }, [accessToken]);
 
   const loadAllWorkspaceRecords = useCallback(async () => {
     if (!accessToken || !workspaceId) return;
@@ -109,13 +135,41 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
 
   useEffect(() => {
     void loadAllWorkspaceRecords();
-  }, [loadAllWorkspaceRecords]);
+    void loadNotifications();
+  }, [loadAllWorkspaceRecords, loadNotifications]);
+
+  useEffect(() => {
+    const supabase = getSupabaseClient();
+    if (!supabase || !userId || !accessToken) return;
+    const channel = supabase
+      .channel(`creator-notifications-${userId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${userId}`,
+        },
+        () => {
+          void loadNotifications();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [userId, accessToken, loadNotifications]);
 
   useEffect(() => {
     if (projects.length > 0 && !projects.some((p) => p.id === uploadProjectId)) {
       setUploadProjectId(projects[0].id);
     }
-  }, [projects, uploadProjectId]);
+    if (projects.length > 0 && !projects.some((p) => p.id === messagesProjectId)) {
+      setMessagesProjectId(projects[0].id);
+    }
+  }, [projects, uploadProjectId, messagesProjectId]);
 
   const navItems: Array<{ id: WorkspaceSection; label: string; icon: typeof LayoutDashboard }> = [
     { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
@@ -131,16 +185,32 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
 
   const handleSelectNav = (section: WorkspaceSection) => {
     setActiveNav(section);
+    setNotifDropdownOpen(false);
     if (section !== 'projects') {
       setSelectedProjectId(null);
     }
     setMobileMenuOpen(false);
   };
 
-  const handleOpenProjectDetail = (projectId: string) => {
+  const handleOpenProjectDetail = (
+    projectId: string,
+    tab: 'files' | 'collaboration' = 'files'
+  ) => {
+    setProjectInitialTab(tab);
     setSelectedProjectId(projectId);
     setActiveNav('projects');
+    setNotifDropdownOpen(false);
     setMobileMenuOpen(false);
+  };
+
+  const handleMarkNotifRead = async (notifId: string) => {
+    await markCreatorNotificationRead(accessToken, notifId);
+    await loadNotifications();
+  };
+
+  const handleMarkAllNotifsRead = async () => {
+    await markAllCreatorNotificationsRead(accessToken);
+    await loadNotifications();
   };
 
   const handleSignOut = async () => {
@@ -270,7 +340,7 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0 relative">
             <button
               type="button"
               onClick={() => setWizardOpen(true)}
@@ -280,6 +350,100 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
               <Plus className="w-3.5 h-3.5" />
               <span>New Project</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setNotifDropdownOpen((prev) => !prev)}
+              aria-label="Open collaboration notifications"
+              className="relative p-2 rounded-lg border border-[#DCDDDA] dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadNotifCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#B7D96C] text-[#171918] font-mono text-[10px] font-bold flex items-center justify-center tabular-nums border border-[#171918]">
+                  {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                </span>
+              )}
+            </button>
+
+            {notifDropdownOpen && (
+              <div className="absolute right-0 top-12 w-80 sm:w-96 rounded-2xl border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] shadow-xl z-50 overflow-hidden">
+                <div className="px-4 py-3 border-b border-[#DCDDDA] dark:border-white/10 flex items-center justify-between gap-2">
+                  <div className="text-xs font-bold">Collaboration Notifications</div>
+                  <div className="flex items-center gap-2">
+                    {unreadNotifCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => void handleMarkAllNotifsRead()}
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#567617] dark:text-[#B7D96C] hover:underline"
+                      >
+                        <Check className="w-3 h-3" />
+                        <span>Mark all read</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setNotifDropdownOpen(false)}
+                      aria-label="Close notifications"
+                      className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+                <div className="max-h-80 overflow-y-auto divide-y divide-[#DCDDDA] dark:divide-white/10">
+                  {notifications.length === 0 ? (
+                    <div className="p-6 text-center text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                      No notifications yet. Client messages, annotations, revisions, and approval decisions appear here live.
+                    </div>
+                  ) : (
+                    notifications.slice(0, 15).map((n) => (
+                      <div
+                        key={n.id}
+                        className={`p-3.5 space-y-1.5 ${
+                          !n.read_at ? 'bg-[#B7D96C]/10' : ''
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2 text-xs">
+                          <span className="font-semibold leading-snug">{n.title}</span>
+                          <span className="text-[10px] font-mono text-[#6C706C] dark:text-[#9CA19C] shrink-0">
+                            {formatRelativeTime(n.created_at)}
+                          </span>
+                        </div>
+                        {n.body && (
+                          <p className="text-[11px] text-[#4F544F] dark:text-[#B8BCB8] line-clamp-2">
+                            {n.body}
+                          </p>
+                        )}
+                        <div className="flex items-center gap-3 pt-0.5 text-[11px]">
+                          {n.project_id && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!n.read_at) void handleMarkNotifRead(n.id);
+                                handleOpenProjectDetail(n.project_id!, 'collaboration');
+                              }}
+                              className="font-semibold text-[#567617] dark:text-[#B7D96C] hover:underline"
+                            >
+                              Open Collaboration
+                            </button>
+                          )}
+                          {!n.read_at && (
+                            <button
+                              type="button"
+                              onClick={() => void handleMarkNotifRead(n.id)}
+                              className="text-[#6C706C] dark:text-[#9CA19C] hover:underline"
+                            >
+                              Mark read
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+
             <button
               type="button"
               onClick={toggleTheme}
@@ -351,6 +515,7 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
                   <ProjectDetailView
                     projectId={selectedProjectId}
                     initialProject={selectedProject}
+                    initialDetailTab={projectInitialTab}
                     accessToken={accessToken}
                     userId={userId}
                     actorName={actorName}
@@ -360,16 +525,21 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
                     websiteUrl={workspace?.website_url || undefined}
                     clients={clients}
                     teamMembers={teamMembers}
-                    onBack={() => setSelectedProjectId(null)}
+                    onBack={() => {
+                      setSelectedProjectId(null);
+                      setProjectInitialTab('files');
+                    }}
                     onUpdated={async () => {
                       await Promise.all([loadAllWorkspaceRecords(), refreshWorkspace()]);
                     }}
                     onDuplicated={async (duplicated) => {
                       await Promise.all([loadAllWorkspaceRecords(), refreshWorkspace()]);
+                      setProjectInitialTab('files');
                       setSelectedProjectId(duplicated.id);
                     }}
                     onDeleted={async () => {
                       setSelectedProjectId(null);
+                      setProjectInitialTab('files');
                       await Promise.all([loadAllWorkspaceRecords(), refreshWorkspace()]);
                     }}
                     onStorageChanged={async () => {
@@ -389,7 +559,7 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
                     workspaceId={workspaceId}
                     onRetry={loadAllWorkspaceRecords}
                     onOpenCreateWizard={() => setWizardOpen(true)}
-                    onSelectProject={(proj) => setSelectedProjectId(proj.id)}
+                    onSelectProject={(proj) => handleOpenProjectDetail(proj.id, 'files')}
                     onProjectsChanged={async () => {
                       await Promise.all([loadAllWorkspaceRecords(), refreshWorkspace()]);
                     }}
@@ -506,9 +676,85 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
                 </div>
               )}
 
-              {(activeNav === 'messages' ||
-                activeNav === 'analytics' ||
-                activeNav === 'billing') && (
+              {activeNav === 'messages' && (
+                <div className="space-y-6">
+                  <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="space-y-1">
+                      <h1 className="font-display text-xl font-bold">
+                        Project Messages &amp; Collaboration Hub
+                      </h1>
+                      <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                        Real-time client &amp; studio messaging, creative feedback annotations, revisions, and formal deliverable approvals.
+                      </p>
+                    </div>
+
+                    {projects.length > 0 && (
+                      <div className="min-w-[240px]">
+                        <label
+                          htmlFor="messages-hub-project-select"
+                          className="block text-[11px] font-medium text-[#6C706C] dark:text-[#9CA19C] mb-1"
+                        >
+                          Active Project Thread
+                        </label>
+                        <select
+                          id="messages-hub-project-select"
+                          value={messagesProjectId}
+                          onChange={(e) => setMessagesProjectId(e.target.value)}
+                          className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs font-semibold focus:outline-none"
+                        >
+                          {projects.map((proj) => (
+                            <option key={proj.id} value={proj.id}>
+                              {proj.title}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )}
+                  </div>
+
+                  {projects.length === 0 ? (
+                    <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-8 max-w-xl space-y-4">
+                      <h2 className="font-display text-lg font-bold">Create a Project First</h2>
+                      <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
+                        Messaging, annotations, revision tracking, and deliverable approvals are scoped cleanly per project. Create your first project to begin collaborating.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setWizardOpen(true)}
+                        className="rounded-lg bg-[#B7D96C] px-4 py-2.5 text-xs font-semibold text-[#171918]"
+                      >
+                        Create New Project
+                      </button>
+                    </div>
+                  ) : (
+                    (() => {
+                      const targetProject =
+                        projects.find((p) => p.id === messagesProjectId) ?? projects[0];
+                      return (
+                        <ProjectCollaborationHub
+                          projectId={targetProject.id}
+                          projectTitle={targetProject.title}
+                          accessToken={accessToken}
+                          currentUserId={userId}
+                          currentUserName={actorName}
+                          actorRole="creator"
+                          canManage={true}
+                          initialTab="messages"
+                          onProjectUpdated={async () => {
+                            await Promise.all([
+                              loadAllWorkspaceRecords(),
+                              refreshWorkspace(),
+                              loadNotifications(),
+                            ]);
+                          }}
+                        />
+                      );
+                    })()
+                  )}
+                </div>
+              )}
+
+              {(activeNav === 'analytics' || activeNav === 'billing') && (
                 <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-8 max-w-2xl space-y-4">
                   <div className="text-xs font-mono text-[#6C706C] dark:text-[#B7D96C]">
                     Upcoming Release Module
@@ -517,8 +763,6 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
                     {navItems.find((n) => n.id === activeNav)?.label}
                   </h1>
                   <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
-                    {activeNav === 'messages' &&
-                      `Real-time Supabase project threads and client feedback annotations roll out in Phases 6–7. You currently have ${clients.length} client(s) in your workspace directory.`}
                     {activeNav === 'analytics' &&
                       'Project view telemetry, download audits, and approval turnaround analytics roll out in Phase 9 on top of your live analytics_events table.'}
                     {activeNav === 'billing' &&

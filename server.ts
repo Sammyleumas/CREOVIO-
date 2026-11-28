@@ -20,6 +20,7 @@ import {
 import { createStorageRouter } from './server/storageRoutes.ts';
 import { createWebsiteRouter } from './server/websiteRoutes.ts';
 import { createClientPortalRouter } from './server/clientPortalRoutes.ts';
+import { createCollaborationRouter } from './server/collaborationRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -79,7 +80,7 @@ function sanitizeImageInput(val: unknown): string | null {
     trimmed.startsWith('/assets/') ||
     trimmed.startsWith('/src/assets/images/')
   ) {
-    return trimmed.slice(0, 600_000);
+    return trimmed.slice(0, 7_500_000);
   }
   return null;
 }
@@ -350,7 +351,7 @@ export async function createApiApp() {
   const app = express();
   app.set('trust proxy', 1);
 
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '20mb' }));
 
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -460,6 +461,15 @@ export async function createApiApp() {
       'project_client_visible_files',
       'client_notifications',
       'client_access_logs',
+      'project_messages',
+      'message_read_receipts',
+      'file_comments',
+      'image_annotations',
+      'image_annotation_replies',
+      'video_comments',
+      'revision_history',
+      'approval_requests',
+      'approval_history',
     ];
 
     const client = createClient(url, activeKey, {
@@ -583,11 +593,11 @@ export async function createApiApp() {
 
     const cleanAvatar =
       typeof avatarUrl === 'string' && (avatarUrl.startsWith('https://') || avatarUrl.startsWith('data:image/'))
-        ? avatarUrl.slice(0, 500_000)
+        ? avatarUrl.slice(0, 7_500_000)
         : null;
     const cleanLogo =
       typeof logoUrl === 'string' && (logoUrl.startsWith('https://') || logoUrl.startsWith('data:image/'))
-        ? logoUrl.slice(0, 500_000)
+        ? logoUrl.slice(0, 7_500_000)
         : null;
 
     const userId = req.authUser.id;
@@ -1984,6 +1994,16 @@ export async function createApiApp() {
   app.use(
     '/api',
     createClientPortalRouter({
+      getSupabaseForRequest,
+      getSupabaseAdmin,
+      requireSupabaseUser,
+    })
+  );
+
+  // Phase 6: Real-Time Collaboration, Messaging, Feedback, Revisions & Approvals
+  app.use(
+    '/api',
+    createCollaborationRouter({
       getSupabaseForRequest,
       getSupabaseAdmin,
       requireSupabaseUser,

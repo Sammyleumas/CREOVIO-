@@ -41,6 +41,7 @@ import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ProjectFilesManager } from './ProjectFilesManager';
 import { ProjectClientAccessPanel } from './ProjectClientAccessPanel';
 import { ProjectWebsiteBuilder } from '../websites/ProjectWebsiteBuilder';
+import { ProjectCollaborationHub } from '../collaboration/ProjectCollaborationHub';
 import {
   CURATED_COVER_PRESETS,
   formatDateShort,
@@ -69,6 +70,7 @@ interface ProjectDetailViewProps {
   onDeleted: (projectId: string) => void;
   onStorageChanged?: () => void;
   onOpenSetupGuide?: () => void;
+  initialDetailTab?: 'files' | 'collaboration' | 'client_access' | 'overview';
 }
 
 export function ProjectDetailView({
@@ -89,6 +91,7 @@ export function ProjectDetailView({
   onDeleted,
   onStorageChanged,
   onOpenSetupGuide,
+  initialDetailTab = 'files',
 }: ProjectDetailViewProps) {
   const [project, setProject] = useState<ProjectRecord | null>(initialProject ?? null);
   const [activity, setActivity] = useState<ProjectActivityRecord[]>([]);
@@ -97,7 +100,13 @@ export function ProjectDetailView({
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [builderOpen, setBuilderOpen] = useState(false);
-  const [detailTab, setDetailTab] = useState<'files' | 'client_access' | 'overview'>('files');
+  const [detailTab, setDetailTab] = useState<'files' | 'collaboration' | 'client_access' | 'overview'>(
+    initialDetailTab
+  );
+
+  useEffect(() => {
+    setDetailTab(initialDetailTab);
+  }, [projectId, initialDetailTab]);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -780,6 +789,17 @@ export function ProjectDetailView({
             </button>
             <button
               type="button"
+              onClick={() => setDetailTab('collaboration')}
+              className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
+                detailTab === 'collaboration'
+                  ? 'border-[#171918] dark:border-[#B7D96C] text-[#171918] dark:text-[#B7D96C]'
+                  : 'border-transparent text-[#6C706C] dark:text-[#9CA19C] hover:text-[#171918] dark:hover:text-white'
+              }`}
+            >
+              Collaboration
+            </button>
+            <button
+              type="button"
               onClick={() => setDetailTab('client_access')}
               className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
                 detailTab === 'client_access'
@@ -810,6 +830,27 @@ export function ProjectDetailView({
               accessToken={accessToken}
               onStorageChanged={onStorageChanged}
               onOpenSetupGuide={onOpenSetupGuide}
+            />
+          ) : detailTab === 'collaboration' ? (
+            <ProjectCollaborationHub
+              projectId={project.id}
+              projectTitle={project.title}
+              accessToken={accessToken}
+              currentUserId={userId}
+              currentUserName={actorName}
+              actorRole="creator"
+              canManage={true}
+              onProjectUpdated={() => {
+                void fetchProjectDetail(accessToken, project.id).then((detail) => {
+                  if (detail.project) {
+                    setProject(detail.project);
+                    syncForm(detail.project);
+                    onUpdated(detail.project);
+                  }
+                  if (detail.activity) setActivity(detail.activity);
+                  if (detail.revisions) setRevisions(detail.revisions);
+                });
+              }}
             />
           ) : detailTab === 'client_access' ? (
             <ProjectClientAccessPanel

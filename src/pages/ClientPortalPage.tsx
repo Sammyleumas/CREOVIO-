@@ -32,6 +32,8 @@ import {
   markClientNotificationRead,
   updateClientProfile,
 } from '../lib/clientPortalApi';
+import { getSupabaseClient } from '../lib/supabase';
+import { processProfileOrLogoFile } from '../lib/imageUploadHelper';
 import { formatDateShort, formatRelativeTime, getCategoryLabel, getStatusDotColor, getStatusLabel } from '../components/workspace/helpers';
 
 interface ClientPortalPageProps {
@@ -95,20 +97,41 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
     void loadPortal();
   }, [loadPortal]);
 
-  const handleAvatarUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    const supabase = getSupabaseClient();
+    const uid = user?.id;
+    if (!supabase || !uid || !accessToken) return;
+    const channel = supabase
+      .channel(`client-portal-notifications-${uid}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'client_notifications',
+          filter: `user_id=eq.${uid}`,
+        },
+        () => {
+          void loadPortal();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [user?.id, accessToken, loadPortal]);
+
+  const handleAvatarUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 450 * 1024) {
-      setErrorMsg('Profile image upload must be under 450 KB.');
+    setErrorMsg(null);
+    const res = await processProfileOrLogoFile(file, { allowSvg: false });
+    if (res.error || !res.dataUrl) {
+      setErrorMsg(res.error || 'Profile image upload must be under 5 MB.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setAvatarUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    setAvatarUrl(res.dataUrl);
   };
 
   const handleSaveProfile = async (e: FormEvent) => {
@@ -948,11 +971,11 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                     <div className="space-y-1.5">
                       <h2 className="font-display text-lg font-bold">Client Profile</h2>
                       <label className="inline-block cursor-pointer text-xs font-semibold text-[#567617] dark:text-[#B7D96C] hover:underline">
-                        Upload avatar photo (max 450 KB)
+                        Upload avatar photo (max 5 MB)
                         <input
                           type="file"
                           accept="image/png,image/jpeg,image/webp"
-                          onChange={handleAvatarUpload}
+                          onChange={(e) => void handleAvatarUpload(e)}
                           className="sr-only"
                         />
                       </label>

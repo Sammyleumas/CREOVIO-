@@ -18,6 +18,8 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / 1024 ** idx).toFixed(idx === 0 ? 0 : 1)} ${units[idx]}`;
 }
 
+export const formatFileSize = formatBytes;
+
 export function formatDateShort(value: string | null | undefined): string {
   if (!value) return 'Not set';
   const parsed = new Date(value);

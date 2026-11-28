@@ -1,15 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
+  Activity,
   ArrowLeft,
   Calendar,
+  CheckCircle2,
+  Crosshair,
   ExternalLink,
   FileCheck2,
   Globe,
   Info,
   Layers,
   Mail,
+  MessageSquare,
   Moon,
   Phone,
+  RotateCcw,
   Sun,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -23,6 +28,10 @@ import {
 import { ProjectWebsiteRenderer } from '../components/websites/ProjectWebsiteRenderer';
 import { ClientDeliverablesLibrary } from '../components/client/ClientDeliverablesLibrary';
 import {
+  ProjectCollaborationHub,
+  type CollaborationHubTab,
+} from '../components/collaboration/ProjectCollaborationHub';
+import {
   formatDateShort,
   getCategoryLabel,
   getStatusDotColor,
@@ -34,38 +43,53 @@ interface ClientProjectExperiencePageProps {
   onNavigate: (route: AppRoute) => void;
 }
 
-type ProjectTab = 'overview' | 'presentation' | 'deliverables' | 'info' | 'contact';
+type ProjectTab =
+  | 'overview'
+  | 'presentation'
+  | 'deliverables'
+  | 'messages'
+  | 'feedback'
+  | 'revisions'
+  | 'approvals'
+  | 'activity'
+  | 'info'
+  | 'contact';
 
 export function ClientProjectExperiencePage({
   projectId,
   onNavigate,
 }: ClientProjectExperiencePageProps) {
-  const { session, theme, toggleTheme } = useAuth();
+  const { user, profile, session, theme, toggleTheme } = useAuth();
   const [payload, setPayload] = useState<ClientProjectExperiencePayload | null>(null);
   const [tab, setTab] = useState<ProjectTab>('overview');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const accessToken = session?.access_token ?? '';
+  const currentUserId = user?.id ?? '';
+  const currentUserName = profile?.full_name || user?.email || 'Client';
 
-  useEffect(() => {
-    if (!accessToken) return;
-    let active = true;
-    setLoading(true);
-    setErrorMsg(null);
-    fetchClientProjectDetail(accessToken, projectId).then((res) => {
-      if (!active) return;
-      setLoading(false);
+  const loadProject = useCallback(
+    async (silent = false) => {
+      if (!accessToken) return;
+      if (!silent) {
+        setLoading(true);
+        setErrorMsg(null);
+      }
+      const res = await fetchClientProjectDetail(accessToken, projectId);
+      if (!silent) setLoading(false);
       if (res.error || !res.data) {
-        setErrorMsg(res.error || 'Project access unavailable.');
+        if (!silent) setErrorMsg(res.error || 'Project access unavailable.');
         return;
       }
       setPayload(res.data);
-    });
-    return () => {
-      active = false;
-    };
-  }, [accessToken, projectId]);
+    },
+    [accessToken, projectId]
+  );
+
+  useEffect(() => {
+    void loadProject(false);
+  }, [loadProject]);
 
   if (loading) {
     return (
@@ -158,6 +182,11 @@ export function ClientProjectExperiencePage({
               label: `Deliverables (${deliverables.length})`,
               icon: FileCheck2,
             },
+            { id: 'messages', label: 'Messages', icon: MessageSquare },
+            { id: 'feedback', label: 'File Feedback', icon: Crosshair },
+            { id: 'revisions', label: 'Revisions', icon: RotateCcw },
+            { id: 'approvals', label: 'Approvals', icon: CheckCircle2 },
+            { id: 'activity', label: 'Activity', icon: Activity },
             { id: 'info', label: 'Project Information', icon: Info },
             { id: 'contact', label: 'Contact Creator', icon: Mail },
           ].map((item) => {
@@ -277,6 +306,13 @@ export function ClientProjectExperiencePage({
                       >
                         Browse Deliverables
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setTab('messages')}
+                        className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-4 py-2.5 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/5"
+                      >
+                        Collaborate &amp; Approve
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -322,6 +358,27 @@ export function ClientProjectExperiencePage({
                   url: res.data.url,
                   originalFilename: res.data.originalFilename,
                 };
+              }}
+            />
+          )}
+
+          {(tab === 'messages' ||
+            tab === 'feedback' ||
+            tab === 'revisions' ||
+            tab === 'approvals' ||
+            tab === 'activity') && (
+            <ProjectCollaborationHub
+              projectId={project.id}
+              projectTitle={project.title}
+              accessToken={accessToken}
+              currentUserId={currentUserId}
+              currentUserName={currentUserName}
+              actorRole="client"
+              canManage={false}
+              hideSubTabs={true}
+              activeTabOverride={tab as CollaborationHubTab}
+              onProjectUpdated={() => {
+                void loadProject(true);
               }}
             />
           )}

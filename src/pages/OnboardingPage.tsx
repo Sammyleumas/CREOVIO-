@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { AlertCircle, ArrowRight, Building2, Moon, Palette, Sun, Upload, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { getSupabaseClient } from '../lib/supabase';
+import { processProfileOrLogoFile } from '../lib/imageUploadHelper';
 import { CREATIVE_PROFESSIONS, type CreativeProfession } from '../types/database';
 import { BrandLogo } from '../components/common/BrandLogo';
 import type { AppRoute } from '../components/layout/Navbar';
@@ -41,23 +42,20 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleImageSelect = (
+  const handleImageSelect = async (
     e: ChangeEvent<HTMLInputElement>,
-    setter: (val: string | null) => void
+    setter: (val: string | null) => void,
+    allowSvg = false
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 350 * 1024) {
-      setErrorMsg('Profile & logo preview images in Phase 1 must be under 350 KB.');
+    setErrorMsg(null);
+    const res = await processProfileOrLogoFile(file, { allowSvg });
+    if (res.error || !res.dataUrl) {
+      setErrorMsg(res.error || 'Image upload failed.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setter(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    setter(res.dataUrl);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -330,13 +328,13 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                       <span>Upload portrait</span>
                     </div>
                     <div className="text-[#6C706C] dark:text-[#9CA19C] mt-0.5">
-                      PNG or JPG up to 350 KB
+                      PNG, JPG or WebP up to 5 MB
                     </div>
                   </div>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => handleImageSelect(e, setAvatarPreview)}
+                    onChange={(e) => void handleImageSelect(e, setAvatarPreview, false)}
                     className="sr-only"
                   />
                 </label>
@@ -358,13 +356,13 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                       <span>Upload studio mark</span>
                     </div>
                     <div className="text-[#6C706C] dark:text-[#9CA19C] mt-0.5">
-                      PNG, SVG or JPG up to 350 KB
+                      PNG, SVG, JPG or WebP up to 5 MB
                     </div>
                   </div>
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/svg+xml,image/webp"
-                    onChange={(e) => handleImageSelect(e, setLogoPreview)}
+                    onChange={(e) => void handleImageSelect(e, setLogoPreview, true)}
                     className="sr-only"
                   />
                 </label>

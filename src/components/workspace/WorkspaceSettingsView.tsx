@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { CREATIVE_PROFESSIONS, type CreativeProfession, type Profile, type Workspace } from '../../types/database';
 import { updateWorkspaceSettings } from '../../lib/workspaceApi';
+import { processProfileOrLogoFile } from '../../lib/imageUploadHelper';
 
 interface WorkspaceSettingsViewProps {
   accessToken: string;
@@ -57,23 +58,20 @@ export function WorkspaceSettingsView({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  const handleImageUpload = (
+  const handleImageUpload = async (
     e: ChangeEvent<HTMLInputElement>,
-    setter: (val: string | null) => void
+    setter: (val: string | null) => void,
+    allowSvg = false
   ) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 400 * 1024) {
-      setErrorMsg('Please select an image under 400 KB.');
+    setErrorMsg(null);
+    const res = await processProfileOrLogoFile(file, { allowSvg });
+    if (res.error || !res.dataUrl) {
+      setErrorMsg(res.error || 'Please select an image under 5 MB.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setter(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    setter(res.dataUrl);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -348,13 +346,13 @@ export function WorkspaceSettingsView({
                   <span>Upload business logo</span>
                 </div>
                 <div className="text-[#6C706C] dark:text-[#9CA19C] mt-0.5">
-                  PNG, SVG, JPG or WebP under 400 KB
+                  PNG, SVG, JPG or WebP up to 5 MB
                 </div>
               </div>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/svg+xml,image/webp"
-                onChange={(e) => handleImageUpload(e, setLogoUrl)}
+                onChange={(e) => void handleImageUpload(e, setLogoUrl, true)}
                 className="sr-only"
               />
             </label>
@@ -388,13 +386,13 @@ export function WorkspaceSettingsView({
                   <span>Upload profile photo</span>
                 </div>
                 <div className="text-[#6C706C] dark:text-[#9CA19C] mt-0.5">
-                  PNG, JPG or WebP under 400 KB
+                  PNG, JPG or WebP up to 5 MB
                 </div>
               </div>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
-                onChange={(e) => handleImageUpload(e, setAvatarUrl)}
+                onChange={(e) => void handleImageUpload(e, setAvatarUrl, false)}
                 className="sr-only"
               />
             </label>

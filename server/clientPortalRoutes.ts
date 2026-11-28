@@ -411,7 +411,7 @@ function sanitizeImageDataOrUrl(val: unknown): string | null {
     trimmed.startsWith('data:image/') ||
     trimmed.startsWith('/src/assets/images/')
   ) {
-    return trimmed.slice(0, 600_000);
+    return trimmed.slice(0, 7_500_000);
   }
   return null;
 }
