@@ -2,15 +2,29 @@ import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { BrandLogo } from '../common/BrandLogo';
 
-export type AppRoute = '/' | '/auth' | '/onboarding' | '/workspace' | '/guest' | `/p/${string}`;
+import type { UserRole } from '../../types/database';
+
+export type AppRoute =
+  | '/'
+  | '/auth'
+  | '/onboarding'
+  | '/workspace'
+  | '/client'
+  | `/client/projects/${string}`
+  | '/guest'
+  | `/guest/${string}`
+  | `/invite/${string}`
+  | `/p/${string}`;
 
 interface NavbarProps {
   onNavigate: (route: AppRoute, hash?: string) => void;
   isAuthenticated: boolean;
+  userRole?: UserRole | null;
 }
 
-export function Navbar({ onNavigate, isAuthenticated }: NavbarProps) {
+export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const authenticatedHome: AppRoute = userRole === 'client' ? '/client' : '/workspace';
 
   const handleNavClick = (route: AppRoute, hash?: string) => {
     setMobileOpen(false);
@@ -71,10 +85,14 @@ export function Navbar({ onNavigate, isAuthenticated }: NavbarProps) {
           </button>
           <button
             type="button"
-            onClick={() => handleNavClick(isAuthenticated ? '/workspace' : '/auth')}
+            onClick={() => handleNavClick(isAuthenticated ? authenticatedHome : '/auth')}
             className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors whitespace-nowrap shrink-0"
           >
-            {isAuthenticated ? 'Workspace' : 'Sign In'}
+            {isAuthenticated
+              ? userRole === 'client'
+                ? 'Client Portal'
+                : 'Workspace'
+              : 'Sign In'}
           </button>
         </nav>
 
@@ -82,10 +100,14 @@ export function Navbar({ onNavigate, isAuthenticated }: NavbarProps) {
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
-            onClick={() => handleNavClick(isAuthenticated ? '/workspace' : '/auth')}
+            onClick={() => handleNavClick(isAuthenticated ? authenticatedHome : '/auth')}
             className="hidden sm:inline-flex items-center justify-center rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] transition-colors whitespace-nowrap shrink-0"
           >
-            {isAuthenticated ? 'Open Studio' : 'Get Started'}
+            {isAuthenticated
+              ? userRole === 'client'
+                ? 'Open Portal'
+                : 'Open Studio'
+              : 'Get Started'}
           </button>
           <button
             type="button"
@@ -138,18 +160,26 @@ export function Navbar({ onNavigate, isAuthenticated }: NavbarProps) {
             </button>
             <button
               type="button"
-              onClick={() => handleNavClick(isAuthenticated ? '/workspace' : '/auth')}
+              onClick={() => handleNavClick(isAuthenticated ? authenticatedHome : '/auth')}
               className="text-left py-1.5 hover:text-[#171918] dark:hover:text-white"
             >
-              {isAuthenticated ? 'Workspace' : 'Sign In'}
+              {isAuthenticated
+                ? userRole === 'client'
+                  ? 'Client Portal'
+                  : 'Workspace'
+                : 'Sign In'}
             </button>
           </div>
           <button
             type="button"
-            onClick={() => handleNavClick(isAuthenticated ? '/workspace' : '/auth')}
+            onClick={() => handleNavClick(isAuthenticated ? authenticatedHome : '/auth')}
             className="w-full rounded-lg bg-[#B7D96C] px-4 py-2.5 text-sm font-semibold text-[#171918]"
           >
-            {isAuthenticated ? 'Open Studio' : 'Get Started'}
+            {isAuthenticated
+              ? userRole === 'client'
+                ? 'Open Portal'
+                : 'Open Studio'
+              : 'Get Started'}
           </button>
         </div>
       )}

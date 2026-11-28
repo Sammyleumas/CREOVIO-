@@ -26,9 +26,15 @@ interface AuthContextValue {
   toggleTheme: () => void;
   setTheme: (mode: ThemeMode) => void;
   signInWithEmail: (email: string, password: string) => Promise<AuthActionResult>;
-  signUpWithEmail: (fullName: string, email: string, password: string) => Promise<AuthActionResult>;
+  signUpWithEmail: (
+    fullName: string,
+    email: string,
+    password: string,
+    role?: 'creator' | 'client'
+  ) => Promise<AuthActionResult>;
   signInWithGoogle: () => Promise<AuthActionResult>;
   sendPasswordReset: (email: string) => Promise<AuthActionResult>;
+  updatePassword: (newPassword: string) => Promise<AuthActionResult>;
   resendVerificationEmail: (email: string) => Promise<AuthActionResult>;
   signOut: () => Promise<void>;
   refreshWorkspace: () => Promise<void>;
@@ -105,21 +111,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const loadConfigStatus = useCallback(async () => {
+    let statusData: ServiceConfigStatus | null = null;
     try {
       const res = await fetch('/api/config/status');
       const ct = res.headers.get('content-type') || '';
       if (res.ok && ct.includes('application/json')) {
-        const data = (await res.json()) as ServiceConfigStatus;
-        if (!isSupabaseClientConfigured()) {
-          await hydratePublicClient();
-        }
-        setConfigStatus({
-          ...data,
-          supabaseConfigured: data.supabaseConfigured || isSupabaseClientConfigured(),
-        });
+        statusData = (await res.json()) as ServiceConfigStatus;
       }
     } catch {
-      // Server status unavailable during initial boot; keep defaults
+      // Server status unavailable during initial boot; still attempt /api/config/public hydration
+    }
+
+    if (!isSupabaseClientConfigured()) {
+      await hydratePublicClient();
+    }
+
+    if (statusData) {
+      setConfigStatus({
+        ...statusData,
+        supabaseConfigured: statusData.supabaseConfigured || isSupabaseClientConfigured(),
+      });
     }
   }, [hydratePublicClient]);
 
@@ -158,7 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           id: activeSession.user.id,
           email: activeSession.user.email ?? '',
           full_name: (activeSession.user.user_metadata?.full_name as string) ?? '',
-          role: 'creator',
+          role: activeSession.user.user_metadata?.role === 'client' ? 'client' : 'creator',
           creative_profession: null,
           avatar_url: null,
           phone: null,
@@ -246,7 +257,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signUpWithEmail = useCallback(
-    async (fullName: string, email: string, password: string): Promise<AuthActionResult> => {
+    async (
+      fullName: string,
+      email: string,
+      password: string,
+      role: 'creator' | 'client' = 'creator'
+    ): Promise<AuthActionResult> => {
       const client = getSupabaseClient() ?? (await hydratePublicClient());
       if (!client) {
         return {
@@ -258,8 +274,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         email: email.trim(),
         password,
         options: {
-          data: { full_name: fullName.trim() },
-          emailRedirectTo: `${window.location.origin}/auth`,
+          data: { full_name: fullName.trim(), role },
+          emailRedirectTo:
+            role === 'client' ? `${window.location.origin}/client` : `${window.location.origin}/auth`,
         },
       });
       if (error) return { error: error.message };
@@ -304,6 +321,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { error } = await client.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/auth?mode=reset`,
       });
+      if (error) return { error: error.message };
+      return {};
+    },
+    [hydratePublicClient]
+  );
+
+  const updatePassword = useCallback(
+    async (newPassword: string): Promise<AuthActionResult> => {
+      const client = getSupabaseClient() ?? (await hydratePublicClient());
+      if (!client) {
+        return { error: 'Supabase client unavailable.' };
+      }
+      const { error } = await client.auth.updateUser({ password: newPassword });
       if (error) return { error: error.message };
       return {};
     },
@@ -360,6 +390,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signUpWithEmail,
         signInWithGoogle,
         sendPasswordReset,
+        updatePassword,
         resendVerificationEmail,
         signOut,
         refreshWorkspace,

@@ -39,6 +39,7 @@ import {
 } from '../../lib/workspaceApi';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ProjectFilesManager } from './ProjectFilesManager';
+import { ProjectClientAccessPanel } from './ProjectClientAccessPanel';
 import { ProjectWebsiteBuilder } from '../websites/ProjectWebsiteBuilder';
 import {
   CURATED_COVER_PRESETS,
@@ -96,7 +97,7 @@ export function ProjectDetailView({
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [builderOpen, setBuilderOpen] = useState(false);
-  const [detailTab, setDetailTab] = useState<'files' | 'overview'>('files');
+  const [detailTab, setDetailTab] = useState<'files' | 'client_access' | 'overview'>('files');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -765,7 +766,7 @@ export function ProjectDetailView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 border-b border-[#DCDDDA] dark:border-white/10">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[#DCDDDA] dark:border-white/10">
             <button
               type="button"
               onClick={() => setDetailTab('files')}
@@ -776,6 +777,17 @@ export function ProjectDetailView({
               }`}
             >
               Deliverables &amp; Vault Files
+            </button>
+            <button
+              type="button"
+              onClick={() => setDetailTab('client_access')}
+              className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
+                detailTab === 'client_access'
+                  ? 'border-[#171918] dark:border-[#B7D96C] text-[#171918] dark:text-[#B7D96C]'
+                  : 'border-transparent text-[#6C706C] dark:text-[#9CA19C] hover:text-[#171918] dark:hover:text-white'
+              }`}
+            >
+              Client Access &amp; Invites
             </button>
             <button
               type="button"
@@ -798,6 +810,13 @@ export function ProjectDetailView({
               accessToken={accessToken}
               onStorageChanged={onStorageChanged}
               onOpenSetupGuide={onOpenSetupGuide}
+            />
+          ) : detailTab === 'client_access' ? (
+            <ProjectClientAccessPanel
+              projectId={project.id}
+              accessToken={accessToken}
+              clients={clients}
+              onOpenWebsiteBuilder={() => setBuilderOpen(true)}
             />
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

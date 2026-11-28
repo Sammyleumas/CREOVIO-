@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   ExternalLink,
   FolderKanban,
+  KeyRound,
   Layers,
   Moon,
   ShieldCheck,
@@ -23,6 +24,38 @@ export function GuestWorkspacePage({ onNavigate }: GuestWorkspacePageProps) {
   const [filter, setFilter] = useState<'all' | 'photography' | 'brand_identity' | 'videography'>(
     'all'
   );
+  const [tokenOrUrlInput, setTokenOrUrlInput] = useState('');
+  const [tokenInputError, setTokenInputError] = useState<string | null>(null);
+
+  const handleOpenPrivateLink = (e: FormEvent) => {
+    e.preventDefault();
+    setTokenInputError(null);
+    const raw = tokenOrUrlInput.trim();
+    if (!raw) return;
+
+    const guestMatch = raw.match(/\/guest\/([a-f0-9]{16,128})/i);
+    if (guestMatch) {
+      onNavigate(`/guest/${guestMatch[1]}` as AppRoute);
+      return;
+    }
+    const inviteMatch = raw.match(/\/invite\/([a-f0-9]{16,128})/i);
+    if (inviteMatch) {
+      onNavigate(`/invite/${inviteMatch[1]}` as AppRoute);
+      return;
+    }
+    const slugMatch = raw.match(/\/p\/([a-z0-9-]+)/i);
+    if (slugMatch) {
+      onNavigate(`/p/${slugMatch[1]}` as AppRoute);
+      return;
+    }
+    if (/^[a-f0-9]{32,128}$/i.test(raw)) {
+      onNavigate(`/guest/${raw}` as AppRoute);
+      return;
+    }
+    setTokenInputError(
+      'Paste a full /guest/..., /invite/..., or /p/... link (or a valid hex guest token).'
+    );
+  };
 
   const projects = Object.values(PUBLIC_SHOWCASES).filter(
     (item) => filter === 'all' || item.project.template_category === filter
@@ -110,6 +143,41 @@ export function GuestWorkspacePage({ onNavigate }: GuestWorkspacePageProps) {
             ))}
           </div>
         </div>
+
+        {/* Private Tokenized Guest / Invite Link Entry */}
+        <form
+          onSubmit={handleOpenPrivateLink}
+          className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 flex flex-col md:flex-row md:items-center justify-between gap-4"
+        >
+          <div className="space-y-0.5">
+            <div className="text-xs font-semibold flex items-center gap-1.5">
+              <KeyRound className="w-3.5 h-3.5 text-[#567617] dark:text-[#B7D96C]" />
+              <span>Have a private studio guest or invitation link?</span>
+            </div>
+            <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+              Paste your shared guest URL, invitation URL, or project slug to open it directly.
+            </p>
+            {tokenInputError && (
+              <p className="text-xs text-red-700 dark:text-red-300 pt-1">{tokenInputError}</p>
+            )}
+          </div>
+          <div className="flex items-center gap-2 w-full md:w-auto md:min-w-[380px]">
+            <input
+              type="text"
+              value={tokenOrUrlInput}
+              onChange={(e) => setTokenOrUrlInput(e.target.value)}
+              placeholder="Paste /guest/..., /invite/..., or token"
+              aria-label="Private guest or invitation URL"
+              className="flex-1 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2 text-xs focus:outline-none"
+            />
+            <button
+              type="submit"
+              className="rounded-lg bg-[#171918] dark:bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#F7F7F4] dark:text-[#171918] whitespace-nowrap"
+            >
+              Open Link
+            </button>
+          </div>
+        </form>
 
         {/* Public Project Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

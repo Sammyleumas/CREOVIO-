@@ -7,6 +7,10 @@ import { OnboardingPage } from './pages/OnboardingPage';
 import { WorkspaceShellPage } from './pages/WorkspaceShellPage';
 import { GuestWorkspacePage } from './pages/GuestWorkspacePage';
 import { GuestProjectPage } from './pages/GuestProjectPage';
+import { ClientPortalPage } from './pages/ClientPortalPage';
+import { ClientProjectExperiencePage } from './pages/ClientProjectExperiencePage';
+import { InvitationAcceptPage } from './pages/InvitationAcceptPage';
+import { TokenGuestAccessPage } from './pages/TokenGuestAccessPage';
 import { SetupSchemaModal } from './components/modals/SetupSchemaModal';
 import { Preloader } from './components/common/Preloader';
 
@@ -14,6 +18,19 @@ function resolveRouteFromPath(pathname: string): AppRoute {
   if (pathname.startsWith('/auth')) return '/auth';
   if (pathname.startsWith('/onboarding')) return '/onboarding';
   if (pathname.startsWith('/workspace')) return '/workspace';
+  if (pathname.startsWith('/client/projects/')) {
+    const projectId = pathname.slice('/client/projects/'.length).split('/')[0];
+    if (projectId) return `/client/projects/${projectId}`;
+  }
+  if (pathname === '/client' || pathname.startsWith('/client/')) return '/client';
+  if (pathname.startsWith('/invite/')) {
+    const token = pathname.slice('/invite/'.length).split('/')[0];
+    if (token) return `/invite/${token}`;
+  }
+  if (pathname.startsWith('/guest/')) {
+    const token = pathname.slice('/guest/'.length).split('/')[0];
+    if (token) return `/guest/${token}`;
+  }
   if (pathname.startsWith('/guest')) return '/guest';
   if (pathname.startsWith('/p/')) {
     const slug = pathname.slice(3).split('/')[0] || 'lumina-editorial';
@@ -54,19 +71,39 @@ function CreovioRouter() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Redirect authenticated users cleanly between onboarding and workspace
+  // Redirect authenticated users cleanly between client portal, onboarding, and creator workspace
   useEffect(() => {
     if (loading) return;
-    if ((route === '/workspace' || route === '/onboarding') && !user) {
+
+    const isClientArea = route === '/client' || route.startsWith('/client/projects/');
+    const isCreatorArea = route === '/workspace' || route === '/onboarding';
+    const isClientOnlyUser = profile?.role === 'client' && !workspace;
+
+    if ((isCreatorArea || isClientArea) && !user) {
       navigate('/auth');
       return;
     }
+
+    if (isCreatorArea && user && isClientOnlyUser) {
+      navigate('/client');
+      return;
+    }
+
     if (route === '/workspace' && user && profile && !profile.onboarding_completed && !workspace) {
       navigate('/onboarding');
       return;
     }
+
     if (route === '/auth' && user) {
-      if (profile?.onboarding_completed || workspace) {
+      const isPasswordResetFlow =
+        typeof window !== 'undefined' &&
+        new URLSearchParams(window.location.search).get('mode') === 'reset';
+      if (isPasswordResetFlow) {
+        return;
+      }
+      if (isClientOnlyUser) {
+        navigate('/client');
+      } else if (profile?.onboarding_completed || workspace) {
         navigate('/workspace');
       } else {
         navigate('/onboarding');
@@ -75,6 +112,11 @@ function CreovioRouter() {
   }, [loading, navigate, profile, route, user, workspace]);
 
   const publicProjectSlug = route.startsWith('/p/') ? route.slice(3) : null;
+  const clientProjectId = route.startsWith('/client/projects/')
+    ? route.slice('/client/projects/'.length)
+    : null;
+  const inviteToken = route.startsWith('/invite/') ? route.slice('/invite/'.length) : null;
+  const guestAccessToken = route.startsWith('/guest/') ? route.slice('/guest/'.length) : null;
 
   return (
     <>
@@ -90,31 +132,47 @@ function CreovioRouter() {
         <>
           {route === '/' && (
             <>
-              <Navbar onNavigate={navigate} isAuthenticated={Boolean(user)} />
-          <LandingPage
-            onNavigate={navigate}
-            onOpenSetupGuide={() => setSetupOpen(true)}
-            isAuthenticated={Boolean(user)}
-          />
-        </>
-      )}
+              <Navbar
+                onNavigate={navigate}
+                isAuthenticated={Boolean(user)}
+                userRole={profile?.role ?? null}
+              />
+              <LandingPage
+                onNavigate={navigate}
+                onOpenSetupGuide={() => setSetupOpen(true)}
+                isAuthenticated={Boolean(user)}
+              />
+            </>
+          )}
 
-      {route === '/auth' && <AuthPage onNavigate={navigate} />}
+          {route === '/auth' && <AuthPage onNavigate={navigate} />}
 
-      {route === '/onboarding' && <OnboardingPage onNavigate={navigate} />}
+          {route === '/onboarding' && <OnboardingPage onNavigate={navigate} />}
 
-      {route === '/workspace' && (
-        <WorkspaceShellPage
-          onNavigate={navigate}
-          onOpenSetupGuide={() => setSetupOpen(true)}
-        />
-      )}
+          {route === '/workspace' && (
+            <WorkspaceShellPage
+              onNavigate={navigate}
+              onOpenSetupGuide={() => setSetupOpen(true)}
+            />
+          )}
 
-      {route === '/guest' && <GuestWorkspacePage onNavigate={navigate} />}
+          {route === '/client' && <ClientPortalPage onNavigate={navigate} />}
 
-      {publicProjectSlug && (
-        <GuestProjectPage slug={publicProjectSlug} onNavigate={navigate} />
-      )}
+          {clientProjectId && (
+            <ClientProjectExperiencePage projectId={clientProjectId} onNavigate={navigate} />
+          )}
+
+          {inviteToken && <InvitationAcceptPage token={inviteToken} onNavigate={navigate} />}
+
+          {guestAccessToken && (
+            <TokenGuestAccessPage token={guestAccessToken} onNavigate={navigate} />
+          )}
+
+          {route === '/guest' && <GuestWorkspacePage onNavigate={navigate} />}
+
+          {publicProjectSlug && (
+            <GuestProjectPage slug={publicProjectSlug} onNavigate={navigate} />
+          )}
 
           <SetupSchemaModal
             isOpen={setupOpen}

@@ -1,5 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import { ArrowLeft, AlertCircle, CheckCircle2, Mail, Moon, Sun } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Briefcase,
+  CheckCircle2,
+  KeyRound,
+  Mail,
+  Moon,
+  Sun,
+  UserCheck,
+} from 'lucide-react';
 import { Auth3DSculpture } from '../components/three/Auth3DSculpture';
 import { BrandLogo } from '../components/common/BrandLogo';
 import { useAuth } from '../context/AuthContext';
@@ -9,24 +19,58 @@ interface AuthPageProps {
   onNavigate: (route: AppRoute) => void;
 }
 
-type AuthMode = 'signin' | 'signup' | 'forgot' | 'verify';
+type AuthMode = 'signin' | 'signup' | 'forgot' | 'verify' | 'reset';
+
+function readInitialAuthState(): {
+  mode: AuthMode;
+  accountType: 'creator' | 'client';
+  redirectTarget: AppRoute | null;
+} {
+  if (typeof window === 'undefined') {
+    return { mode: 'signin', accountType: 'creator', redirectTarget: null };
+  }
+  const params = new URLSearchParams(window.location.search);
+  const modeParam = params.get('mode');
+  const accountParam = params.get('account');
+  const redirectParam = params.get('redirect');
+
+  let mode: AuthMode = 'signin';
+  if (modeParam === 'reset') mode = 'reset';
+  else if (modeParam === 'signup') mode = 'signup';
+  else if (modeParam === 'forgot') mode = 'forgot';
+
+  const accountType: 'creator' | 'client' = accountParam === 'client' ? 'client' : 'creator';
+  const redirectTarget =
+    redirectParam &&
+    (redirectParam.startsWith('/invite/') ||
+      redirectParam.startsWith('/client') ||
+      redirectParam.startsWith('/workspace'))
+      ? (redirectParam as AppRoute)
+      : null;
+
+  return { mode, accountType, redirectTarget };
+}
 
 export function AuthPage({ onNavigate }: AuthPageProps) {
   const {
-    configStatus,
     theme,
     toggleTheme,
     signInWithEmail,
     signUpWithEmail,
     signInWithGoogle,
     sendPasswordReset,
+    updatePassword,
     resendVerificationEmail,
   } = useAuth();
 
-  const [mode, setMode] = useState<AuthMode>('signin');
+  const initial = readInitialAuthState();
+  const [mode, setMode] = useState<AuthMode>(initial.mode);
+  const [accountType, setAccountType] = useState<'creator' | 'client'>(initial.accountType);
+  const [redirectTarget] = useState<AppRoute | null>(initial.redirectTarget);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -47,8 +91,10 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
           if (res.error.toLowerCase().includes('confirm')) {
             setNeedsConfirmationHint(true);
           }
+        } else if (redirectTarget) {
+          onNavigate(redirectTarget);
         } else {
-          onNavigate('/workspace');
+          onNavigate(accountType === 'client' ? '/client' : '/workspace');
         }
       } else if (mode === 'signup') {
         if (fullName.trim().length < 2) {
@@ -59,13 +105,15 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
           setErrorMsg('Password must be at least 6 characters.');
           return;
         }
-        const res = await signUpWithEmail(fullName, email, password);
+        const res = await signUpWithEmail(fullName, email, password, accountType);
         if (res.error) {
           setErrorMsg(res.error);
         } else if (res.needsEmailVerification) {
           setMode('verify');
+        } else if (redirectTarget) {
+          onNavigate(redirectTarget);
         } else {
-          onNavigate('/onboarding');
+          onNavigate(accountType === 'client' ? '/client' : '/onboarding');
         }
       } else if (mode === 'forgot') {
         const res = await sendPasswordReset(email);
@@ -74,9 +122,28 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
         } else {
           setInfoMsg('Password reset instructions have been sent to your email.');
         }
+      } else if (mode === 'reset') {
+        if (password.length < 6) {
+          setErrorMsg('New password must be at least 6 characters.');
+          return;
+        }
+        if (password !== confirmPassword) {
+          setErrorMsg('Passwords do not match.');
+          return;
+        }
+        const res = await updatePassword(password);
+        if (res.error) {
+          setErrorMsg(res.error);
+        } else {
+          setInfoMsg('Password updated successfully. You can now continue into your account.');
+          setPassword('');
+          setConfirmPassword('');
+        }
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Authentication request failed. Please try again.');
+      setErrorMsg(
+        err instanceof Error ? err.message : 'Authentication request failed. Please try again.'
+      );
     } finally {
       setBusy(false);
     }
@@ -137,11 +204,11 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
 
         <div className="relative z-10 space-y-2 border-t border-white/10 pt-6">
           <p className="font-display text-lg font-semibold text-[#F7F7F4]">
-            Zero-loss studio delivery
+            Zero-loss studio &amp; client delivery
           </p>
           <p className="text-xs text-[#9CA19C] leading-relaxed max-w-sm">
-            Present work through bespoke project websites, verify approvals, and release original
-            masters safely.
+            Creators manage bespoke project websites and storage vaults; clients review invited
+            presentations and authorized zero-loss originals in one focused portal.
           </p>
         </div>
       </div>
@@ -191,7 +258,8 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                 <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
                   We sent a verification link to{' '}
                   <strong className="text-[#171918] dark:text-[#F7F7F4]">{email}</strong>. Confirm
-                  your address to activate your studio workspace.
+                  your address to activate your{' '}
+                  {accountType === 'client' ? 'client portal' : 'studio workspace'}.
                 </p>
               </div>
               {errorMsg && (
@@ -222,21 +290,139 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                 </button>
               </div>
             </div>
+          ) : mode === 'reset' ? (
+            <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-8 space-y-6">
+              <div className="w-11 h-11 rounded-xl bg-[#171918] dark:bg-[#252925] text-[#B7D96C] flex items-center justify-center">
+                <KeyRound className="w-5 h-5" />
+              </div>
+              <div className="space-y-1.5">
+                <h1 className="font-display text-2xl font-bold tracking-tight">
+                  Set a new password
+                </h1>
+                <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8]">
+                  Choose a password of at least 6 characters for your CREOVIO account.
+                </p>
+              </div>
+              {errorMsg && (
+                <div className="rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-3 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+              {infoMsg && (
+                <div className="rounded-lg border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{infoMsg}</span>
+                </div>
+              )}
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label htmlFor="reset-password" className="block text-xs font-medium">
+                    New Password
+                  </label>
+                  <input
+                    id="reset-password"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Minimum 6 characters or digits"
+                    className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:border-[#171918] dark:focus:border-[#B7D96C] focus:outline-none"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label htmlFor="reset-password-confirm" className="block text-xs font-medium">
+                    Confirm New Password
+                  </label>
+                  <input
+                    id="reset-password-confirm"
+                    type="password"
+                    required
+                    minLength={6}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="Re-enter password"
+                    className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:border-[#171918] dark:focus:border-[#B7D96C] focus:outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="w-full rounded-lg bg-[#B7D96C] py-3 px-4 text-sm font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
+                >
+                  {busy ? 'Updating...' : 'Update Password'}
+                </button>
+              </form>
+              <button
+                type="button"
+                onClick={() => onNavigate(accountType === 'client' ? '/client' : '/workspace')}
+                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 py-2.5 px-4 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/5"
+              >
+                Continue to Account
+              </button>
+            </div>
           ) : (
             <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-8 space-y-6">
+              {/* Role selector for Creator Studio vs Client Portal */}
+              {mode !== 'forgot' && (
+                <div
+                  role="tablist"
+                  aria-label="Account role"
+                  className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-1"
+                >
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={accountType === 'creator'}
+                    onClick={() => setAccountType('creator')}
+                    className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-3 text-xs font-semibold transition-colors ${
+                      accountType === 'creator'
+                        ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
+                        : 'text-[#4F544F] dark:text-[#B8BCB8] hover:text-[#171918] dark:hover:text-white'
+                    }`}
+                  >
+                    <Briefcase className="w-3.5 h-3.5" />
+                    <span>Creator Studio</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={accountType === 'client'}
+                    onClick={() => setAccountType('client')}
+                    className={`flex items-center justify-center gap-1.5 rounded-lg py-2 px-3 text-xs font-semibold transition-colors ${
+                      accountType === 'client'
+                        ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
+                        : 'text-[#4F544F] dark:text-[#B8BCB8] hover:text-[#171918] dark:hover:text-white'
+                    }`}
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Client Portal</span>
+                  </button>
+                </div>
+              )}
+
               <div className="space-y-1.5">
                 <h1 className="font-display text-2xl font-bold tracking-tight text-[#171918] dark:text-[#F7F7F4]">
                   {mode === 'signin'
-                    ? 'Welcome back'
+                    ? accountType === 'client'
+                      ? 'Client Portal Sign In'
+                      : 'Welcome back'
                     : mode === 'signup'
-                      ? 'Create your studio account'
+                      ? accountType === 'client'
+                        ? 'Create your client account'
+                        : 'Create your studio account'
                       : 'Reset your password'}
                 </h1>
                 <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8]">
                   {mode === 'signin'
-                    ? 'Sign in to access your projects, uploads, and client deliveries.'
+                    ? accountType === 'client'
+                      ? 'Access your invited studio projects, presentations, and authorized deliverables.'
+                      : 'Sign in to access your projects, uploads, and client deliveries.'
                     : mode === 'signup'
-                      ? 'Start presenting creative deliverables with zero-loss storage.'
+                      ? accountType === 'client'
+                        ? 'Create a client account to accept project invitations and explore work from your studios.'
+                        : 'Start presenting creative deliverables with zero-loss storage.'
                       : 'Enter your account email and we will send a secure reset link.'}
                 </p>
               </div>
@@ -309,7 +495,7 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="David Osei"
+                      placeholder={accountType === 'client' ? 'Ama Mensah' : 'David Osei'}
                       className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm text-[#171918] dark:text-[#F7F7F4] focus:border-[#171918] dark:focus:border-[#B7D96C] focus:outline-none"
                     />
                   </div>
@@ -328,7 +514,9 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="studio@example.com"
+                    placeholder={
+                      accountType === 'client' ? 'client@company.com' : 'studio@example.com'
+                    }
                     className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm text-[#171918] dark:text-[#F7F7F4] focus:border-[#171918] dark:focus:border-[#B7D96C] focus:outline-none"
                   />
                 </div>
@@ -377,9 +565,13 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                   {busy
                     ? 'Please wait...'
                     : mode === 'signin'
-                      ? 'Sign In'
+                      ? accountType === 'client'
+                        ? 'Sign In to Client Portal'
+                        : 'Sign In'
                       : mode === 'signup'
-                        ? 'Create Account'
+                        ? accountType === 'client'
+                          ? 'Create Client Account'
+                          : 'Create Account'
                         : 'Send Reset Link'}
                 </button>
               </form>

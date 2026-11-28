@@ -19,6 +19,7 @@ import {
 } from './server/supabaseStorage.ts';
 import { createStorageRouter } from './server/storageRoutes.ts';
 import { createWebsiteRouter } from './server/websiteRoutes.ts';
+import { createClientPortalRouter } from './server/clientPortalRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -185,6 +186,7 @@ interface AuthenticatedRequest extends Request {
   authUser?: {
     id: string;
     email: string;
+    userRole?: string;
   };
 }
 
@@ -224,6 +226,7 @@ async function requireSupabaseUser(
   req.authUser = {
     id: data.user.id,
     email: data.user.email ?? '',
+    userRole: data.user.user_metadata?.role === 'client' ? 'client' : 'creator',
   };
   next();
 }
@@ -450,6 +453,13 @@ export async function createApiApp() {
       'website_sections',
       'website_media',
       'website_publication_logs',
+      'client_profiles',
+      'project_client_access',
+      'project_invitations',
+      'project_guest_access',
+      'project_client_visible_files',
+      'client_notifications',
+      'client_access_logs',
     ];
 
     const client = createClient(url, activeKey, {
@@ -751,7 +761,7 @@ export async function createApiApp() {
           id: userId,
           email: req.authUser.email,
           full_name: '',
-          role: 'creator',
+          role: req.authUser.userRole === 'client' ? 'client' : 'creator',
           creative_profession: null,
           avatar_url: null,
           phone: null,
@@ -1966,6 +1976,16 @@ export async function createApiApp() {
       getSupabaseForRequest,
       getSupabaseAdmin,
       getSupabasePublicClient,
+      requireSupabaseUser,
+    })
+  );
+
+  // Phase 5: Client Portal, Invitations, Token-Hashed Guest Links & Client Deliverables
+  app.use(
+    '/api',
+    createClientPortalRouter({
+      getSupabaseForRequest,
+      getSupabaseAdmin,
       requireSupabaseUser,
     })
   );

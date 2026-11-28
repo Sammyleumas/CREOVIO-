@@ -181,7 +181,7 @@ async function resolveWebsiteProjectAccess(
   };
 }
 
-async function hydrateWebsiteMedia(
+export async function hydrateWebsiteMedia(
   client: SupabaseClient,
   mediaRows: Array<Record<string, unknown>>
 ): Promise<Array<Record<string, unknown>>> {
