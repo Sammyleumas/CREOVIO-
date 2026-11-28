@@ -188,7 +188,7 @@ export function SetupSchemaModal({ isOpen, onClose, configStatus }: SetupSchemaM
               <p className="text-[11px] text-amber-800 dark:text-amber-300 leading-relaxed">
                 Missing tables on your Supabase database:{' '}
                 <code className="font-mono">{verification.missingTables.join(', ')}</code>. Run the
-                3 SQL migrations below in your Supabase SQL Editor without resetting existing data.
+                4 SQL migrations below in your Supabase SQL Editor without resetting existing data.
               </p>
             )}
           </div>
@@ -227,13 +227,17 @@ export function SetupSchemaModal({ isOpen, onClose, configStatus }: SetupSchemaM
               <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">
                 0002_phase2_workspace_projects_clients.sql
               </code>
-              , and{' '}
+              ,{' '}
               <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">
                 0003_phase3_supabase_storage_and_files.sql
               </code>
+              , and{' '}
+              <code className="font-mono text-xs px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10">
+                0004_phase4_project_website_builder.sql
+              </code>
               . This creates all CREOVIO tables, the <strong>private</strong>{' '}
-              <code className="font-mono text-xs">creovio-files</code> bucket, and tenant-isolated
-              RLS policies on <code className="font-mono text-xs">storage.objects</code>.
+              <code className="font-mono text-xs">creovio-files</code> bucket, tenant-isolated
+              RLS policies, and the Phase 4 website builder schema.
             </p>
           </div>
 

@@ -9,6 +9,7 @@ import {
   Copy,
   Edit3,
   FileText,
+  Globe,
   Layers,
   RotateCcw,
   Save,
@@ -38,6 +39,7 @@ import {
 } from '../../lib/workspaceApi';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ProjectFilesManager } from './ProjectFilesManager';
+import { ProjectWebsiteBuilder } from '../websites/ProjectWebsiteBuilder';
 import {
   CURATED_COVER_PRESETS,
   formatDateShort,
@@ -55,6 +57,9 @@ interface ProjectDetailViewProps {
   userId: string;
   actorName: string;
   workspaceId: string;
+  studioName?: string;
+  contactEmail?: string;
+  websiteUrl?: string;
   clients: ClientRecord[];
   teamMembers: WorkspaceMember[];
   onBack: () => void;
@@ -72,6 +77,9 @@ export function ProjectDetailView({
   userId,
   actorName,
   workspaceId,
+  studioName,
+  contactEmail,
+  websiteUrl,
   clients,
   teamMembers,
   onBack,
@@ -87,6 +95,7 @@ export function ProjectDetailView({
   const [loading, setLoading] = useState(!initialProject);
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [builderOpen, setBuilderOpen] = useState(false);
   const [detailTab, setDetailTab] = useState<'files' | 'overview'>('files');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -295,6 +304,21 @@ export function ProjectDetailView({
     (project.assigned_member_ids || []).includes(m.id)
   );
 
+  if (builderOpen) {
+    return (
+      <ProjectWebsiteBuilder
+        project={project}
+        studioName={studioName}
+        contactEmail={contactEmail}
+        websiteUrl={websiteUrl}
+        accessToken={accessToken}
+        onBack={() => setBuilderOpen(false)}
+        onWebsiteUpdated={() => onUpdated(project)}
+        onOpenSetupGuide={onOpenSetupGuide}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       {/* Top Action Bar */}
@@ -309,6 +333,16 @@ export function ProjectDetailView({
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setBuilderOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A]"
+          >
+            <Globe className="w-3.5 h-3.5" />
+            <span>Build Project Website</span>
+          </button>
+
           <button
             type="button"
             disabled={busy}

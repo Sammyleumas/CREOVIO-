@@ -1,0 +1,534 @@
+import { useMemo, useState } from 'react';
+import {
+  Camera,
+  ExternalLink,
+  Grid,
+  Heart,
+  LayoutGrid,
+  Mail,
+  MapPin,
+  Maximize2,
+} from 'lucide-react';
+import {
+  FullscreenLightbox,
+  SafeMediaImage,
+  buildThemeSurfaceProps,
+  getAspectRatioClass,
+  getContainerWidthClass,
+  getGridColsClass,
+  getSectionPaddingClass,
+  pickMediaByRoles,
+  sanitizeHrefUrl,
+  type LightboxItem,
+  type TemplateRenderProps,
+} from './templateUtils';
+
+const PHOTO_FALLBACK_PLATES = [
+  {
+    id: 'sample-photo-1',
+    url: '/src/assets/images/showcase_photography_editorial_1795779083557.jpg',
+    title: 'Editorial Plate 01 — Architectural Light Study',
+    caption: 'Sample photography plate — attach project images in Media Library to replace.',
+    collection: 'Hero Plates',
+  },
+  {
+    id: 'sample-photo-2',
+    url: '/src/assets/images/showcase_brand_stationery_1795779084555.jpg',
+    title: 'Editorial Plate 02 — Tactile Still Life',
+    caption: 'Sample still-life study — medium-format calibrated web preview.',
+    collection: 'Editorial',
+  },
+  {
+    id: 'sample-photo-3',
+    url: '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
+    title: 'Editorial Plate 03 — Contrast Framing',
+    caption: 'Sample gallery plate — originals remain preserved untouched.',
+    collection: 'Editorial',
+  },
+];
+
+export function PhotographyTemplate({ payload }: TemplateRenderProps) {
+  const { theme_settings, layout_settings, brand_profile, sections, media, studio, project } =
+    payload;
+  const themeFx = buildThemeSurfaceProps(theme_settings);
+  const containerClass = getContainerWidthClass(layout_settings.contentWidth);
+  const padClass = getSectionPaddingClass(layout_settings.sectionSpacing);
+
+  const [galleryMode, setGalleryMode] = useState<'masonry' | 'grid'>(
+    layout_settings.galleryLayout || 'masonry'
+  );
+  const [activeCollection, setActiveCollection] = useState<string>('All Plates');
+  const [favorites, setFavorites] = useState<Record<string, boolean>>({});
+  const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
+  const heroMedia = pickMediaByRoles(media, undefined, ['hero', 'gallery']);
+  const heroImageUrl =
+    heroMedia[0]?.file?.preview_url ||
+    project.cover_image_url ||
+    PHOTO_FALLBACK_PLATES[0].url;
+
+  const galleryRecords = useMemo(() => {
+    const attached = media.filter(
+      (m) =>
+        ['gallery', 'hero'].includes(m.media_role) &&
+        Boolean(m.file?.preview_url)
+    );
+    if (attached.length > 0) {
+      return attached.map((m, idx) => ({
+        id: m.id,
+        url: m.file!.preview_url!,
+        title: m.file?.display_name || m.file?.original_filename || `Plate ${idx + 1}`,
+        caption: m.caption,
+        collection:
+          typeof m.display_settings?.collection === 'string' && m.display_settings.collection
+            ? m.display_settings.collection
+            : idx === 0
+              ? 'Hero Plates'
+              : 'Editorial',
+      }));
+    }
+    return PHOTO_FALLBACK_PLATES;
+  }, [media]);
+
+  const lightboxItems: LightboxItem[] = useMemo(
+    () =>
+      galleryRecords.map((item) => ({
+        id: item.id,
+        url: item.url,
+        title: item.title,
+        caption: item.caption,
+      })),
+    [galleryRecords]
+  );
+
+  const favoriteCount = Object.values(favorites).filter(Boolean).length;
+  const toggleFavorite = (id: string) =>
+    setFavorites((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  return (
+    <div style={themeFx.rootStyle} className="min-h-screen transition-colors">
+      {/* Minimal Studio Top Strip */}
+      <header className="border-b border-current/10">
+        <div
+          className={`mx-auto ${containerClass} px-6 py-4 flex items-center justify-between gap-4`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            {studio.logo_url && (
+              <img
+                src={studio.logo_url}
+                alt={studio.name}
+                referrerPolicy="no-referrer"
+                className="w-7 h-7 rounded object-cover border border-current/15 shrink-0"
+              />
+            )}
+            <span className="text-xs font-semibold uppercase tracking-[0.18em] truncate">
+              {brand_profile.studioName || studio.name}
+            </span>
+          </div>
+          <div className="flex items-center gap-5 text-xs opacity-75">
+            {brand_profile.location && <span className="hidden sm:inline">{brand_profile.location}</span>}
+            <span>{brand_profile.projectDate || 'Editorial Series'}</span>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        {sections
+          .filter((sec) => sec.is_visible !== false)
+          .sort((a, b) => a.sort_order - b.sort_order)
+          .map((section) => {
+            const content = section.section_content || {};
+
+            if (section.section_type === 'photo_hero') {
+              const heightClass =
+                layout_settings.heroHeight === 'fullscreen'
+                  ? 'min-h-[78vh]'
+                  : layout_settings.heroHeight === 'compact'
+                    ? 'min-h-[420px]'
+                    : 'min-h-[580px]';
+
+              return (
+                <section
+                  key={section.id}
+                  className={`relative w-full overflow-hidden bg-[#111312] text-[#F7F7F4] ${heightClass} flex items-end`}
+                >
+                  <img
+                    src={heroImageUrl}
+                    alt={String(content.headline || payload.website_title)}
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover opacity-80"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#111312] via-[#111312]/45 to-transparent" />
+
+                  <div className={`relative z-10 mx-auto w-full ${containerClass} px-6 py-12 sm:py-16`}>
+                    <div className="max-w-3xl space-y-4">
+                      <div className="flex flex-wrap items-center gap-4 text-xs uppercase tracking-[0.18em] text-[#DCDDDA]">
+                        <span>{String(content.kicker || 'Photography Monograph')}</span>
+                        {Boolean(content.location) && (
+                          <span className="inline-flex items-center gap-1">
+                            <MapPin className="w-3.5 h-3.5" />
+                            {String(content.location)}
+                          </span>
+                        )}
+                        {Boolean(content.shootDate) && <span>{String(content.shootDate)}</span>}
+                      </div>
+                      <h1
+                        style={{ fontFamily: themeFx.headingStyle.fontFamily }}
+                        className="text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.06]"
+                      >
+                        {String(content.headline || payload.website_title)}
+                      </h1>
+                      {Boolean(content.lead || payload.website_description) && (
+                        <p className="text-sm sm:text-base text-[#DCDDDA] leading-relaxed max-w-2xl">
+                          {String(content.lead || payload.website_description)}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'photographer_intro') {
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div
+                    className={`mx-auto ${containerClass} px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start`}
+                  >
+                    <div className="lg:col-span-5 space-y-2">
+                      <div className="text-xs uppercase tracking-[0.16em] opacity-60">
+                        Photographer Statement
+                      </div>
+                      <h2
+                        style={themeFx.headingStyle}
+                        className="text-2xl sm:text-3xl font-semibold tracking-tight"
+                      >
+                        {String(content.heading || 'About This Series')}
+                      </h2>
+                    </div>
+                    <div className="lg:col-span-7 space-y-4">
+                      <p className="text-sm sm:text-base opacity-85 leading-relaxed whitespace-pre-line">
+                        {String(content.body || payload.website_description)}
+                      </p>
+                      {Boolean(content.cameraNotes) && (
+                        <div className="pt-3 border-t border-current/10 flex items-center gap-2 text-xs opacity-70 font-mono">
+                          <Camera className="w-3.5 h-3.5 shrink-0" />
+                          <span>{String(content.cameraNotes)}</span>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'photo_collection') {
+              const rawCols = Array.isArray(content.collections)
+                ? (content.collections as string[])
+                : ['All Plates', 'Hero Plates', 'Editorial'];
+              const collections = rawCols.length > 0 ? rawCols : ['All Plates'];
+              const allowFavorites = content.allowFavorites !== false;
+
+              const visiblePlates = galleryRecords.filter((item) => {
+                if (showFavoritesOnly && !favorites[item.id]) return false;
+                if (activeCollection === 'All Plates' || activeCollection === collections[0]) {
+                  return true;
+                }
+                return item.collection === activeCollection;
+              });
+
+              const aspectClass = getAspectRatioClass(layout_settings.imageAspectRatio);
+              const colsClass = getGridColsClass(layout_settings.columns);
+
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-8`}>
+                    <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+                      <div className="space-y-2">
+                        <h2
+                          style={themeFx.headingStyle}
+                          className="text-2xl sm:text-3xl font-semibold tracking-tight"
+                        >
+                          {String(content.heading || 'Curated Image Collection')}
+                        </h2>
+                        {Boolean(content.subheading) && (
+                          <p className="text-xs sm:text-sm opacity-70">
+                            {String(content.subheading)}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-3">
+                        {allowFavorites && (
+                          <button
+                            type="button"
+                            onClick={() => setShowFavoritesOnly((prev) => !prev)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-current/15 px-3 py-1.5 text-xs font-medium hover:border-current/40 transition-colors"
+                          >
+                            <Heart className="w-3.5 h-3.5" />
+                            <span>
+                              Favorites ({favoriteCount})
+                              {showFavoritesOnly ? ' · Active' : ''}
+                            </span>
+                          </button>
+                        )}
+
+                        <div className="inline-flex items-center rounded-lg border border-current/15 p-0.5">
+                          <button
+                            type="button"
+                            onClick={() => setGalleryMode('masonry')}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium ${
+                              galleryMode === 'masonry'
+                                ? 'bg-[#171918] text-[#F7F7F4]'
+                                : 'opacity-70'
+                            }`}
+                          >
+                            <LayoutGrid className="w-3.5 h-3.5" />
+                            <span>Masonry</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setGalleryMode('grid')}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium ${
+                              galleryMode === 'grid'
+                                ? 'bg-[#171918] text-[#F7F7F4]'
+                                : 'opacity-70'
+                            }`}
+                          >
+                            <Grid className="w-3.5 h-3.5" />
+                            <span>Grid</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Collection Tabs */}
+                    <div className="flex flex-wrap items-center gap-5 border-b border-current/10 pb-3">
+                      {collections.map((col) => {
+                        const isActive = activeCollection === col;
+                        return (
+                          <button
+                            key={col}
+                            type="button"
+                            onClick={() => setActiveCollection(col)}
+                            className={`text-xs font-semibold pb-1 border-b-2 transition-colors ${
+                              isActive
+                                ? 'border-current opacity-100'
+                                : 'border-transparent opacity-55 hover:opacity-90'
+                            }`}
+                          >
+                            {col}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {visiblePlates.length === 0 ? (
+                      <div className="rounded-xl border border-current/15 p-10 text-center text-sm opacity-70">
+                        No frames match this filter yet.
+                      </div>
+                    ) : galleryMode === 'masonry' ? (
+                      <div
+                        className={
+                          layout_settings.columns === 2
+                            ? 'columns-1 md:columns-2 gap-6 space-y-6'
+                            : layout_settings.columns === 4
+                              ? 'columns-1 sm:columns-2 lg:columns-4 gap-5 space-y-5'
+                              : 'columns-1 sm:columns-2 lg:columns-3 gap-6 space-y-6'
+                        }
+                      >
+                        {visiblePlates.map((plate) => {
+                          const globalIdx = galleryRecords.findIndex((g) => g.id === plate.id);
+                          const isFav = Boolean(favorites[plate.id]);
+                          return (
+                            <article
+                              key={plate.id}
+                              style={themeFx.surfaceStyle}
+                              className="break-inside-avoid rounded-xl border border-current/10 overflow-hidden group"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setLightboxIdx(globalIdx >= 0 ? globalIdx : 0)}
+                                className="relative block w-full text-left overflow-hidden"
+                              >
+                                <SafeMediaImage
+                                  src={plate.url}
+                                  alt={plate.title}
+                                  className="w-full h-auto object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                                />
+                                <span className="absolute top-3 right-3 p-1.5 rounded-md bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <Maximize2 className="w-3.5 h-3.5" />
+                                </span>
+                              </button>
+                              <div className="p-3.5 flex items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                  <div className="text-xs font-medium truncate">{plate.title}</div>
+                                  {plate.caption && (
+                                    <div className="text-[11px] opacity-65 truncate mt-0.5">
+                                      {plate.caption}
+                                    </div>
+                                  )}
+                                </div>
+                                {allowFavorites && (
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleFavorite(plate.id)}
+                                    className="inline-flex items-center gap-1 text-xs font-medium shrink-0 opacity-80 hover:opacity-100"
+                                    aria-label={`Favorite ${plate.title}`}
+                                  >
+                                    <Heart
+                                      className={`w-3.5 h-3.5 ${
+                                        isFav ? 'fill-current' : ''
+                                      }`}
+                                    />
+                                    <span>{isFav ? 'Saved' : 'Save'}</span>
+                                  </button>
+                                )}
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className={`grid ${colsClass} gap-6`}>
+                        {visiblePlates.map((plate) => {
+                          const globalIdx = galleryRecords.findIndex((g) => g.id === plate.id);
+                          const isFav = Boolean(favorites[plate.id]);
+                          return (
+                            <article
+                              key={plate.id}
+                              style={themeFx.surfaceStyle}
+                              className="rounded-xl border border-current/10 overflow-hidden group flex flex-col"
+                            >
+                              <button
+                                type="button"
+                                onClick={() => setLightboxIdx(globalIdx >= 0 ? globalIdx : 0)}
+                                className="relative block w-full text-left overflow-hidden"
+                              >
+                                <SafeMediaImage
+                                  src={plate.url}
+                                  alt={plate.title}
+                                  aspectClass={aspectClass || 'aspect-[4/3]'}
+                                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                                />
+                              </button>
+                              <div className="p-3.5 flex items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                  <div className="text-xs font-medium truncate">{plate.title}</div>
+                                  {plate.caption && (
+                                    <div className="text-[11px] opacity-65 truncate mt-0.5">
+                                      {plate.caption}
+                                    </div>
+                                  )}
+                                </div>
+                                {allowFavorites && (
+                                  <button
+                                    type="button"
+                                    onClick={() => toggleFavorite(plate.id)}
+                                    className="inline-flex items-center gap-1 text-xs font-medium shrink-0"
+                                  >
+                                    <Heart className={`w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}`} />
+                                    <span>{isFav ? 'Saved' : 'Save'}</span>
+                                  </button>
+                                )}
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'project_info') {
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
+                    <h2 style={themeFx.headingStyle} className="text-xl sm:text-2xl font-semibold">
+                      {String(content.heading || 'Project Information')}
+                    </h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2">
+                      <div style={themeFx.surfaceStyle} className="rounded-xl border border-current/10 p-5 space-y-1">
+                        <div className="text-xs uppercase tracking-[0.14em] opacity-60">Location</div>
+                        <div className="text-sm font-medium">{String(content.location || brand_profile.location || 'Studio')}</div>
+                      </div>
+                      <div style={themeFx.surfaceStyle} className="rounded-xl border border-current/10 p-5 space-y-1">
+                        <div className="text-xs uppercase tracking-[0.14em] opacity-60">Date</div>
+                        <div className="text-sm font-medium">{String(content.dateLabel || brand_profile.projectDate || '2026')}</div>
+                      </div>
+                      <div style={themeFx.surfaceStyle} className="rounded-xl border border-current/10 p-5 space-y-1">
+                        <div className="text-xs uppercase tracking-[0.14em] opacity-60">Archive Fidelity</div>
+                        <div className="text-sm font-medium">
+                          {String(content.deliverableSummary || 'Calibrated previews + lossless originals')}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            // Closing Brand & Studio Info
+            const contactHref = sanitizeHrefUrl(brand_profile.contactWebsite || studio.website_url);
+            return (
+              <section key={section.id} className={padClass}>
+                <div className={`mx-auto ${containerClass} px-6`}>
+                  <div
+                    style={themeFx.surfaceStyle}
+                    className="rounded-2xl border border-current/10 p-8 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6"
+                  >
+                    <div className="space-y-2 max-w-xl">
+                      <div className="text-xs uppercase tracking-[0.16em] opacity-60">
+                        {brand_profile.studioName || studio.name}
+                      </div>
+                      <h2 style={themeFx.headingStyle} className="text-2xl font-semibold">
+                        {String(content.heading || 'End of Presentation')}
+                      </h2>
+                      <p className="text-sm opacity-75 leading-relaxed">
+                        {String(content.body || brand_profile.creatorBio)}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
+                      {(brand_profile.contactEmail || studio.contact_email) && (
+                        <a
+                          href={`mailto:${brand_profile.contactEmail || studio.contact_email}`}
+                          style={themeFx.buttonStyle}
+                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold"
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                          <span>Contact Photographer</span>
+                        </a>
+                      )}
+                      {contactHref && (
+                        <a
+                          href={contactHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-xs font-medium"
+                        >
+                          <span>Studio Website</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            );
+          })}
+      </main>
+
+      <FullscreenLightbox
+        items={lightboxItems}
+        activeIndex={lightboxIdx}
+        onClose={() => setLightboxIdx(null)}
+        onNavigateIndex={(idx) => setLightboxIdx(idx)}
+        favorites={favorites}
+        onToggleFavorite={toggleFavorite}
+      />
+    </div>
+  );
+}

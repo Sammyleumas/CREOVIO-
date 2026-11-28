@@ -30,11 +30,13 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [needsConfirmationHint, setNeedsConfirmationHint] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setInfoMsg(null);
+    setNeedsConfirmationHint(false);
     setBusy(true);
 
     try {
@@ -42,6 +44,9 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
         const res = await signInWithEmail(email, password);
         if (res.error) {
           setErrorMsg(res.error);
+          if (res.error.toLowerCase().includes('confirm')) {
+            setNeedsConfirmationHint(true);
+          }
         } else {
           onNavigate('/workspace');
         }
@@ -264,9 +269,21 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
               )}
 
               {errorMsg && (
-                <div className="rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-3 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                  <span>{errorMsg}</span>
+                <div className="rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-3 text-xs text-red-800 dark:text-red-200 space-y-2">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                    <span>{errorMsg}</span>
+                  </div>
+                  {needsConfirmationHint && email.trim() && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={handleResendVerification}
+                      className="inline-flex items-center font-semibold underline underline-offset-2 hover:opacity-80 disabled:opacity-50"
+                    >
+                      Resend verification email to {email.trim()}
+                    </button>
+                  )}
                 </div>
               )}
 

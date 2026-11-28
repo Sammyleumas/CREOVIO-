@@ -355,6 +355,9 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
                     userId={userId}
                     actorName={actorName}
                     workspaceId={workspaceId}
+                    studioName={workspace?.studio_name}
+                    contactEmail={workspace?.contact_email || undefined}
+                    websiteUrl={workspace?.website_url || undefined}
                     clients={clients}
                     teamMembers={teamMembers}
                     onBack={() => setSelectedProjectId(null)}

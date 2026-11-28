@@ -238,7 +238,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (data.session) {
         setSession(data.session);
         setUser(data.user ?? data.session.user ?? null);
-        void loadWorkspaceData(data.session);
+        await loadWorkspaceData(data.session);
       }
       return {};
     },
@@ -266,7 +266,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (data.session) {
         setSession(data.session);
         setUser(data.user ?? data.session.user ?? null);
-        void loadWorkspaceData(data.session);
+        await loadWorkspaceData(data.session);
       }
       const needsVerification = Boolean(data.user && !data.session);
       return { needsEmailVerification: needsVerification };

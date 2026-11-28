@@ -18,6 +18,7 @@ import {
   SUPABASE_STORAGE_BUCKET,
 } from './server/supabaseStorage.ts';
 import { createStorageRouter } from './server/storageRoutes.ts';
+import { createWebsiteRouter } from './server/websiteRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -445,6 +446,10 @@ export async function createApiApp() {
       'file_folders',
       'file_upload_sessions',
       'storage_usage',
+      'project_websites',
+      'website_sections',
+      'website_media',
+      'website_publication_logs',
     ];
 
     const client = createClient(url, activeKey, {
@@ -1950,6 +1955,17 @@ export async function createApiApp() {
     '/api',
     createStorageRouter({
       getSupabaseForRequest,
+      requireSupabaseUser,
+    })
+  );
+
+  // Phase 4: Project Website Builder & Public Presentation Routes
+  app.use(
+    '/api',
+    createWebsiteRouter({
+      getSupabaseForRequest,
+      getSupabaseAdmin,
+      getSupabasePublicClient,
       requireSupabaseUser,
     })
   );

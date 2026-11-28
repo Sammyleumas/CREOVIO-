@@ -1,0 +1,602 @@
+import { useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  Code2,
+  Copy,
+  Check,
+  ExternalLink,
+  FileText,
+  Globe,
+  Mail,
+  Maximize2,
+  Monitor,
+  ShieldAlert,
+  Smartphone,
+  Tablet,
+} from 'lucide-react';
+import { hexToRgbString } from '../../../lib/websiteTemplates';
+import type { BrandColorSwatch } from '../../../types/websiteBuilder';
+import {
+  FullscreenLightbox,
+  SafeMediaImage,
+  buildThemeSurfaceProps,
+  formatBytesCompact,
+  getContainerWidthClass,
+  getGridColsClass,
+  getSectionPaddingClass,
+  pickMediaByRoles,
+  sanitizeHrefUrl,
+  sanitizeHttpsIframeUrl,
+  type LightboxItem,
+  type TemplateRenderProps,
+} from './templateUtils';
+
+const WEB_FALLBACKS = [
+  {
+    id: 'web-sample-1',
+    url: '/src/assets/images/showcase_web_product_1795864090951.jpg',
+    title: 'Responsive Product Interface — Desktop & Mobile Viewports',
+    caption: 'Sample web UI capture — attach interface screenshots in Media Library.',
+  },
+  {
+    id: 'web-sample-2',
+    url: '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
+    title: 'Design System Component Grid',
+    caption: 'Sample UI layout tokens and hierarchy documentation.',
+  },
+];
+
+export function WebDesignTemplate({ payload }: TemplateRenderProps) {
+  const { theme_settings, layout_settings, brand_profile, sections, media, studio, project } =
+    payload;
+  const themeFx = buildThemeSurfaceProps(theme_settings);
+  const containerClass = getContainerWidthClass(layout_settings.contentWidth);
+  const padClass = getSectionPaddingClass(layout_settings.sectionSpacing);
+
+  const [deviceFrame, setDeviceFrame] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [copiedHex, setCopiedHex] = useState<string | null>(null);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
+  const heroSection = sections.find((s) => s.section_type === 'web_hero');
+  const livePreviewSection = sections.find((s) => s.section_type === 'live_website_preview');
+  const globalLiveUrl = sanitizeHrefUrl(
+    livePreviewSection?.section_content?.liveWebsiteUrl || heroSection?.section_content?.liveWebsiteUrl
+  );
+
+  const screenshots = useMemo(() => {
+    const attached = media.filter(
+      (m) =>
+        ['screenshot', 'mockup', 'hero', 'gallery'].includes(m.media_role) &&
+        Boolean(m.file?.preview_url)
+    );
+    if (attached.length > 0) {
+      return attached.map((m, idx) => ({
+        id: m.id,
+        url: m.file!.preview_url!,
+        title: m.file?.display_name || m.file?.original_filename || `Screen ${idx + 1}`,
+        caption: m.caption,
+      }));
+    }
+    return WEB_FALLBACKS;
+  }, [media]);
+
+  const handoverDocs = pickMediaByRoles(media, undefined, ['handover_doc', 'brand_guideline']);
+  const lightboxItems: LightboxItem[] = screenshots;
+
+  const handleCopy = (hex: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(hex);
+      setCopiedHex(hex);
+      setTimeout(() => setCopiedHex(null), 1500);
+    }
+  };
+
+  return (
+    <div style={themeFx.rootStyle} className="min-h-screen transition-colors">
+      <header className="border-b border-current/10">
+        <div
+          className={`mx-auto ${containerClass} px-6 py-4 flex items-center justify-between gap-4`}
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Globe className="w-4 h-4 shrink-0 opacity-75" />
+            <span className="text-xs font-bold uppercase tracking-[0.18em] truncate">
+              {brand_profile.studioName || studio.name}
+            </span>
+          </div>
+          {globalLiveUrl && (
+            <a
+              href={globalLiveUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={themeFx.buttonStyle}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold shrink-0"
+            >
+              <span>Visit Live Site</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          )}
+        </div>
+      </header>
+
+      <main>
+        {sections
+          .filter((sec) => sec.is_visible !== false)
+          .sort((a, b) => a.sort_order - b.sort_order)
+          .map((section) => {
+            const content = section.section_content || {};
+
+            if (section.section_type === 'web_hero') {
+              const ctaUrl = sanitizeHrefUrl(content.liveWebsiteUrl || globalLiveUrl);
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-8`}>
+                    <div className="max-w-3xl space-y-4">
+                      <div className="flex flex-wrap items-center gap-4 text-xs font-mono uppercase tracking-[0.16em] opacity-65">
+                        <span>{String(content.kicker || 'Web Design & Development')}</span>
+                        {Boolean(content.releaseTag) && <span>{String(content.releaseTag)}</span>}
+                      </div>
+                      <h1
+                        style={themeFx.headingStyle}
+                        className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.06]"
+                      >
+                        {String(content.headline || payload.website_title)}
+                      </h1>
+                      <p className="text-sm sm:text-base opacity-80 leading-relaxed max-w-2xl">
+                        {String(content.lead || payload.website_description)}
+                      </p>
+                      {ctaUrl && (
+                        <div className="pt-2">
+                          <a
+                            href={ctaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={themeFx.buttonStyle}
+                            className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-xs font-semibold"
+                          >
+                            <span>Open Staging Deployment</span>
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </a>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-2xl overflow-hidden border border-current/15 bg-[#171918] aspect-[16/9] max-h-[540px]">
+                      <SafeMediaImage
+                        src={screenshots[0]?.url || project.cover_image_url}
+                        fallbackSrc="/src/assets/images/showcase_web_product_1795864090951.jpg"
+                        alt={String(content.headline || payload.website_title)}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'project_overview') {
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div
+                    className={`mx-auto ${containerClass} px-6 grid grid-cols-1 lg:grid-cols-12 gap-8`}
+                  >
+                    <div className="lg:col-span-4">
+                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                        {String(content.heading || 'Overview & Objectives')}
+                      </h2>
+                    </div>
+                    <div className="lg:col-span-8">
+                      <p className="text-sm sm:text-base opacity-80 leading-relaxed whitespace-pre-line">
+                        {String(content.body || payload.website_description)}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'device_mockups') {
+              const activeScreenshot = screenshots[0];
+              const frameWidthClass =
+                deviceFrame === 'mobile'
+                  ? 'max-w-[360px]'
+                  : deviceFrame === 'tablet'
+                    ? 'max-w-[740px]'
+                    : 'max-w-full';
+
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                      <div className="space-y-1">
+                        <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                          {String(content.heading || 'Responsive Device Showcase')}
+                        </h2>
+                        {Boolean(content.subheading) && (
+                          <p className="text-xs sm:text-sm opacity-75">
+                            {String(content.subheading)}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="inline-flex items-center rounded-lg border border-current/15 p-1 gap-1 shrink-0">
+                        {[
+                          { id: 'desktop', label: 'Desktop', icon: Monitor },
+                          { id: 'tablet', label: 'Tablet', icon: Tablet },
+                          { id: 'mobile', label: 'Mobile', icon: Smartphone },
+                        ].map((d) => {
+                          const Icon = d.icon;
+                          const active = deviceFrame === d.id;
+                          return (
+                            <button
+                              key={d.id}
+                              type="button"
+                              onClick={() =>
+                                setDeviceFrame(d.id as 'desktop' | 'tablet' | 'mobile')
+                              }
+                              className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
+                                active ? 'bg-[#171918] text-[#F7F7F4]' : 'opacity-70 hover:opacity-100'
+                              }`}
+                            >
+                              <Icon className="w-3.5 h-3.5" />
+                              <span>{d.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-current/10 bg-black/[0.03] p-6 sm:p-10 flex justify-center">
+                      <div
+                        className={`w-full ${frameWidthClass} transition-all duration-300 rounded-2xl border-4 border-[#171918] bg-[#171918] overflow-hidden shadow-xl`}
+                      >
+                        <div className="h-7 bg-[#1E211F] px-3 flex items-center justify-between text-[10px] font-mono text-[#9CA19C]">
+                          <div className="flex items-center gap-1.5">
+                            <span className="w-2 h-2 rounded-full bg-white/20" />
+                            <span className="w-2 h-2 rounded-full bg-white/20" />
+                            <span className="w-2 h-2 rounded-full bg-white/20" />
+                          </div>
+                          <span>
+                            {deviceFrame === 'desktop'
+                              ? '1440 × 900'
+                              : deviceFrame === 'tablet'
+                                ? '768 × 1024'
+                                : '390 × 844'}
+                          </span>
+                        </div>
+                        <SafeMediaImage
+                          src={activeScreenshot?.url}
+                          fallbackSrc="/src/assets/images/showcase_web_product_1795864090951.jpg"
+                          alt={`${deviceFrame} viewport preview`}
+                          aspectClass={deviceFrame === 'mobile' ? 'aspect-[9/16]' : 'aspect-[16/10]'}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'live_website_preview') {
+              const safeIframeUrl = sanitizeHttpsIframeUrl(content.liveWebsiteUrl || globalLiveUrl);
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-5`}>
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                      <div className="space-y-1">
+                        <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                          {String(content.heading || 'Live Website Preview')}
+                        </h2>
+                        <p className="text-xs opacity-70">
+                          {String(
+                            content.previewCaption ||
+                              'Sandboxed HTTPS staging preview (uploaded HTML/JS files are never executed inline).'
+                          )}
+                        </p>
+                      </div>
+                      {safeIframeUrl && (
+                        <a
+                          href={safeIframeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-3.5 py-2 text-xs font-semibold shrink-0"
+                        >
+                          <span>Launch External Tab</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                    </div>
+
+                    {safeIframeUrl ? (
+                      <div className="rounded-2xl overflow-hidden border border-current/15 bg-white">
+                        <iframe
+                          src={safeIframeUrl}
+                          title={String(content.heading || 'Live Website Preview')}
+                          sandbox="allow-scripts allow-same-origin"
+                          referrerPolicy="no-referrer"
+                          className="w-full h-[520px] border-0"
+                        />
+                      </div>
+                    ) : (
+                      <div
+                        style={themeFx.surfaceStyle}
+                        className="rounded-xl border border-current/15 p-6 flex items-start gap-3 text-xs opacity-80"
+                      >
+                        <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+                        <span>
+                          No live HTTPS staging URL configured yet. Add an external <code className="font-mono">https://</code> deployment URL in the Content Editor to enable the sandboxed preview frame.
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'screenshots_gallery') {
+              const colsClass = getGridColsClass(layout_settings.columns);
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
+                    <div className="space-y-1">
+                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                        {String(content.heading || 'UI Screenshots Gallery')}
+                      </h2>
+                      {Boolean(content.subheading) && (
+                        <p className="text-xs sm:text-sm opacity-75">
+                          {String(content.subheading)}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className={`grid ${colsClass} gap-6`}>
+                      {screenshots.map((shot, idx) => (
+                        <button
+                          key={shot.id}
+                          type="button"
+                          onClick={() => setLightboxIdx(idx)}
+                          style={themeFx.surfaceStyle}
+                          className="rounded-xl border border-current/10 overflow-hidden text-left group"
+                        >
+                          <div className="relative overflow-hidden">
+                            <SafeMediaImage
+                              src={shot.url}
+                              alt={shot.title}
+                              aspectClass="aspect-[16/10]"
+                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                            />
+                            <span className="absolute top-2.5 right-2.5 p-1.5 rounded bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                              <Maximize2 className="w-3.5 h-3.5" />
+                            </span>
+                          </div>
+                          <div className="p-4">
+                            <div className="text-xs font-semibold truncate">{shot.title}</div>
+                            {shot.caption && (
+                              <div className="text-[11px] opacity-65 truncate mt-0.5">
+                                {shot.caption}
+                              </div>
+                            )}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'design_system_tokens') {
+              const tokens: BrandColorSwatch[] = Array.isArray(content.tokens)
+                ? (content.tokens as BrandColorSwatch[])
+                : [];
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                        {String(content.heading || 'Design System & Tokens')}
+                      </h2>
+                      <div className="text-xs font-mono opacity-70">
+                        Display: {String(content.displayFont || 'Manrope')} · Body:{' '}
+                        {String(content.bodyFont || 'Plus Jakarta Sans')}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      {tokens.map((tok, i) => (
+                        <div
+                          key={tok.id || i}
+                          style={themeFx.surfaceStyle}
+                          className="rounded-xl border border-current/10 p-4 space-y-3"
+                        >
+                          <div
+                            className="h-14 rounded-lg border border-current/10"
+                            style={{ backgroundColor: tok.hex }}
+                          />
+                          <div className="flex items-center justify-between text-xs font-semibold">
+                            <span>{tok.name}</span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(tok.hex.toUpperCase())}
+                              className="inline-flex items-center gap-1 font-mono opacity-70 hover:opacity-100"
+                            >
+                              {copiedHex === tok.hex.toUpperCase() ? (
+                                <Check className="w-3 h-3" />
+                              ) : (
+                                <Copy className="w-3 h-3" />
+                              )}
+                              <span>{tok.hex.toUpperCase()}</span>
+                            </button>
+                          </div>
+                          <div className="text-[11px] font-mono opacity-60">
+                            RGB ({hexToRgbString(tok.hex)})
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'technical_features') {
+              const stack = Array.isArray(content.stack) ? (content.stack as string[]) : [];
+              const features = Array.isArray(content.features)
+                ? (content.features as string[])
+                : [];
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
+                    <h2 style={themeFx.headingStyle} className="text-2xl font-bold flex items-center gap-2">
+                      <Code2 className="w-5 h-5" />
+                      <span>{String(content.heading || 'Technical Stack & Features')}</span>
+                    </h2>
+
+                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                      <div
+                        style={themeFx.surfaceStyle}
+                        className="lg:col-span-5 rounded-xl border border-current/10 p-6 space-y-3"
+                      >
+                        <div className="text-xs uppercase tracking-[0.14em] opacity-60 font-mono">
+                          Technology Stack
+                        </div>
+                        <ul className="space-y-2 text-sm font-medium">
+                          {stack.map((item, idx) => (
+                            <li key={idx} className="border-b border-current/10 pb-2 last:border-0">
+                              {item}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div
+                        style={themeFx.surfaceStyle}
+                        className="lg:col-span-7 rounded-xl border border-current/10 p-6 space-y-3"
+                      >
+                        <div className="text-xs uppercase tracking-[0.14em] opacity-60 font-mono">
+                          Delivered Capabilities
+                        </div>
+                        <ul className="space-y-2.5 text-sm">
+                          {features.map((feat, idx) => (
+                            <li key={idx} className="flex items-start gap-2.5">
+                              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#567617]" />
+                              <span>{feat}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'handover_docs') {
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-5`}>
+                    <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                      {String(content.heading || 'Documentation & Handover')}
+                    </h2>
+                    <p className="text-sm opacity-75">{String(content.body || '')}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {handoverDocs.length > 0 ? (
+                        handoverDocs.map((doc) => (
+                          <div
+                            key={doc.id}
+                            style={themeFx.surfaceStyle}
+                            className="rounded-xl border border-current/10 p-4 flex items-center justify-between gap-4"
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <FileText className="w-4 h-4 shrink-0 opacity-75" />
+                              <div className="min-w-0">
+                                <div className="text-xs font-semibold truncate">
+                                  {doc.file?.display_name || doc.file?.original_filename}
+                                </div>
+                                <div className="text-[11px] font-mono opacity-60">
+                                  {doc.file?.file_extension} · {formatBytesCompact(doc.file?.file_size_bytes)}
+                                </div>
+                              </div>
+                            </div>
+                            {doc.file?.preview_url && (
+                              <a
+                                href={doc.file.preview_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs font-semibold underline shrink-0"
+                              >
+                                View Doc
+                              </a>
+                            )}
+                          </div>
+                        ))
+                      ) : (
+                        <div
+                          style={themeFx.surfaceStyle}
+                          className="rounded-xl border border-current/10 p-5 text-xs opacity-70 sm:col-span-2"
+                        >
+                          Attach specification PDFs or release checklists in Media Library to list handover documentation here.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            const contactHref = sanitizeHrefUrl(brand_profile.contactWebsite || studio.website_url);
+            return (
+              <section key={section.id} className={padClass}>
+                <div className={`mx-auto ${containerClass} px-6`}>
+                  <div
+                    style={themeFx.surfaceStyle}
+                    className="rounded-2xl border border-current/10 p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="text-xs uppercase tracking-[0.16em] opacity-60">
+                        {brand_profile.studioName || studio.name}
+                      </div>
+                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                        {String(content.heading || 'Engineering & Design Studio')}
+                      </h2>
+                      <p className="text-sm opacity-75">{String(content.body || brand_profile.creatorBio)}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
+                      {(brand_profile.contactEmail || studio.contact_email) && (
+                        <a
+                          href={`mailto:${brand_profile.contactEmail || studio.contact_email}`}
+                          style={themeFx.buttonStyle}
+                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold"
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                          <span>Contact Team</span>
+                        </a>
+                      )}
+                      {contactHref && (
+                        <a
+                          href={contactHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-xs font-medium"
+                        >
+                          <span>Studio URL</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            );
+          })}
+      </main>
+
+      <FullscreenLightbox
+        items={lightboxItems}
+        activeIndex={lightboxIdx}
+        onClose={() => setLightboxIdx(null)}
+        onNavigateIndex={(idx) => setLightboxIdx(idx)}
+      />
+    </div>
+  );
+}

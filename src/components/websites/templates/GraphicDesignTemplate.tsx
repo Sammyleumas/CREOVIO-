@@ -1,0 +1,484 @@
+import { useMemo, useState } from 'react';
+import {
+  CheckCircle2,
+  ExternalLink,
+  Layers,
+  Mail,
+  Maximize2,
+  MoveHorizontal,
+} from 'lucide-react';
+import {
+  FullscreenLightbox,
+  SafeMediaImage,
+  buildThemeSurfaceProps,
+  getAspectRatioClass,
+  getContainerWidthClass,
+  getGridColsClass,
+  getSectionPaddingClass,
+  pickMediaByRoles,
+  sanitizeHrefUrl,
+  type LightboxItem,
+  type TemplateRenderProps,
+} from './templateUtils';
+
+const GRAPHIC_FALLBACKS = [
+  {
+    id: 'gd-sample-1',
+    url: '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
+    title: 'Key Exhibition Poster Series',
+    caption: 'Sample print deliverable — attach your campaign creatives in Media Library.',
+    category: 'Flyers & Posters',
+  },
+  {
+    id: 'gd-sample-2',
+    url: '/src/assets/images/showcase_brand_stationery_1795779084555.jpg',
+    title: 'Environmental Campaign Mockup',
+    caption: 'Sample surface application & print collateral.',
+    category: 'Mockups',
+  },
+  {
+    id: 'gd-sample-3',
+    url: '/src/assets/images/showcase_brand_merchandise_1795864090596.jpg',
+    title: 'Merchandise & Social Kit Artwork',
+    caption: 'Sample adapted graphic deliverable across touchpoints.',
+    category: 'Social Media',
+  },
+];
+
+export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
+  const { theme_settings, layout_settings, brand_profile, sections, media, studio, project } =
+    payload;
+  const themeFx = buildThemeSurfaceProps(theme_settings);
+  const containerClass = getContainerWidthClass(layout_settings.contentWidth);
+  const padClass = getSectionPaddingClass(layout_settings.sectionSpacing);
+
+  const [activeCategory, setActiveCategory] = useState('All Works');
+  const [sliderPercent, setSliderPercent] = useState(52);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
+  const heroMedia = pickMediaByRoles(media, undefined, ['hero', 'mockup', 'gallery']);
+  const heroImageUrl =
+    heroMedia[0]?.file?.preview_url ||
+    project.cover_image_url ||
+    GRAPHIC_FALLBACKS[0].url;
+
+  const galleryRecords = useMemo(() => {
+    const attached = media.filter(
+      (m) =>
+        ['gallery', 'mockup', 'hero'].includes(m.media_role) &&
+        Boolean(m.file?.preview_url)
+    );
+    if (attached.length > 0) {
+      return attached.map((m, idx) => ({
+        id: m.id,
+        url: m.file!.preview_url!,
+        title: m.file?.display_name || m.file?.original_filename || `Artwork ${idx + 1}`,
+        caption: m.caption,
+        category:
+          m.media_role === 'mockup'
+            ? 'Mockups'
+            : typeof m.display_settings?.category === 'string' && m.display_settings.category
+              ? m.display_settings.category
+              : 'Flyers & Posters',
+      }));
+    }
+    return GRAPHIC_FALLBACKS;
+  }, [media]);
+
+  const mockupMedia = media.filter((m) => m.media_role === 'mockup' && m.file?.preview_url);
+  const beforeItem = media.find((m) => m.media_role === 'before_image' && m.file?.preview_url);
+  const afterItem = media.find((m) => m.media_role === 'after_image' && m.file?.preview_url);
+
+  const lightboxItems: LightboxItem[] = galleryRecords.map((g) => ({
+    id: g.id,
+    url: g.url,
+    title: g.title,
+    caption: g.caption,
+  }));
+
+  return (
+    <div style={themeFx.rootStyle} className="min-h-screen transition-colors">
+      <header className="border-b border-current/10">
+        <div
+          className={`mx-auto ${containerClass} px-6 py-4 flex items-center justify-between gap-4`}
+        >
+          <span className="text-xs font-bold uppercase tracking-[0.18em]">
+            {brand_profile.studioName || studio.name}
+          </span>
+          <span className="text-xs font-mono opacity-65">Graphic Design Case Study</span>
+        </div>
+      </header>
+
+      <main>
+        {sections
+          .filter((sec) => sec.is_visible !== false)
+          .sort((a, b) => a.sort_order - b.sort_order)
+          .map((section) => {
+            const content = section.section_content || {};
+
+            if (section.section_type === 'design_hero') {
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div
+                    className={`mx-auto ${containerClass} px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center`}
+                  >
+                    <div className="lg:col-span-6 space-y-5">
+                      <div className="text-xs uppercase tracking-[0.18em] opacity-65 font-mono">
+                        {String(content.kicker || 'Graphic Design Portfolio')}
+                      </div>
+                      <h1
+                        style={themeFx.headingStyle}
+                        className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.06]"
+                      >
+                        {String(content.headline || payload.website_title)}
+                      </h1>
+                      <p className="text-sm sm:text-base opacity-80 leading-relaxed max-w-xl">
+                        {String(content.lead || payload.website_description)}
+                      </p>
+                    </div>
+                    <div className="lg:col-span-6">
+                      <div className="rounded-2xl overflow-hidden border border-current/15 aspect-[4/3]">
+                        <SafeMediaImage
+                          src={heroImageUrl}
+                          alt={String(content.headline || payload.website_title)}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'project_overview') {
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div
+                    className={`mx-auto ${containerClass} px-6 grid grid-cols-1 lg:grid-cols-12 gap-8`}
+                  >
+                    <div className="lg:col-span-4 space-y-2">
+                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                        {String(content.heading || 'Creative Overview')}
+                      </h2>
+                      {Boolean(content.formatTags) && (
+                        <div className="text-xs font-mono opacity-65">
+                          {String(content.formatTags)}
+                        </div>
+                      )}
+                    </div>
+                    <div className="lg:col-span-8">
+                      <p className="text-sm sm:text-base opacity-80 leading-relaxed whitespace-pre-line">
+                        {String(content.body || payload.website_description)}
+                      </p>
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'design_gallery') {
+              const categories = Array.isArray(content.categories)
+                ? (content.categories as string[])
+                : ['All Works', 'Flyers & Posters', 'Social Media', 'Mockups'];
+
+              const filtered = galleryRecords.filter((g) =>
+                activeCategory === 'All Works' ? true : g.category === activeCategory
+              );
+              const colsClass = getGridColsClass(layout_settings.columns);
+              const aspectClass = getAspectRatioClass(layout_settings.imageAspectRatio) || 'aspect-[4/3]';
+
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                        {String(content.heading || 'Design Gallery')}
+                      </h2>
+                      <div className="flex flex-wrap gap-4 border-b border-current/10 pb-2">
+                        {categories.map((cat) => (
+                          <button
+                            key={cat}
+                            type="button"
+                            onClick={() => setActiveCategory(cat)}
+                            className={`text-xs font-semibold pb-1 border-b-2 transition-colors ${
+                              activeCategory === cat
+                                ? 'border-current opacity-100'
+                                : 'border-transparent opacity-55 hover:opacity-90'
+                            }`}
+                          >
+                            {cat}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className={`grid ${colsClass} gap-6`}>
+                      {filtered.map((item) => {
+                        const globalIdx = galleryRecords.findIndex((g) => g.id === item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setLightboxIdx(globalIdx >= 0 ? globalIdx : 0)}
+                            style={themeFx.surfaceStyle}
+                            className="rounded-xl border border-current/10 overflow-hidden text-left group"
+                          >
+                            <div className="relative overflow-hidden">
+                              <SafeMediaImage
+                                src={item.url}
+                                alt={item.title}
+                                aspectClass={aspectClass}
+                                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                              />
+                              <span className="absolute top-3 right-3 p-1.5 rounded bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Maximize2 className="w-3.5 h-3.5" />
+                              </span>
+                            </div>
+                            <div className="p-4 space-y-1">
+                              <div className="text-xs font-semibold truncate">{item.title}</div>
+                              <div className="text-[11px] opacity-60 font-mono">{item.category}</div>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'mockup_showcase') {
+              const displayMocks =
+                mockupMedia.length > 0
+                  ? mockupMedia.map((m, i) => ({
+                      id: m.id,
+                      url: m.file!.preview_url!,
+                      title: m.caption || m.file?.display_name || `Mockup ${i + 1}`,
+                    }))
+                  : [
+                      {
+                        id: 'mock-fallback-1',
+                        url: '/src/assets/images/showcase_brand_merchandise_1795864090596.jpg',
+                        title: 'Environmental Campaign & Print Staging',
+                      },
+                    ];
+
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
+                    <div className="max-w-2xl space-y-1">
+                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                        {String(content.heading || 'Real-World Mockups')}
+                      </h2>
+                      <p className="text-xs sm:text-sm opacity-75">{String(content.body || '')}</p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {displayMocks.map((mock) => (
+                        <div
+                          key={mock.id}
+                          style={themeFx.surfaceStyle}
+                          className="rounded-2xl border border-current/10 overflow-hidden"
+                        >
+                          <SafeMediaImage
+                            src={mock.url}
+                            alt={mock.title}
+                            aspectClass="aspect-[16/10]"
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="p-4 text-xs font-medium">{mock.title}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'before_after') {
+              const beforeUrl = beforeItem?.file?.preview_url || heroImageUrl;
+              const afterUrl = afterItem?.file?.preview_url || heroImageUrl;
+              const usingSampleDesaturate = !beforeItem || !afterItem;
+
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                      <div className="space-y-1">
+                        <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                          {String(content.heading || 'Before & After Comparison')}
+                        </h2>
+                        <p className="text-xs sm:text-sm opacity-75">
+                          {String(
+                            content.summary ||
+                              'Adjust the slider to compare early layout drafts against final artwork.'
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-4 text-xs font-mono opacity-75">
+                        <span>{String(content.beforeLabel || 'Concept')}</span>
+                        <MoveHorizontal className="w-3.5 h-3.5" />
+                        <span>{String(content.afterLabel || 'Final')}</span>
+                      </div>
+                    </div>
+
+                    <div className="relative rounded-2xl overflow-hidden border border-current/15 aspect-[16/9] max-h-[520px] select-none bg-[#171918]">
+                      {/* After Layer (Full Background) */}
+                      <img
+                        src={afterUrl}
+                        alt={String(content.afterLabel || 'Final design')}
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+
+                      {/* Before Layer (Clipped Left) */}
+                      <div
+                        className="absolute inset-0 overflow-hidden border-r-2 border-[#B7D96C]"
+                        style={{ clipPath: `inset(0 ${100 - sliderPercent}% 0 0)` }}
+                      >
+                        <img
+                          src={beforeUrl}
+                          alt={String(content.beforeLabel || 'Before design')}
+                          referrerPolicy="no-referrer"
+                          className={`w-full h-full object-cover ${
+                            usingSampleDesaturate ? 'grayscale contrast-75 brightness-95' : ''
+                          }`}
+                        />
+                      </div>
+
+                      <div
+                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-9 h-9 rounded-full bg-[#B7D96C] text-[#171918] flex items-center justify-center shadow-lg pointer-events-none"
+                        style={{ left: `${sliderPercent}%` }}
+                      >
+                        <MoveHorizontal className="w-4 h-4" />
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <span className="text-xs font-mono opacity-65">Split Ratio</span>
+                      <input
+                        type="range"
+                        min={5}
+                        max={95}
+                        value={sliderPercent}
+                        onChange={(e) => setSliderPercent(Number(e.target.value))}
+                        aria-label="Before and after comparison split slider"
+                        className="flex-1 accent-[#B7D96C]"
+                      />
+                      <span className="text-xs font-mono tabular-nums opacity-75">
+                        {sliderPercent}%
+                      </span>
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'design_explanations') {
+              const notes = Array.isArray(content.notes)
+                ? (content.notes as Array<{ title?: string; detail?: string }>)
+                : [];
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
+                    <h2 style={themeFx.headingStyle} className="text-2xl font-bold flex items-center gap-2">
+                      <Layers className="w-5 h-5" />
+                      <span>{String(content.heading || 'Design Rationale')}</span>
+                    </h2>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      {notes.map((n, idx) => (
+                        <div
+                          key={idx}
+                          style={themeFx.surfaceStyle}
+                          className="rounded-xl border border-current/10 p-6 space-y-2"
+                        >
+                          <div className="text-sm font-semibold">{n.title || `Note ${idx + 1}`}</div>
+                          <p className="text-xs sm:text-sm opacity-75 leading-relaxed">{n.detail}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            if (section.section_type === 'deliverables_list') {
+              const items = Array.isArray(content.items) ? (content.items as string[]) : [];
+              return (
+                <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
+                  <div className={`mx-auto ${containerClass} px-6 space-y-5`}>
+                    <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                      {String(content.heading || 'Included Deliverables')}
+                    </h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      {items.map((item, idx) => (
+                        <div
+                          key={idx}
+                          style={themeFx.surfaceStyle}
+                          className="rounded-xl border border-current/10 p-4 flex items-start gap-2.5 text-xs sm:text-sm"
+                        >
+                          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#567617]" />
+                          <span>{item}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </section>
+              );
+            }
+
+            const contactHref = sanitizeHrefUrl(brand_profile.contactWebsite || studio.website_url);
+            return (
+              <section key={section.id} className={padClass}>
+                <div className={`mx-auto ${containerClass} px-6`}>
+                  <div
+                    style={themeFx.surfaceStyle}
+                    className="rounded-2xl border border-current/10 p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
+                  >
+                    <div className="space-y-1.5">
+                      <div className="text-xs uppercase tracking-[0.16em] opacity-60">
+                        {brand_profile.studioName || studio.name}
+                      </div>
+                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                        {String(content.heading || 'Studio Attribution')}
+                      </h2>
+                      <p className="text-sm opacity-75">{String(content.body || brand_profile.creatorBio)}</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
+                      {(brand_profile.contactEmail || studio.contact_email) && (
+                        <a
+                          href={`mailto:${brand_profile.contactEmail || studio.contact_email}`}
+                          style={themeFx.buttonStyle}
+                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold"
+                        >
+                          <Mail className="w-3.5 h-3.5" />
+                          <span>Contact Designer</span>
+                        </a>
+                      )}
+                      {contactHref && (
+                        <a
+                          href={contactHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-xs font-medium"
+                        >
+                          <span>Portfolio</span>
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            );
+          })}
+      </main>
+
+      <FullscreenLightbox
+        items={lightboxItems}
+        activeIndex={lightboxIdx}
+        onClose={() => setLightboxIdx(null)}
+        onNavigateIndex={(idx) => setLightboxIdx(idx)}
+      />
+    </div>
+  );
+}

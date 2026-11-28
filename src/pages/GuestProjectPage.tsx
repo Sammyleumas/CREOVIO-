@@ -20,6 +20,9 @@ import {
   type PublicFeedbackNote,
   type PublicProjectPayload,
 } from '../data/publicShowcases';
+import { fetchPublicPublishedWebsite } from '../lib/websiteApi';
+import type { PublicWebsitePayload } from '../types/websiteBuilder';
+import { ProjectWebsiteRenderer } from '../components/websites/ProjectWebsiteRenderer';
 import { useAuth } from '../context/AuthContext';
 import type { AppRoute } from '../components/layout/Navbar';
 
@@ -37,6 +40,7 @@ function formatBytes(bytes: number): string {
 
 export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
   const { theme, toggleTheme } = useAuth();
+  const [publishedSite, setPublishedSite] = useState<PublicWebsitePayload | null>(null);
   const [data, setData] = useState<PublicProjectPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -59,7 +63,19 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
     async function loadProject() {
       setLoading(true);
       setErrorMsg(null);
+      setPublishedSite(null);
+      setData(null);
       try {
+        // 1. Check Phase 4 Published Project Website Registry first
+        if (!activePasscode) {
+          const siteRes = await fetchPublicPublishedWebsite(slug);
+          if (siteRes.status === 200 && siteRes.data && mounted) {
+            setPublishedSite(siteRes.data);
+            return;
+          }
+        }
+
+        // 2. Fallback to existing guest deliverable share / demo showcases
         const res = await fetch(`/api/public/projects/${encodeURIComponent(slug)}`, {
           headers: activePasscode ? { 'x-share-passcode': activePasscode } : undefined,
         });
@@ -72,7 +88,9 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
             return;
           }
           const err = (await res.json().catch(() => ({}))) as { error?: string };
-          if (mounted) setErrorMsg(err.error || 'Shared project link could not be loaded.');
+          if (mounted) {
+            setErrorMsg(err.error || 'Project website not found or currently unpublished.');
+          }
           return;
         }
         const payload = (await res.json()) as PublicProjectPayload;
@@ -99,6 +117,26 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
       mounted = false;
     };
   }, [slug, activePasscode]);
+
+  // Dynamically apply published website SEO page title and OpenGraph meta tags
+  useEffect(() => {
+    if (!publishedSite || typeof document === 'undefined') return;
+    const prevTitle = document.title;
+    const seo = publishedSite.seo_settings;
+    document.title = seo.pageTitle || `${publishedSite.website_title} — ${publishedSite.studio.name}`;
+
+    const setMeta = (selector: string, content: string) => {
+      const el = document.querySelector<HTMLMetaElement>(selector);
+      if (el && content) el.setAttribute('content', content);
+    };
+    setMeta('meta[name="description"]', seo.metaDescription || publishedSite.website_description);
+    setMeta('meta[property="og:title"]', seo.ogTitle || publishedSite.website_title);
+    setMeta('meta[property="og:description"]', seo.ogDescription || seo.metaDescription);
+
+    return () => {
+      document.title = prevTitle;
+    };
+  }, [publishedSite]);
 
   const toggleFavorite = (fileId: string) => {
     setFavorites((prev) => ({ ...prev, [fileId]: !prev[fileId] }));
@@ -168,9 +206,18 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F7F7F4] dark:bg-[#171918] text-[#171918] dark:text-[#F7F7F4]">
         <div className="text-sm text-[#6C706C] dark:text-[#9CA19C]">
-          Loading guest project presentation...
+          Loading project presentation...
         </div>
       </div>
+    );
+  }
+
+  if (publishedSite) {
+    return (
+      <ProjectWebsiteRenderer
+        payload={publishedSite}
+        onCreovioClick={() => onNavigate('/')}
+      />
     );
   }
 
