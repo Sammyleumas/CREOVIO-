@@ -47,17 +47,17 @@ export function Preloader({ durationMs = 4000, authReady, onFinish }: PreloaderP
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#171918] px-6 transition-opacity duration-380 ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#16181C] px-6 transition-opacity duration-380 ${
         fadingOut ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
       role="status"
       aria-label="Loading CREOVIO"
     >
       <div className="relative flex flex-col items-center justify-center gap-7">
-        {/* Crisp ambient lime aura behind the enlarged logo mark */}
+        {/* Crisp ambient cobalt aura behind the enlarged logo mark */}
         <div
           aria-hidden="true"
-          className="animate-logo-glow pointer-events-none absolute -inset-x-14 -inset-y-10 rounded-full bg-[#B7D96C]/20 blur-3xl"
+          className="animate-logo-glow pointer-events-none absolute -inset-x-14 -inset-y-10 rounded-full bg-[#315BDB]/25 blur-3xl"
         />
 
         {/* Large, high-visibility animated CREOVIO logo reveal */}
@@ -77,14 +77,14 @@ export function Preloader({ durationMs = 4000, authReady, onFinish }: PreloaderP
             aria-hidden="true"
             referrerPolicy="no-referrer"
             style={{ clipPath: `inset(0 ${clipRight}% 0 0)` }}
-            className="absolute inset-0 w-[260px] sm:w-[380px] md:w-[460px] max-w-[84vw] h-auto object-contain brightness-110 drop-shadow-[0_0_32px_rgba(183,217,108,0.42)]"
+            className="absolute inset-0 w-[260px] sm:w-[380px] md:w-[460px] max-w-[84vw] h-auto object-contain brightness-110 drop-shadow-[0_0_32px_rgba(49,91,219,0.45)]"
           />
         </div>
 
         {/* Clean minimal progress hairline matching logo width */}
         <div className="relative w-44 sm:w-56 h-[2px] rounded-full bg-white/15 overflow-hidden">
           <div
-            className="h-full bg-[#B7D96C] transition-[width] duration-75 ease-out"
+            className="h-full bg-[#315BDB] transition-[width] duration-75 ease-out"
             style={{ width: `${Math.round(progress)}%` }}
           />
         </div>

@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
-  AlertCircle,
   Check,
-  CheckCircle2,
   Copy,
   Eye,
   FileCheck2,
@@ -36,6 +34,7 @@ import {
   updateProjectClientInfo,
 } from '../../lib/clientPortalApi';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Button, NotificationBanner, StatusIndicator } from '../ui';
 import { formatDateShort, formatRelativeTime } from './helpers';
 
 interface ProjectClientAccessPanelProps {
@@ -317,47 +316,44 @@ export function ProjectClientAccessPanel({
 
   if (loading && !bundle) {
     return (
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-10 text-center text-sm text-[#6C706C] dark:text-[#9CA19C]">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-10 text-center text-[0.9375rem] font-normal leading-[1.6] text-[#727680] dark:text-[#9397A1]">
         Loading client access controls...
       </div>
     );
   }
 
+  const inputClass =
+    'w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] focus:border-[#315BDB] focus:outline-none studio-transition';
+
   return (
     <div className="space-y-8">
       {errorMsg && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
-        </div>
+        <NotificationBanner tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
       )}
 
       {infoMsg && (
-        <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{infoMsg}</span>
-        </div>
+        <NotificationBanner tone="success" message={infoMsg} onDismiss={() => setInfoMsg(null)} />
       )}
 
       {bundle && !bundle.project.is_published && (
-        <div className="rounded-xl border border-amber-300 dark:border-amber-700/50 bg-amber-50 dark:bg-amber-950/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-amber-950 dark:text-amber-200">
+        <div className="rounded-xl border border-[#D77B60]/40 bg-[#D77B60]/12 dark:bg-[#D77B60]/15 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[0.8125rem] leading-[1.5] text-[#7F301B] dark:text-[#FAD2C5]">
           <div className="flex items-start gap-2.5">
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold">Project is not yet published for external guest viewing</p>
-              <p className="opacity-85 mt-0.5">
+              <p className="opacity-85 mt-0.5 font-normal">
                 Authenticated invited clients can still open this project once accepted, while tokenized guest links require the project website to be published first.
               </p>
             </div>
           </div>
           {onOpenWebsiteBuilder && (
-            <button
-              type="button"
+            <Button
+              size="sm"
               onClick={onOpenWebsiteBuilder}
-              className="rounded-lg bg-[#171918] dark:bg-[#B7D96C] px-3 py-1.5 font-semibold text-[#F7F7F4] dark:text-[#171918] whitespace-nowrap self-start sm:self-center"
+              className="self-start sm:self-center"
             >
               Open Website Builder
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -365,14 +361,14 @@ export function ProjectClientAccessPanel({
       {/* Row 1: Invite Client + Secure Guest Links */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Invite Client Card */}
-        <div className="lg:col-span-6 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-5">
-          <div className="flex items-start justify-between gap-3 border-b border-[#DCDDDA] dark:border-white/10 pb-4">
+        <div className="lg:col-span-6 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 space-y-5 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+          <div className="flex items-start justify-between gap-3 border-b border-[#E7E5DF] dark:border-white/10 pb-4">
             <div>
-              <h2 className="font-display text-base font-bold flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-[#567617] dark:text-[#B7D96C]" />
+              <h2 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED] flex items-center gap-2">
+                <UserPlus className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
                 <span>Invite Client</span>
               </h2>
-              <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] mt-1">
+              <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                 Generate a single-use hashed invitation link for a client portal account or direct review.
               </p>
             </div>
@@ -381,14 +377,14 @@ export function ProjectClientAccessPanel({
           <form onSubmit={handleSendInvite} className="space-y-4">
             {clients.length > 0 && (
               <div className="space-y-1.5">
-                <label htmlFor="invite-existing-client" className="block text-xs font-medium">
+                <label htmlFor="invite-existing-client" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
                   Select Existing Workspace Client (Optional)
                 </label>
                 <select
                   id="invite-existing-client"
                   value={selectedClientId}
                   onChange={(e) => handleSelectExistingClient(e.target.value)}
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                  className={inputClass}
                 >
                   <option value="">Enter client email manually</option>
                   {clients.map((c) => (
@@ -402,7 +398,7 @@ export function ProjectClientAccessPanel({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label htmlFor="invite-email" className="block text-xs font-medium">
+                <label htmlFor="invite-email" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
                   Client Email
                 </label>
                 <input
@@ -412,11 +408,11 @@ export function ProjectClientAccessPanel({
                   value={recipientEmail}
                   onChange={(e) => setRecipientEmail(e.target.value)}
                   placeholder="client@company.com"
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                  className={inputClass}
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="invite-name" className="block text-xs font-medium">
+                <label htmlFor="invite-name" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
                   Client Name (Optional)
                 </label>
                 <input
@@ -425,14 +421,14 @@ export function ProjectClientAccessPanel({
                   value={recipientName}
                   onChange={(e) => setRecipientName(e.target.value)}
                   placeholder="Ama Mensah"
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                  className={inputClass}
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label htmlFor="invite-type" className="block text-xs font-medium">
+                <label htmlFor="invite-type" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
                   Access Method
                 </label>
                 <select
@@ -441,21 +437,21 @@ export function ProjectClientAccessPanel({
                   onChange={(e) =>
                     setInvitationType(e.target.value as 'authenticated' | 'guest')
                   }
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                  className={inputClass}
                 >
                   <option value="authenticated">Authenticated Client Portal</option>
                   <option value="guest">Guest Invitation</option>
                 </select>
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="invite-expiry" className="block text-xs font-medium">
+                <label htmlFor="invite-expiry" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
                   Expires After
                 </label>
                 <select
                   id="invite-expiry"
                   value={inviteExpiryDays}
                   onChange={(e) => setInviteExpiryDays(Number(e.target.value))}
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                  className={`${inputClass} tabular-nums`}
                 >
                   <option value={3}>3 days</option>
                   <option value={7}>7 days</option>
@@ -467,7 +463,7 @@ export function ProjectClientAccessPanel({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="invite-msg" className="block text-xs font-medium">
+              <label htmlFor="invite-msg" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
                 Personal Message (Optional)
               </label>
               <textarea
@@ -476,49 +472,44 @@ export function ProjectClientAccessPanel({
                 value={inviteMessage}
                 onChange={(e) => setInviteMessage(e.target.value)}
                 placeholder="Your gallery and deliverable portal is ready to review."
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                className={inputClass}
               />
             </div>
 
-            <button
-              type="submit"
-              disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-4 py-2.5 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{busy ? 'Creating Invite...' : 'Generate Client Invitation'}</span>
-            </button>
+            <Button type="submit" disabled={busy} icon={<Send className="w-3.5 h-3.5" />}>
+              {busy ? 'Creating Invite...' : 'Generate Client Invitation'}
+            </Button>
           </form>
 
           {latestInvitePreview && (
-            <div className="rounded-xl border border-[#B7D96C]/60 bg-[#F7F7F4] dark:bg-[#171918] p-4 space-y-3 text-xs">
+            <div className="rounded-xl border border-[#B8CAEE] dark:border-[#315BDB]/40 bg-[#DCE5F8]/35 dark:bg-[#315BDB]/15 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#567617] dark:text-[#B7D96C]" />
+                <span className="text-[0.8125rem] font-semibold leading-[1.5] flex items-center gap-1.5 text-[#24262B] dark:text-[#F6F3ED]">
+                  <Mail className="w-3.5 h-3.5 text-[#315BDB] dark:text-[#7D9CF4]" />
                   <span>Invitation Ready to Share</span>
                 </span>
                 <button
                   type="button"
                   onClick={() => copyValue('invite-url', latestInvitePreview.inviteUrl)}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#DCDDDA] dark:border-white/15 px-2.5 py-1 font-semibold hover:bg-black/5 dark:hover:bg-white/5"
+                  className="inline-flex items-center gap-1 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-1 text-[0.75rem] font-semibold leading-[1.35] hover:bg-[#F6F3ED] dark:hover:bg-white/5 whitespace-nowrap"
                 >
                   {copiedKey === 'invite-url' ? (
-                    <Check className="w-3 h-3 text-[#567617] dark:text-[#B7D96C]" />
+                    <Check className="w-3 h-3 text-[#345040] dark:text-[#CBE0D3]" />
                   ) : (
                     <Copy className="w-3 h-3" />
                   )}
                   <span>{copiedKey === 'invite-url' ? 'Copied' : 'Copy Invite Link'}</span>
                 </button>
               </div>
-              <div className="font-mono text-[11px] break-all rounded border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-2.5">
+              <div className="text-[0.75rem] font-medium leading-[1.4] break-all rounded border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-2.5">
                 {latestInvitePreview.inviteUrl}
               </div>
-              <p className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+              <p className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                 {latestInvitePreview.deliveryNote}
               </p>
-              <div className="space-y-1.5 pt-1 border-t border-[#DCDDDA] dark:border-white/10">
+              <div className="space-y-1.5 pt-1 border-t border-[#E7E5DF] dark:border-white/10">
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-[11px]">Email Message Template</span>
+                  <span className="font-semibold text-[0.75rem] leading-[1.35]">Email Message Template</span>
                   <button
                     type="button"
                     onClick={() =>
@@ -527,12 +518,12 @@ export function ProjectClientAccessPanel({
                         `Subject: ${latestInvitePreview.emailPreview.subject}\n\n${latestInvitePreview.emailPreview.textBody}`
                       )
                     }
-                    className="text-[11px] font-semibold underline underline-offset-2"
+                    className="text-[0.75rem] font-semibold leading-[1.35] text-[#315BDB] dark:text-[#7D9CF4] underline underline-offset-2"
                   >
                     {copiedKey === 'invite-email-body' ? 'Email copied' : 'Copy email text'}
                   </button>
                 </div>
-                <pre className="text-[11px] whitespace-pre-wrap font-sans text-[#4F544F] dark:text-[#B8BCB8] bg-white dark:bg-[#1E211F] rounded p-2.5 border border-[#DCDDDA] dark:border-white/10">
+                <pre className="text-[0.8125rem] whitespace-pre-wrap font-sans font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE] bg-white dark:bg-[#1E2025] rounded p-2.5 border border-[#E7E5DF] dark:border-white/10">
                   {latestInvitePreview.emailPreview.textBody}
                 </pre>
               </div>
@@ -541,13 +532,13 @@ export function ProjectClientAccessPanel({
         </div>
 
         {/* Tokenized Guest Link Generator */}
-        <div className="lg:col-span-6 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-5">
-          <div className="border-b border-[#DCDDDA] dark:border-white/10 pb-4">
-            <h2 className="font-display text-base font-bold flex items-center gap-2">
-              <Link2 className="w-4 h-4 text-[#567617] dark:text-[#B7D96C]" />
+        <div className="lg:col-span-6 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 space-y-5 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+          <div className="border-b border-[#E7E5DF] dark:border-white/10 pb-4">
+            <h2 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED] flex items-center gap-2">
+              <Link2 className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
               <span>Secure Guest Links</span>
             </h2>
-            <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] mt-1">
+            <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
               Create unpredictable hashed-token links with optional passcode, email check, and expiration.
             </p>
           </div>
@@ -555,7 +546,7 @@ export function ProjectClientAccessPanel({
           <form onSubmit={handleCreateGuestLink} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label htmlFor="guest-label" className="block text-xs font-medium">
+                <label htmlFor="guest-label" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
                   Link Label
                 </label>
                 <input
@@ -565,11 +556,11 @@ export function ProjectClientAccessPanel({
                   value={guestLabel}
                   onChange={(e) => setGuestLabel(e.target.value)}
                   placeholder="Executive Review Link"
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                  className={inputClass}
                 />
               </div>
               <div className="space-y-1.5">
-                <label htmlFor="guest-expiry" className="block text-xs font-medium">
+                <label htmlFor="guest-expiry" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
                   Expiration Window
                 </label>
                 <select
@@ -578,7 +569,7 @@ export function ProjectClientAccessPanel({
                   onChange={(e) =>
                     setGuestExpiryDays(e.target.value === 'none' ? 'none' : Number(e.target.value))
                   }
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                  className={`${inputClass} tabular-nums`}
                 >
                   <option value={7}>7 days</option>
                   <option value={14}>14 days</option>
@@ -590,7 +581,7 @@ export function ProjectClientAccessPanel({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="guest-pass" className="block text-xs font-medium">
+              <label htmlFor="guest-pass" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
                 Optional Passcode Protection (Min 4 characters)
               </label>
               <input
@@ -600,17 +591,17 @@ export function ProjectClientAccessPanel({
                 value={guestPassword}
                 onChange={(e) => setGuestPassword(e.target.value)}
                 placeholder="Leave blank for open tokenized link"
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                className={inputClass}
               />
             </div>
 
-            <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-3.5 space-y-2.5">
-              <label className="flex items-center gap-2 text-xs font-medium cursor-pointer">
+            <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-3.5 space-y-2.5">
+              <label className="flex items-center gap-2 text-[0.8125rem] font-medium leading-[1.5] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={requireGuestEmail}
                   onChange={(e) => setRequireGuestEmail(e.target.checked)}
-                  className="rounded border-[#DCDDDA]"
+                  className="rounded border-[#E7E5DF] accent-[#315BDB]"
                 />
                 <span>Require guest email check before opening</span>
               </label>
@@ -620,49 +611,51 @@ export function ProjectClientAccessPanel({
                   value={guestVerifiedEmail}
                   onChange={(e) => setGuestVerifiedEmail(e.target.value)}
                   placeholder="Optional specific email to allow (or leave blank to capture email)"
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-3 py-2 text-xs focus:outline-none"
+                  className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] focus:border-[#315BDB] focus:outline-none"
                 />
               )}
             </div>
 
-            <button
+            <Button
               type="submit"
+              variant="secondary"
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#171918] dark:bg-[#B7D96C] px-4 py-2.5 text-xs font-semibold text-[#F7F7F4] dark:text-[#171918] hover:opacity-90 disabled:opacity-50"
+              icon={<KeyRound className="w-3.5 h-3.5" />}
             >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>{busy ? 'Generating...' : 'Generate Guest Link'}</span>
-            </button>
+              {busy ? 'Generating...' : 'Generate Guest Link'}
+            </Button>
           </form>
 
           {latestGuestUrl && (
-            <div className="rounded-xl border border-[#B7D96C]/60 bg-[#F7F7F4] dark:bg-[#171918] p-4 space-y-2 text-xs">
+            <div className="rounded-xl border border-[#B8CAEE] dark:border-[#315BDB]/40 bg-[#DCE5F8]/35 dark:bg-[#315BDB]/15 p-4 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold">New Guest URL (Shown Once)</span>
+                <span className="text-[0.8125rem] font-semibold leading-[1.5]">New Guest URL (Shown Once)</span>
                 <button
                   type="button"
                   onClick={() => copyValue('guest-url', latestGuestUrl)}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#DCDDDA] dark:border-white/15 px-2.5 py-1 font-semibold hover:bg-black/5 dark:hover:bg-white/5"
+                  className="inline-flex items-center gap-1 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-1 text-[0.75rem] font-semibold leading-[1.35] hover:bg-[#F6F3ED] dark:hover:bg-white/5 whitespace-nowrap"
                 >
                   {copiedKey === 'guest-url' ? (
-                    <Check className="w-3 h-3 text-[#567617] dark:text-[#B7D96C]" />
+                    <Check className="w-3 h-3 text-[#345040] dark:text-[#CBE0D3]" />
                   ) : (
                     <Copy className="w-3 h-3" />
                   )}
                   <span>{copiedKey === 'guest-url' ? 'Copied' : 'Copy Guest URL'}</span>
                 </button>
               </div>
-              <div className="font-mono text-[11px] break-all rounded border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-2.5">
+              <div className="text-[0.75rem] font-medium leading-[1.4] break-all rounded border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-2.5">
                 {latestGuestUrl}
               </div>
             </div>
           )}
 
           {/* Existing Guest Links List */}
-          <div className="space-y-2.5 pt-2 border-t border-[#DCDDDA] dark:border-white/10">
-            <h3 className="text-xs font-semibold">Issued Guest Links ({bundle?.guestLinks.length ?? 0})</h3>
+          <div className="space-y-2.5 pt-2 border-t border-[#E7E5DF] dark:border-white/10">
+            <h3 className="text-[0.875rem] font-semibold leading-[1.35] tabular-nums text-[#24262B] dark:text-[#F6F3ED]">
+              Issued Guest Links ({bundle?.guestLinks.length ?? 0})
+            </h3>
             {!bundle || bundle.guestLinks.length === 0 ? (
-              <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+              <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#727680] dark:text-[#9397A1]">
                 No guest access links created for this project yet.
               </p>
             ) : (
@@ -670,23 +663,21 @@ export function ProjectClientAccessPanel({
                 {bundle.guestLinks.map((link) => (
                   <div
                     key={link.id}
-                    className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-3 flex items-center justify-between gap-3 text-xs"
+                    className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-3 flex items-center justify-between gap-3"
                   >
-                    <div className="min-w-0 space-y-0.5">
-                      <div className="font-semibold flex items-center gap-2">
-                        <span
-                          className={`w-2 h-2 rounded-full ${
-                            link.is_active ? 'bg-emerald-500' : 'bg-zinc-400'
-                          }`}
-                        />
+                    <div className="min-w-0 space-y-1">
+                      <div className="text-[0.8125rem] font-semibold leading-[1.5] flex flex-wrap items-center gap-2 text-[#24262B] dark:text-[#F6F3ED]">
                         <span className="truncate">{link.label}</span>
+                        <StatusIndicator
+                          label={link.revoked_at ? 'Revoked' : link.is_active ? 'Active' : 'Expired'}
+                          tone={link.revoked_at ? 'danger' : link.is_active ? 'sage' : 'neutral'}
+                        />
                       </div>
-                      <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] tabular-nums text-[#727680] dark:text-[#9397A1]">
                         {[
                           link.has_password ? 'Passcode protected' : 'No passcode',
                           link.require_email_verification ? 'Email check' : null,
                           link.expires_at ? `Expires ${formatDateShort(link.expires_at)}` : 'No expiry',
-                          link.revoked_at ? 'Revoked' : null,
                         ]
                           .filter(Boolean)
                           .join(' · ')}
@@ -697,7 +688,7 @@ export function ProjectClientAccessPanel({
                         type="button"
                         disabled={busy}
                         onClick={() => handleRevokeGuestLink(link.id)}
-                        className="rounded-lg border border-red-200 dark:border-red-900/50 px-2.5 py-1 text-[11px] font-medium text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 shrink-0"
+                        className="rounded-[8px] border border-red-200 dark:border-red-900/50 px-2.5 py-1 text-[0.75rem] font-medium leading-[1.35] text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 shrink-0 whitespace-nowrap"
                       >
                         Revoke
                       </button>
@@ -712,13 +703,13 @@ export function ProjectClientAccessPanel({
 
       {/* Row 2: Active Authenticated Clients + Sent Invitations */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-4">
-          <h2 className="font-display text-base font-bold flex items-center gap-2">
-            <Users className="w-4 h-4 text-[#567617] dark:text-[#B7D96C]" />
+        <div className="lg:col-span-5 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 space-y-4 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+          <h2 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED] flex items-center gap-2">
+            <Users className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
             <span>Authenticated Client Access</span>
           </h2>
           {!bundle || bundle.accessList.length === 0 ? (
-            <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+            <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#727680] dark:text-[#9397A1]">
               No authenticated clients have joined this project yet.
             </p>
           ) : (
@@ -726,11 +717,13 @@ export function ProjectClientAccessPanel({
               {bundle.accessList.map((member) => (
                 <div
                   key={member.id}
-                  className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-3.5 flex items-center justify-between gap-3 text-xs"
+                  className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-3.5 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="font-semibold truncate">{member.client_name}</div>
-                    <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C] truncate">
+                    <div className="text-[0.8125rem] font-semibold leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] truncate">
+                      {member.client_name}
+                    </div>
+                    <div className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1] truncate">
                       {member.client_email || 'Portal account'} &middot;{' '}
                       {member.access_status === 'active' ? 'Active' : 'Revoked'}
                     </div>
@@ -745,7 +738,7 @@ export function ProjectClientAccessPanel({
                           label: member.client_name || member.client_email,
                         })
                       }
-                      className="inline-flex items-center gap-1 rounded-lg border border-red-200 dark:border-red-900/50 px-2.5 py-1 text-[11px] font-medium text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 shrink-0"
+                      className="inline-flex items-center gap-1 rounded-[8px] border border-red-200 dark:border-red-900/50 px-2.5 py-1 text-[0.75rem] font-medium leading-[1.35] text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 shrink-0 whitespace-nowrap"
                     >
                       <Trash2 className="w-3 h-3" />
                       <span>Revoke</span>
@@ -757,13 +750,13 @@ export function ProjectClientAccessPanel({
           )}
         </div>
 
-        <div className="lg:col-span-7 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-4">
-          <h2 className="font-display text-base font-bold flex items-center gap-2">
-            <Mail className="w-4 h-4 text-[#567617] dark:text-[#B7D96C]" />
+        <div className="lg:col-span-7 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 space-y-4 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+          <h2 className="text-[1rem] font-semibold leading-[1.35] tabular-nums text-[#24262B] dark:text-[#F6F3ED] flex items-center gap-2">
+            <Mail className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
             <span>Sent Invitations ({bundle?.invitations.length ?? 0})</span>
           </h2>
           {!bundle || bundle.invitations.length === 0 ? (
-            <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+            <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#727680] dark:text-[#9397A1]">
               No invitations sent for this project yet.
             </p>
           ) : (
@@ -771,15 +764,15 @@ export function ProjectClientAccessPanel({
               {bundle.invitations.map((inv) => (
                 <div
                   key={inv.id}
-                  className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <div className="font-semibold truncate">
+                    <div className="text-[0.8125rem] font-semibold leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] truncate">
                       {inv.recipient_name ? `${inv.recipient_name} · ` : ''}
                       {inv.recipient_email}
                     </div>
-                    <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
-                      <span className="capitalize font-medium text-[#171918] dark:text-[#F7F7F4]">
+                    <div className="text-[0.75rem] font-medium leading-[1.35] tabular-nums text-[#727680] dark:text-[#9397A1]">
+                      <span className="capitalize text-[#24262B] dark:text-[#F6F3ED]">
                         {inv.invitation_status}
                       </span>{' '}
                       &middot; {inv.invitation_type === 'authenticated' ? 'Portal Account' : 'Guest'}{' '}
@@ -792,7 +785,7 @@ export function ProjectClientAccessPanel({
                         type="button"
                         disabled={busy}
                         onClick={() => handleResendInvite(inv.id)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2.5 py-1 text-[11px] font-medium hover:bg-black/5 dark:hover:bg-white/5"
+                        className="inline-flex items-center gap-1 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-1 text-[0.75rem] font-medium leading-[1.35] hover:bg-[#F6F3ED] dark:hover:bg-white/5 whitespace-nowrap"
                       >
                         <RefreshCw className="w-3 h-3" />
                         <span>Resend</span>
@@ -803,7 +796,7 @@ export function ProjectClientAccessPanel({
                         type="button"
                         disabled={busy}
                         onClick={() => handleRevokeInvite(inv.id)}
-                        className="rounded-lg border border-red-200 dark:border-red-900/50 px-2.5 py-1 text-[11px] font-medium text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30"
+                        className="rounded-[8px] border border-red-200 dark:border-red-900/50 px-2.5 py-1 text-[0.75rem] font-medium leading-[1.35] text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30 whitespace-nowrap"
                       >
                         Revoke
                       </button>
@@ -817,53 +810,54 @@ export function ProjectClientAccessPanel({
       </div>
 
       {/* Row 3: Client-Visible Deliverables Matrix */}
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#DCDDDA] dark:border-white/10 pb-4">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 space-y-5 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E7E5DF] dark:border-white/10 pb-4">
           <div>
-            <h2 className="font-display text-base font-bold flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-[#567617] dark:text-[#B7D96C]" />
+            <h2 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED] flex items-center gap-2">
+              <FileCheck2 className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
               <span>Client Deliverable Access Controls</span>
             </h2>
-            <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] mt-1">
+            <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
               Decide which vault files are hidden from clients, available for preview only, or authorized for zero-loss original download.
             </p>
           </div>
           {bundle && bundle.deliverables.length > 0 && (
-            <button
-              type="button"
+            <Button
               disabled={busy}
               onClick={handleSaveDeliverablesVisibility}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50 self-start"
+              icon={<Save className="w-3.5 h-3.5" />}
+              className="self-start"
             >
-              <Save className="w-3.5 h-3.5" />
-              <span>Save Visibility Rules</span>
-            </button>
+              Save Visibility Rules
+            </Button>
           )}
         </div>
 
         {!bundle || bundle.deliverables.length === 0 ? (
-          <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+          <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#727680] dark:text-[#9397A1]">
             No stored project files yet. Upload files under &ldquo;Deliverables &amp; Vault Files&rdquo; first.
           </p>
         ) : (
-          <div className="divide-y divide-[#DCDDDA] dark:divide-white/10">
+          <div className="divide-y divide-[#E7E5DF] dark:divide-white/10">
             {bundle.deliverables.map((file) => {
               const val = visibilityMap[file.file_id] ?? file.visibility_status;
               return (
                 <div
                   key={file.file_id}
-                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                 >
                   <div className="min-w-0 space-y-0.5">
-                    <div className="font-mono font-semibold truncate">{file.original_filename}</div>
-                    <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C] tabular-nums">
+                    <div className="text-[0.8125rem] font-semibold leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] truncate">
+                      {file.original_filename}
+                    </div>
+                    <div className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1] tabular-nums">
                       V{file.version_number} &middot; {file.file_extension} &middot;{' '}
                       {formatBytes(file.file_size_bytes)} &middot; SHA-256{' '}
-                      {file.sha256_checksum.slice(0, 10)}&hellip;
+                      <code className="font-mono">{file.sha256_checksum.slice(0, 10)}&hellip;</code>
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <Eye className="w-3.5 h-3.5 text-[#6C706C] dark:text-[#9CA19C]" />
+                    <Eye className="w-3.5 h-3.5 text-[#727680] dark:text-[#9397A1]" />
                     <select
                       aria-label={`Visibility for ${file.original_filename}`}
                       value={val}
@@ -873,7 +867,7 @@ export function ProjectClientAccessPanel({
                           [file.file_id]: e.target.value as DeliverableVisibilityStatus,
                         }))
                       }
-                      className="rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-1.5 text-xs font-medium focus:outline-none"
+                      className="rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-1.5 text-[0.875rem] font-medium leading-[1.25] focus:border-[#315BDB] focus:outline-none"
                     >
                       <option value="hidden">Hidden from Client</option>
                       <option value="preview_only">Preview Only (No Download)</option>
@@ -891,30 +885,30 @@ export function ProjectClientAccessPanel({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <form
           onSubmit={handleSaveClientInfo}
-          className="lg:col-span-7 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-4"
+          className="lg:col-span-7 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 space-y-4 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
         >
-          <div className="flex items-center justify-between border-b border-[#DCDDDA] dark:border-white/10 pb-3">
+          <div className="flex items-center justify-between border-b border-[#E7E5DF] dark:border-white/10 pb-3">
             <div>
-              <h2 className="font-display text-base font-bold flex items-center gap-2">
-                <Shield className="w-4 h-4 text-[#567617] dark:text-[#B7D96C]" />
+              <h2 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED] flex items-center gap-2">
+                <Shield className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
                 <span>Client-Visible Project Information</span>
               </h2>
-              <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] mt-0.5">
+              <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-0.5">
                 Shown in Client Portal &amp; Guest Views. Internal creator brief and terms remain private.
               </p>
             </div>
-            <button
+            <Button
               type="submit"
+              size="sm"
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#171918] dark:bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#F7F7F4] dark:text-[#171918] disabled:opacity-50"
+              icon={<Save className="w-3.5 h-3.5" />}
             >
-              <Save className="w-3.5 h-3.5" />
-              <span>Save Info</span>
-            </button>
+              Save Info
+            </Button>
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="client-scope-summary" className="block text-xs font-medium">
+            <label htmlFor="client-scope-summary" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
               Client Scope Summary
             </label>
             <textarea
@@ -923,12 +917,12 @@ export function ProjectClientAccessPanel({
               value={scopeSummary}
               onChange={(e) => setScopeSummary(e.target.value)}
               placeholder="Summarize agreed deliverables, coverage, and presentation milestones."
-              className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+              className={inputClass}
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="client-instructions" className="block text-xs font-medium">
+            <label htmlFor="client-instructions" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
               Client Instructions
             </label>
             <textarea
@@ -937,12 +931,12 @@ export function ProjectClientAccessPanel({
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="How to review photography selects, color proofs, or download original masters."
-              className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+              className={inputClass}
             />
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="client-visible-notes" className="block text-xs font-medium">
+            <label htmlFor="client-visible-notes" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
               Studio Note for Client
             </label>
             <textarea
@@ -951,33 +945,37 @@ export function ProjectClientAccessPanel({
               value={visibleNotes}
               onChange={(e) => setVisibleNotes(e.target.value)}
               placeholder="Any delivery notes or licensing reminders for your client."
-              className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+              className={inputClass}
             />
           </div>
         </form>
 
-        <div className="lg:col-span-5 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-4">
-          <h2 className="font-display text-base font-bold">Recent Client &amp; Guest Activity</h2>
+        <div className="lg:col-span-5 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 space-y-4 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+          <h2 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+            Recent Client &amp; Guest Activity
+          </h2>
           {!bundle || bundle.accessLogs.length === 0 ? (
-            <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+            <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#727680] dark:text-[#9397A1]">
               No client or guest access events recorded yet.
             </p>
           ) : (
-            <ul className="space-y-2.5 text-xs">
+            <ul className="space-y-2.5 text-[0.8125rem] leading-[1.5]">
               {bundle.accessLogs.slice(0, 12).map((log) => (
                 <li
                   key={log.id}
-                  className="flex items-start justify-between gap-2 pb-2 border-b border-[#DCDDDA]/60 dark:border-white/5 last:border-0"
+                  className="flex items-start justify-between gap-2 pb-2 border-b border-[#E7E5DF]/70 dark:border-white/5 last:border-0"
                 >
                   <div>
-                    <div className="font-medium">{log.access_action.replace(/_/g, ' ')}</div>
+                    <div className="font-medium text-[#24262B] dark:text-[#F6F3ED]">
+                      {log.access_action.replace(/_/g, ' ')}
+                    </div>
                     {typeof log.metadata_json?.filename === 'string' && (
-                      <div className="font-mono text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1]">
                         {log.metadata_json.filename}
                       </div>
                     )}
                   </div>
-                  <span className="text-[11px] text-[#6C706C] dark:text-[#9CA19C] shrink-0">
+                  <span className="text-[0.75rem] font-medium leading-[1.35] tabular-nums text-[#727680] dark:text-[#9397A1] shrink-0">
                     {formatRelativeTime(log.accessed_at)}
                   </span>
                 </li>

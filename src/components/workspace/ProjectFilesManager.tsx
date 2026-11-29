@@ -69,6 +69,7 @@ import {
   executeQueuedFileUpload,
 } from '../../lib/fileUploadEngine';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Button, NotificationBanner } from '../ui';
 import { formatBytes, formatDateShort, formatRelativeTime } from './helpers';
 
 interface ProjectFilesManagerProps {
@@ -600,38 +601,34 @@ export function ProjectFilesManager({
 
       {/* Supabase Storage Configuration Alert (Honest failure — never mocks uploads) */}
       {!storageConfigured && (
-        <div className="rounded-2xl border border-amber-300 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-950/30 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-[#D77B60]/40 bg-[#D77B60]/12 dark:bg-[#D77B60]/15 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="text-xs font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-2">
+            <div className="text-[0.875rem] font-semibold leading-[1.35] text-[#7F301B] dark:text-[#FAD2C5] flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>Supabase Storage Credentials Required</span>
             </div>
-            <p className="text-xs text-amber-800 dark:text-amber-300/90 leading-relaxed">
+            <p className="text-[0.8125rem] font-normal text-[#5B5F68] dark:text-[#C5C8CE] leading-[1.5]">
               Original file uploads to the private <code className="font-mono">creovio-files</code> bucket and zero-loss signed downloads require <code className="font-mono">VITE_SUPABASE_URL</code>,{' '}
               <code className="font-mono">VITE_SUPABASE_ANON_KEY</code>, and <code className="font-mono">SUPABASE_SERVICE_ROLE_KEY</code> in server Secrets.
             </p>
           </div>
           {onOpenSetupGuide && (
-            <button
-              type="button"
-              onClick={onOpenSetupGuide}
-              className="shrink-0 rounded-lg bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918] px-3.5 py-2 text-xs font-semibold"
-            >
+            <Button size="sm" onClick={onOpenSetupGuide} className="shrink-0">
               Setup Storage &amp; SQL
-            </button>
+            </Button>
           )}
         </div>
       )}
 
       {/* Storage Accounting & Quota Card */}
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 sm:p-6 space-y-4">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-5 sm:p-6 space-y-4 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <div className="text-xs text-[#6C706C] dark:text-[#9CA19C] flex items-center gap-2">
-              <HardDrive className="w-4 h-4" />
+            <div className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1] flex items-center gap-2">
+              <HardDrive className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
               <span>Zero-Loss Original Vault (<code className="font-mono">creovio-files</code>) &middot; {projectTitle}</span>
             </div>
-            <h2 className="font-display text-lg font-bold">
+            <h2 className="text-[1.3125rem] font-semibold leading-[1.3] text-[#24262B] dark:text-[#F6F3ED]">
               Project Deliverables &amp; Supabase Storage
             </h2>
           </div>
@@ -639,54 +636,51 @@ export function ProjectFilesManager({
           <div className="flex flex-wrap items-center gap-2">
             {canManage && (
               <>
-                <button
-                  type="button"
+                <Button
+                  variant="outline"
                   onClick={() => setNewFolderOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-2 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5"
+                  icon={<FolderPlus className="w-3.5 h-3.5" />}
                 >
-                  <FolderPlus className="w-3.5 h-3.5" />
-                  <span>New Folder</span>
-                </button>
-                <button
-                  type="button"
+                  New Folder
+                </Button>
+                <Button
                   onClick={() => fileInputRef.current?.click()}
                   disabled={!storageConfigured}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-45"
+                  icon={<UploadCloud className="w-4 h-4" />}
                 >
-                  <UploadCloud className="w-4 h-4" />
-                  <span>Upload Originals</span>
-                </button>
+                  Upload Originals
+                </Button>
               </>
             )}
           </div>
         </div>
 
         {storageUsage && (
-          <div className="space-y-2 pt-2 border-t border-[#DCDDDA] dark:border-white/10">
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div className="flex flex-wrap items-center gap-4 text-[#4F544F] dark:text-[#B8BCB8]">
+          <div className="space-y-2 pt-2 border-t border-[#E7E5DF] dark:border-white/10">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[0.75rem] font-medium leading-[1.35]">
+              <div className="flex flex-wrap items-center gap-4 text-[#5B5F68] dark:text-[#C5C8CE] tabular-nums">
                 <span>
-                  Originals: <strong className="text-[#171918] dark:text-[#F7F7F4]">{formatBytes(storageUsage.originals_bytes)}</strong>
+                  Originals: <strong className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">{formatBytes(storageUsage.originals_bytes)}</strong>
                 </span>
                 <span>
-                  Previews: <strong className="text-[#171918] dark:text-[#F7F7F4]">{formatBytes(storageUsage.previews_bytes)}</strong>
+                  Previews: <strong className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">{formatBytes(storageUsage.previews_bytes)}</strong>
                 </span>
                 {storageUsage.reserved_bytes > 0 && (
                   <span>
-                    In-Flight Reserved: <strong>{formatBytes(storageUsage.reserved_bytes)}</strong>
+                    In-Flight Reserved: <strong className="font-semibold">{formatBytes(storageUsage.reserved_bytes)}</strong>
                   </span>
                 )}
                 <span>
-                  Stored Files: <strong className="text-[#171918] dark:text-[#F7F7F4]">{storageUsage.file_count}</strong>
+                  Stored Files: <strong className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">{storageUsage.file_count}</strong>
                 </span>
               </div>
-              <div className="font-mono text-xs text-[#6C706C] dark:text-[#9CA19C]">
+              <div className="text-[0.75rem] font-medium leading-[1.35] tabular-nums text-[#727680] dark:text-[#9397A1]">
                 {formatBytes(storageUsage.total_bytes + storageUsage.reserved_bytes)} / {formatBytes(storageUsage.quota_bytes)} ({quotaPct}%)
               </div>
             </div>
-            <div className="h-1.5 rounded-full bg-[#E8EAE6] dark:bg-white/10 overflow-hidden">
+            <div className="h-1.5 rounded-full bg-[#E7E5DF] dark:bg-white/10 overflow-hidden">
               <div
-                className={`h-full transition-all ${quotaPct >= 90 ? 'bg-red-500' : 'bg-[#B7D96C]'}`}
+                className={`h-full transition-all ${quotaPct >= 90 ? 'bg-red-500' : 'bg-[#315BDB]'}`}
                 style={{ width: `${quotaPct}%` }}
               />
             </div>
@@ -696,27 +690,11 @@ export function ProjectFilesManager({
 
       {/* Feedback Alerts */}
       {errorMsg && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-800 dark:text-red-200 flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{errorMsg}</span>
-          </div>
-          <button type="button" onClick={() => setErrorMsg(null)} aria-label="Dismiss error">
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <NotificationBanner tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
       )}
 
       {infoMsg && (
-        <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-xs text-emerald-900 dark:text-emerald-200 flex items-start justify-between gap-3">
-          <div className="flex items-start gap-2">
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{infoMsg}</span>
-          </div>
-          <button type="button" onClick={() => setInfoMsg(null)} aria-label="Dismiss message">
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
+        <NotificationBanner tone="success" message={infoMsg} onDismiss={() => setInfoMsg(null)} />
       )}
 
       {/* Drag & Drop Upload Zone */}
@@ -728,35 +706,35 @@ export function ProjectFilesManager({
           }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
-          className={`rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center transition-colors ${
+          className={`rounded-2xl border-2 border-dashed p-6 sm:p-8 text-center studio-transition ${
             isDragging
-              ? 'border-[#B7D96C] bg-[#B7D96C]/10'
-              : 'border-[#DCDDDA] dark:border-white/15 bg-white/70 dark:bg-[#1E211F]/60'
+              ? 'border-[#315BDB] bg-[#DCE5F8]/45 dark:bg-[#315BDB]/15'
+              : 'border-[#E7E5DF] dark:border-white/15 bg-white/80 dark:bg-[#1E2025]/70'
           }`}
         >
-          <UploadCloud className="w-8 h-8 mx-auto text-[#4F544F] dark:text-[#B7D96C]" />
-          <p className="mt-3 text-sm font-semibold">
+          <UploadCloud className="w-8 h-8 mx-auto text-[#315BDB] dark:text-[#7D9CF4]" />
+          <p className="mt-3 text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
             Drag and drop original creative deliverables here
           </p>
-          <p className="mt-1 text-xs text-[#6C706C] dark:text-[#9CA19C] max-w-xl mx-auto">
+          <p className="mt-1 text-[0.8125rem] font-normal leading-[1.5] text-[#727680] dark:text-[#9397A1] max-w-xl mx-auto">
             Bit-exact SHA-256 verification before and after upload. Files over 6 MB automatically use 6 MB TUS resumable chunks directly to private Supabase Storage (<code className="font-mono">creovio-files</code>).
           </p>
-          <button
-            type="button"
+          <Button
+            variant="outline"
             disabled={!storageConfigured}
             onClick={() => fileInputRef.current?.click()}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#171918] px-4 py-2 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-45"
+            className="mt-4"
           >
-            <span>Browse Files</span>
-          </button>
+            Browse Files
+          </Button>
         </div>
       )}
 
       {/* Live Upload Queue Panel */}
       {queue.length > 0 && (
-        <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 space-y-3">
+        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-5 space-y-3 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
           <div className="flex items-center justify-between">
-            <h3 className="font-display text-sm font-semibold">
+            <h3 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED] tabular-nums">
               Upload Queue ({queue.length})
             </h3>
             <button
@@ -766,36 +744,36 @@ export function ProjectFilesManager({
                   prev.filter((i) => !['completed', 'cancelled', 'failed'].includes(i.status))
                 )
               }
-              className="text-xs text-[#6C706C] dark:text-[#9CA19C] hover:underline"
+              className="text-[0.8125rem] font-medium text-[#727680] dark:text-[#9397A1] hover:underline whitespace-nowrap"
             >
               Clear Finished
             </button>
           </div>
 
-          <div className="divide-y divide-[#DCDDDA] dark:divide-white/10">
+          <div className="divide-y divide-[#E7E5DF] dark:divide-white/10">
             {queue.map((item) => {
               const progressPct =
                 item.status === 'hashing' ? item.hashProgress : item.uploadProgress;
               return (
                 <div key={item.localId} className="py-3 space-y-2">
-                  <div className="flex items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <div className="font-semibold truncate">
+                      <div className="text-[0.8125rem] font-semibold leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] truncate">
                         {item.file.name}
                         {item.targetFileIdForVersion && ' (New Version)'}
                         {item.resumedFromSession && ' · Resumed'}
                       </div>
-                      <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C] flex flex-wrap items-center gap-2 mt-0.5">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] tabular-nums text-[#727680] dark:text-[#9397A1] flex flex-wrap items-center gap-2 mt-0.5">
                         <span>{formatBytes(item.totalBytes)}</span>
-                        <span>&middot;</span>
+                        <span aria-hidden="true">&middot;</span>
                         <span>{item.uploadMode === 'tus_resumable' ? 'TUS Resumable (6 MB chunks)' : 'Signed Upload (<= 6 MB)'}</span>
-                        <span>&middot;</span>
+                        <span aria-hidden="true">&middot;</span>
                         <span
                           className={
                             item.status === 'failed'
-                              ? 'text-red-600 dark:text-red-400 font-medium'
+                              ? 'text-[#9A4229] dark:text-[#F5B5A2] font-medium'
                               : item.status === 'completed'
-                              ? 'text-emerald-700 dark:text-[#B7D96C] font-medium'
+                              ? 'text-[#345040] dark:text-[#CBE0D3] font-medium'
                               : ''
                           }
                         >
@@ -809,7 +787,7 @@ export function ProjectFilesManager({
                         <button
                           type="button"
                           onClick={() => handlePauseUpload(item)}
-                          className="p-1.5 rounded border border-[#DCDDDA] dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10"
+                          className="p-1.5 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10"
                           aria-label="Pause upload"
                         >
                           <Pause className="w-3.5 h-3.5" />
@@ -819,7 +797,7 @@ export function ProjectFilesManager({
                         <button
                           type="button"
                           onClick={() => handleResumeUpload(item)}
-                          className="p-1.5 rounded border border-[#DCDDDA] dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10"
+                          className="p-1.5 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10"
                           aria-label="Resume upload"
                         >
                           <Play className="w-3.5 h-3.5" />
@@ -829,7 +807,7 @@ export function ProjectFilesManager({
                         <button
                           type="button"
                           onClick={() => handleResumeUpload(item)}
-                          className="inline-flex items-center gap-1 rounded border border-[#DCDDDA] dark:border-white/15 px-2.5 py-1 text-[11px] font-medium hover:bg-black/5 dark:hover:bg-white/10"
+                          className="inline-flex items-center gap-1 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 px-2.5 py-1 text-[0.75rem] font-medium leading-[1.35] hover:bg-black/5 dark:hover:bg-white/10 whitespace-nowrap"
                         >
                           <RotateCcw className="w-3 h-3" />
                           <span>Retry</span>
@@ -839,7 +817,7 @@ export function ProjectFilesManager({
                         <button
                           type="button"
                           onClick={() => handleCancelUpload(item)}
-                          className="p-1.5 rounded border border-[#DCDDDA] dark:border-white/15 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                          className="p-1.5 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
                           aria-label="Cancel upload"
                         >
                           <X className="w-3.5 h-3.5" />
@@ -849,14 +827,14 @@ export function ProjectFilesManager({
                   </div>
 
                   {['hashing', 'uploading', 'paused', 'processing', 'verifying', 'completed'].includes(item.status) && (
-                    <div className="h-1.5 rounded-full bg-[#E8EAE6] dark:bg-white/10 overflow-hidden">
+                    <div className="h-1.5 rounded-full bg-[#E7E5DF] dark:bg-white/10 overflow-hidden">
                       <div
                         className={`h-full transition-all ${
                           item.status === 'completed'
-                            ? 'bg-emerald-500'
+                            ? 'bg-[#657F70]'
                             : item.status === 'paused'
-                            ? 'bg-amber-500'
-                            : 'bg-[#B7D96C]'
+                            ? 'bg-[#D77B60]'
+                            : 'bg-[#315BDB]'
                         }`}
                         style={{ width: `${progressPct}%` }}
                       />
@@ -864,7 +842,7 @@ export function ProjectFilesManager({
                   )}
 
                   {item.errorMessage && (
-                    <div className="text-[11px] text-red-700 dark:text-red-300">
+                    <div className="text-[0.75rem] font-medium leading-[1.35] text-red-700 dark:text-red-300">
                       {item.errorMessage}
                     </div>
                   )}
@@ -877,62 +855,59 @@ export function ProjectFilesManager({
 
       {/* New Folder Form */}
       {newFolderOpen && canManage && (
-        <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <input
             type="text"
             value={newFolderName}
             onChange={(e) => setNewFolderName(e.target.value)}
             placeholder="Folder name (e.g. Selects, RAW Masters, Print Ready)"
-            className="flex-1 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+            className="flex-1 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] focus:border-[#315BDB] focus:outline-none"
           />
           <div className="flex items-center gap-2">
-            <button
-              type="button"
+            <Button
               disabled={busyAction || !newFolderName.trim()}
               onClick={handleCreateFolder}
-              className="rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918] disabled:opacity-45"
             >
               Create Folder
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="outline"
               onClick={() => {
                 setNewFolderOpen(false);
                 setNewFolderName('');
               }}
-              className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-2 text-xs font-medium"
             >
               Cancel
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
       {/* Toolbar: Breadcrumbs, Search, Filter, Sort, View Toggle */}
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-4 space-y-4">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-4 space-y-4 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <nav className="flex flex-wrap items-center gap-1.5 text-xs" aria-label="Folder breadcrumbs">
+          <nav className="flex flex-wrap items-center gap-1.5 text-[0.875rem] font-medium leading-[1.25]" aria-label="Folder breadcrumbs">
             <button
               type="button"
               onClick={() => setCurrentFolderId(null)}
-              className={`font-semibold hover:underline ${
+              className={`font-semibold hover:underline whitespace-nowrap ${
                 currentFolderId === null
-                  ? 'text-[#171918] dark:text-[#B7D96C]'
-                  : 'text-[#6C706C] dark:text-[#9CA19C]'
+                  ? 'text-[#315BDB] dark:text-[#7D9CF4]'
+                  : 'text-[#727680] dark:text-[#9397A1]'
               }`}
             >
               Project Root
             </button>
             {folderBreadcrumbs.map((crumb) => (
               <span key={crumb.id} className="inline-flex items-center gap-1.5">
-                <ChevronRight className="w-3.5 h-3.5 text-[#6C706C]" />
+                <ChevronRight className="w-3.5 h-3.5 text-[#727680] dark:text-[#9397A1]" />
                 <button
                   type="button"
                   onClick={() => setCurrentFolderId(crumb.id)}
-                  className={`font-semibold hover:underline ${
+                  className={`font-semibold hover:underline whitespace-nowrap ${
                     currentFolderId === crumb.id
-                      ? 'text-[#171918] dark:text-[#B7D96C]'
-                      : 'text-[#6C706C] dark:text-[#9CA19C]'
+                      ? 'text-[#315BDB] dark:text-[#7D9CF4]'
+                      : 'text-[#727680] dark:text-[#9397A1]'
                   }`}
                 >
                   {crumb.folder_name}
@@ -942,12 +917,12 @@ export function ProjectFilesManager({
           </nav>
 
           <div className="flex items-center gap-2">
-            <label className="inline-flex items-center gap-1.5 text-xs text-[#4F544F] dark:text-[#B8BCB8] cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE] cursor-pointer">
               <input
                 type="checkbox"
                 checked={latestOnly}
                 onChange={(e) => setLatestOnly(e.target.checked)}
-                className="rounded border-[#DCDDDA]"
+                className="rounded border-[#E7E5DF] accent-[#315BDB]"
               />
               <span>Latest versions only</span>
             </label>
@@ -956,10 +931,10 @@ export function ProjectFilesManager({
               type="button"
               onClick={() => setViewMode('list')}
               aria-label="List view"
-              className={`p-1.5 rounded border ${
+              className={`p-1.5 rounded-[8px] border studio-transition ${
                 viewMode === 'list'
-                  ? 'border-[#171918] dark:border-[#B7D96C] bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                  : 'border-[#DCDDDA] dark:border-white/15'
+                  ? 'border-[#315BDB] bg-[#315BDB] text-white'
+                  : 'border-[#E7E5DF] dark:border-white/15 text-[#5B5F68] dark:text-[#C5C8CE]'
               }`}
             >
               <List className="w-3.5 h-3.5" />
@@ -968,10 +943,10 @@ export function ProjectFilesManager({
               type="button"
               onClick={() => setViewMode('grid')}
               aria-label="Grid view"
-              className={`p-1.5 rounded border ${
+              className={`p-1.5 rounded-[8px] border studio-transition ${
                 viewMode === 'grid'
-                  ? 'border-[#171918] dark:border-[#B7D96C] bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                  : 'border-[#DCDDDA] dark:border-white/15'
+                  ? 'border-[#315BDB] bg-[#315BDB] text-white'
+                  : 'border-[#E7E5DF] dark:border-white/15 text-[#5B5F68] dark:text-[#C5C8CE]'
               }`}
             >
               <Grid className="w-3.5 h-3.5" />
@@ -981,13 +956,13 @@ export function ProjectFilesManager({
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
           <div className="sm:col-span-5 relative">
-            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#6C706C]" />
+            <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#727680] dark:text-[#9397A1]" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search deliverables by filename or extension..."
-              className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] pl-9 pr-3 py-2 text-xs focus:outline-none"
+              className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] pl-9 pr-3 py-2 text-[0.875rem] font-normal leading-[1.4] focus:border-[#315BDB] focus:outline-none"
             />
           </div>
 
@@ -995,7 +970,7 @@ export function ProjectFilesManager({
             <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value as 'all' | CreativeFileCategory)}
-              className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+              className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.875rem] font-medium leading-[1.25] focus:border-[#315BDB] focus:outline-none"
             >
               {CATEGORY_FILTERS.map((cat) => (
                 <option key={cat.value} value={cat.value}>
@@ -1009,7 +984,7 @@ export function ProjectFilesManager({
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortOption)}
-              className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+              className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.875rem] font-medium leading-[1.25] focus:border-[#315BDB] focus:outline-none"
             >
               <option value="newest">Sort: Newest First</option>
               <option value="name">Sort: Name (A–Z)</option>
@@ -1026,7 +1001,7 @@ export function ProjectFilesManager({
           {childFolders.map((folder) => (
             <div
               key={folder.id}
-              className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-3.5 flex items-center justify-between gap-2"
+              className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-3.5 flex items-center justify-between gap-2"
             >
               {renamingFolderId === folder.id ? (
                 <div className="flex-1 flex items-center gap-2">
@@ -1034,12 +1009,12 @@ export function ProjectFilesManager({
                     type="text"
                     value={renameFolderInput}
                     onChange={(e) => setRenameFolderInput(e.target.value)}
-                    className="flex-1 rounded border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-2 py-1 text-xs"
+                    className="flex-1 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-2.5 py-1 text-[0.9375rem] font-normal leading-[1.5] focus:border-[#315BDB] focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => handleRenameFolder(folder.id)}
-                    className="p-1 rounded bg-[#B7D96C] text-[#171918]"
+                    className="p-1.5 rounded-[8px] bg-[#315BDB] text-white hover:bg-[#274BB8]"
                     aria-label="Save folder name"
                   >
                     <Check className="w-3.5 h-3.5" />
@@ -1047,7 +1022,7 @@ export function ProjectFilesManager({
                   <button
                     type="button"
                     onClick={() => setRenamingFolderId(null)}
-                    className="p-1 rounded border border-[#DCDDDA] dark:border-white/15"
+                    className="p-1.5 rounded-[8px] border border-[#E7E5DF] dark:border-white/15"
                     aria-label="Cancel rename"
                   >
                     <X className="w-3.5 h-3.5" />
@@ -1060,8 +1035,8 @@ export function ProjectFilesManager({
                     onClick={() => setCurrentFolderId(folder.id)}
                     className="flex items-center gap-2.5 min-w-0 text-left flex-1"
                   >
-                    <Folder className="w-4 h-4 shrink-0 text-[#4F544F] dark:text-[#B7D96C]" />
-                    <span className="text-xs font-semibold truncate">{folder.folder_name}</span>
+                    <Folder className="w-4 h-4 shrink-0 text-[#315BDB] dark:text-[#7D9CF4]" />
+                    <span className="text-[0.875rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED] truncate">{folder.folder_name}</span>
                   </button>
                   {canManage && (
                     <div className="flex items-center gap-1 shrink-0">
@@ -1074,7 +1049,7 @@ export function ProjectFilesManager({
                         className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10"
                         aria-label={`Rename ${folder.folder_name}`}
                       >
-                        <Pencil className="w-3.5 h-3.5 text-[#6C706C]" />
+                        <Pencil className="w-3.5 h-3.5 text-[#727680] dark:text-[#9397A1]" />
                       </button>
                       <button
                         type="button"
@@ -1095,13 +1070,15 @@ export function ProjectFilesManager({
 
       {/* Files List / Grid */}
       {loading ? (
-        <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-10 text-center text-xs text-[#6C706C] dark:text-[#9CA19C]">
+        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-10 text-center text-[0.9375rem] font-normal leading-[1.6] text-[#727680] dark:text-[#9397A1]">
           Loading project deliverables...
         </div>
       ) : visibleFiles.length === 0 ? (
-        <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-10 text-center space-y-2">
-          <p className="text-sm font-semibold">No deliverables in this view yet</p>
-          <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-10 text-center space-y-2 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+          <p className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+            No deliverables in this view yet
+          </p>
+          <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#727680] dark:text-[#9397A1]">
             Upload original photography, cinema reels, brand vectors, print PSDs, or web source archives. Every binary is verified with SHA-256 and never altered.
           </p>
         </div>
@@ -1110,20 +1087,20 @@ export function ProjectFilesManager({
           {visibleFiles.map((file) => (
             <div
               key={file.id}
-              className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-4 flex flex-col justify-between gap-4"
+              className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-4 flex flex-col justify-between gap-4 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="w-10 h-10 rounded-xl bg-[#F7F7F4] dark:bg-[#171918] border border-[#DCDDDA] dark:border-white/10 flex items-center justify-center text-[#171918] dark:text-[#B7D96C] shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-[#DCE5F8]/60 dark:bg-[#315BDB]/20 border border-[#B8CAEE]/60 dark:border-[#315BDB]/30 flex items-center justify-center text-[#315BDB] dark:text-[#7D9CF4] shrink-0">
                     <FileCategoryIcon category={file.file_category} />
                   </div>
-                  <div className="flex items-center gap-1.5 text-[11px] font-mono text-[#6C706C] dark:text-[#9CA19C]">
-                    <span className="uppercase">{file.file_extension}</span>
-                    <span>&middot;</span>
+                  <div className="flex items-center gap-1.5 text-[0.75rem] font-medium leading-[1.35] tabular-nums text-[#727680] dark:text-[#9397A1]">
+                    <span>{file.file_extension}</span>
+                    <span aria-hidden="true">&middot;</span>
                     <span>V{file.version_number}</span>
                     {file.checksum_verified && (
                       <ShieldCheck
-                        className="w-3.5 h-3.5 text-emerald-600 dark:text-[#B7D96C]"
+                        className="w-3.5 h-3.5 text-[#345040] dark:text-[#CBE0D3]"
                         aria-label="SHA-256 verified"
                       />
                     )}
@@ -1131,26 +1108,26 @@ export function ProjectFilesManager({
                 </div>
 
                 <div>
-                  <div className="text-sm font-semibold truncate" title={file.display_name || file.original_filename}>
+                  <div className="text-[0.9375rem] font-semibold leading-[1.4] text-[#24262B] dark:text-[#F6F3ED] truncate" title={file.display_name || file.original_filename}>
                     {file.display_name || file.original_filename}
                   </div>
-                  <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C] truncate">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1] truncate">
                     Original: {file.original_filename}
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                <div className="flex items-center justify-between text-[0.75rem] font-medium leading-[1.35] tabular-nums text-[#727680] dark:text-[#9397A1]">
                   <span>{formatBytes(file.file_size_bytes)}</span>
                   <span>{getCategoryBadgeLabel(file.file_category)}</span>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#DCDDDA] dark:border-white/10">
+              <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E7E5DF] dark:border-white/10">
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
                     onClick={() => handleOpenPreview(file)}
-                    className="p-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10"
+                    className="p-1.5 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 hover:bg-[#F6F3ED] dark:hover:bg-white/10"
                     title="Safe Preview"
                     aria-label={`Preview ${file.original_filename}`}
                   >
@@ -1159,7 +1136,7 @@ export function ProjectFilesManager({
                   <button
                     type="button"
                     onClick={() => handleDownloadOriginal(file)}
-                    className="p-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10"
+                    className="p-1.5 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 hover:bg-[#F6F3ED] dark:hover:bg-white/10"
                     title="Download Original"
                     aria-label={`Download ${file.original_filename}`}
                   >
@@ -1168,7 +1145,7 @@ export function ProjectFilesManager({
                   <button
                     type="button"
                     onClick={() => handleOpenDetails(file)}
-                    className="p-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10"
+                    className="p-1.5 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 hover:bg-[#F6F3ED] dark:hover:bg-white/10"
                     title="Details & Versions"
                     aria-label={`Inspect details of ${file.original_filename}`}
                   >
@@ -1180,7 +1157,7 @@ export function ProjectFilesManager({
                   <button
                     type="button"
                     onClick={() => setFileDeleteTarget(file)}
-                    className="p-1.5 rounded-lg border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                    className="p-1.5 rounded-[8px] border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
                     title="Delete Deliverable"
                     aria-label={`Delete ${file.original_filename}`}
                   >
@@ -1192,59 +1169,59 @@ export function ProjectFilesManager({
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] overflow-x-auto">
-          <table className="w-full text-left border-collapse text-xs">
+        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] overflow-x-auto shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+          <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#DCDDDA] dark:border-white/10 text-[#6C706C] dark:text-[#9CA19C]">
-                <th className="py-3 px-4 font-medium">Deliverable</th>
-                <th className="py-3 px-4 font-medium">Type</th>
-                <th className="py-3 px-4 font-medium">Version</th>
-                <th className="py-3 px-4 font-medium">Size</th>
-                <th className="py-3 px-4 font-medium">SHA-256</th>
-                <th className="py-3 px-4 font-medium">Uploaded</th>
-                <th className="py-3 px-4 font-medium text-right">Actions</th>
+              <tr className="border-b border-[#E7E5DF] dark:border-white/10 text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1]">
+                <th className="py-3 px-4 font-semibold">Deliverable</th>
+                <th className="py-3 px-4 font-semibold">Type</th>
+                <th className="py-3 px-4 font-semibold">Version</th>
+                <th className="py-3 px-4 font-semibold">Size</th>
+                <th className="py-3 px-4 font-semibold">SHA-256</th>
+                <th className="py-3 px-4 font-semibold">Uploaded</th>
+                <th className="py-3 px-4 font-semibold text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DCDDDA] dark:divide-white/10">
+            <tbody className="divide-y divide-[#E7E5DF] dark:divide-white/10 text-[0.8125rem] font-normal leading-[1.5]">
               {visibleFiles.map((file) => (
-                <tr key={file.id} className="hover:bg-black/[0.02] dark:hover:bg-white/[0.02]">
+                <tr key={file.id} className="hover:bg-[#F6F3ED]/60 dark:hover:bg-white/[0.02]">
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3">
                       <FileCategoryIcon
                         category={file.file_category}
-                        className="w-4 h-4 shrink-0 text-[#4F544F] dark:text-[#B7D96C]"
+                        className="w-4 h-4 shrink-0 text-[#315BDB] dark:text-[#7D9CF4]"
                       />
                       <div className="min-w-0 max-w-[240px]">
                         <button
                           type="button"
                           onClick={() => handleOpenDetails(file)}
-                          className="font-semibold hover:underline truncate block text-left"
+                          className="font-semibold text-[#24262B] dark:text-[#F6F3ED] hover:text-[#315BDB] hover:underline truncate block text-left"
                         >
                           {file.display_name || file.original_filename}
                         </button>
-                        <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C] truncate">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1] truncate">
                           {file.original_filename}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 px-4 uppercase font-mono text-[11px]">
+                  <td className="py-3 px-4 text-[0.75rem] font-medium leading-[1.35]">
                     {file.file_extension}
                   </td>
-                  <td className="py-3 px-4 font-mono">
+                  <td className="py-3 px-4 text-[0.75rem] font-medium leading-[1.35] tabular-nums">
                     V{file.version_number}
                     {file.is_latest_version ? ' (Latest)' : ''}
                   </td>
                   <td className="py-3 px-4 tabular-nums">{formatBytes(file.file_size_bytes)}</td>
-                  <td className="py-3 px-4 font-mono text-[11px]">
+                  <td className="py-3 px-4 text-[0.75rem] font-medium leading-[1.35] tabular-nums">
                     <span className="inline-flex items-center gap-1">
                       {file.checksum_verified && (
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-[#B7D96C]" />
+                        <ShieldCheck className="w-3.5 h-3.5 text-[#345040] dark:text-[#CBE0D3]" />
                       )}
-                      <span>{file.sha256_checksum.slice(0, 10)}…</span>
+                      <code className="font-mono">{file.sha256_checksum.slice(0, 10)}…</code>
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-[#6C706C] dark:text-[#9CA19C]">
+                  <td className="py-3 px-4 text-[0.75rem] font-medium leading-[1.35] tabular-nums text-[#727680] dark:text-[#9397A1]">
                     {formatRelativeTime(file.created_at)}
                   </td>
                   <td className="py-3 px-4 text-right">
@@ -1252,7 +1229,7 @@ export function ProjectFilesManager({
                       <button
                         type="button"
                         onClick={() => handleOpenPreview(file)}
-                        className="p-1.5 rounded border border-[#DCDDDA] dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10"
+                        className="p-1.5 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 hover:bg-[#F6F3ED] dark:hover:bg-white/10"
                         title="Preview"
                         aria-label={`Preview ${file.original_filename}`}
                       >
@@ -1261,7 +1238,7 @@ export function ProjectFilesManager({
                       <button
                         type="button"
                         onClick={() => handleDownloadOriginal(file)}
-                        className="inline-flex items-center gap-1 rounded border border-[#DCDDDA] dark:border-white/15 px-2.5 py-1.5 font-medium hover:bg-black/5 dark:hover:bg-white/10"
+                        className="inline-flex items-center gap-1 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 px-2.5 py-1.5 text-[0.875rem] font-semibold leading-[1.2] hover:bg-[#F6F3ED] dark:hover:bg-white/10 whitespace-nowrap"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span className="hidden sm:inline">Original</span>
@@ -1269,7 +1246,7 @@ export function ProjectFilesManager({
                       <button
                         type="button"
                         onClick={() => handleOpenDetails(file)}
-                        className="p-1.5 rounded border border-[#DCDDDA] dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/10"
+                        className="p-1.5 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 hover:bg-[#F6F3ED] dark:hover:bg-white/10"
                         title="Details & Versions"
                         aria-label={`Details for ${file.original_filename}`}
                       >
@@ -1279,7 +1256,7 @@ export function ProjectFilesManager({
                         <button
                           type="button"
                           onClick={() => setFileDeleteTarget(file)}
-                          className="p-1.5 rounded border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                          className="p-1.5 rounded-[8px] border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
                           title="Delete"
                           aria-label={`Delete ${file.original_filename}`}
                         >
@@ -1303,13 +1280,13 @@ export function ProjectFilesManager({
           aria-modal="true"
           aria-label="Deliverable details and version history"
         >
-          <div className="w-full max-w-lg h-full bg-[#F7F7F4] dark:bg-[#1E211F] text-[#171918] dark:text-[#F7F7F4] border-l border-[#DCDDDA] dark:border-white/10 overflow-y-auto p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-[#DCDDDA] dark:border-white/10 pb-4">
-              <h3 className="font-display text-lg font-bold">Deliverable Inspector</h3>
+          <div className="w-full max-w-lg h-full bg-[#F6F3ED] dark:bg-[#1E2025] text-[#24262B] dark:text-[#F6F3ED] border-l border-[#E7E5DF] dark:border-white/10 overflow-y-auto p-6 space-y-6">
+            <div className="flex items-center justify-between border-b border-[#E7E5DF] dark:border-white/10 pb-4">
+              <h3 className="text-[1rem] font-semibold leading-[1.35]">Deliverable Inspector</h3>
               <button
                 type="button"
                 onClick={() => setDetailData(null)}
-                className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+                className="p-1.5 rounded-[8px] hover:bg-black/5 dark:hover:bg-white/10"
                 aria-label="Close drawer"
               >
                 <X className="w-4 h-4" />
@@ -1317,82 +1294,82 @@ export function ProjectFilesManager({
             </div>
 
             {detailLoading || !detailData ? (
-              <div className="py-12 text-center text-xs text-[#6C706C]">
+              <div className="py-12 text-center text-[0.8125rem] font-normal leading-[1.5] text-[#727680] dark:text-[#9397A1]">
                 Loading deliverable metadata &amp; version lineage...
               </div>
             ) : (
               <>
                 <div className="space-y-4">
-                  <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#171918] p-4 space-y-2 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[#6C706C] dark:text-[#9CA19C]">Immutable Original Filename</span>
-                      <span className="font-mono font-semibold">V{detailData.file.version_number}</span>
+                  <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#16181C] p-4 space-y-2">
+                    <div className="flex items-center justify-between text-[0.75rem] font-medium leading-[1.35]">
+                      <span className="text-[#727680] dark:text-[#9397A1]">Immutable Original Filename</span>
+                      <span className="font-semibold tabular-nums">V{detailData.file.version_number}</span>
                     </div>
-                    <div className="font-mono font-semibold break-all">
+                    <div className="text-[0.9375rem] font-semibold leading-[1.4] break-all">
                       {detailData.file.original_filename}
                     </div>
-                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#DCDDDA] dark:border-white/10 text-[11px]">
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[#E7E5DF] dark:border-white/10 text-[0.75rem] font-medium leading-[1.35] tabular-nums">
                       <div>
-                        <span className="text-[#6C706C] dark:text-[#9CA19C]">Exact Size:</span>{' '}
-                        <strong>{detailData.file.file_size_bytes.toLocaleString()} B</strong> ({formatBytes(detailData.file.file_size_bytes)})
+                        <span className="text-[#727680] dark:text-[#9397A1]">Exact Size:</span>{' '}
+                        <strong className="font-semibold">{detailData.file.file_size_bytes.toLocaleString()} B</strong> ({formatBytes(detailData.file.file_size_bytes)})
                       </div>
                       <div>
-                        <span className="text-[#6C706C] dark:text-[#9CA19C]">MIME:</span>{' '}
-                        <strong className="font-mono">{detailData.file.mime_type}</strong>
+                        <span className="text-[#727680] dark:text-[#9397A1]">MIME:</span>{' '}
+                        <strong className="font-semibold">{detailData.file.mime_type}</strong>
                       </div>
                       <div>
-                        <span className="text-[#6C706C] dark:text-[#9CA19C]">Downloads Logged:</span>{' '}
-                        <strong>{detailData.downloadCount}</strong>
+                        <span className="text-[#727680] dark:text-[#9397A1]">Downloads Logged:</span>{' '}
+                        <strong className="font-semibold">{detailData.downloadCount}</strong>
                       </div>
                       <div>
-                        <span className="text-[#6C706C] dark:text-[#9CA19C]">Uploaded:</span>{' '}
-                        <strong>{formatDateShort(detailData.file.created_at)}</strong>
+                        <span className="text-[#727680] dark:text-[#9397A1]">Uploaded:</span>{' '}
+                        <strong className="font-semibold">{formatDateShort(detailData.file.created_at)}</strong>
                       </div>
                     </div>
                   </div>
 
                   {/* SHA-256 Zero-Loss Verification */}
-                  <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#171918] p-4 space-y-3 text-xs">
+                  <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#16181C] p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold flex items-center gap-1.5">
-                        <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-[#B7D96C]" />
+                      <span className="text-[0.875rem] font-semibold leading-[1.35] flex items-center gap-1.5">
+                        <ShieldCheck className="w-4 h-4 text-[#345040] dark:text-[#CBE0D3]" />
                         <span>SHA-256 Original Checksum</span>
                       </span>
                       <button
                         type="button"
                         onClick={() => handleCopySha(detailData.file.sha256_checksum)}
-                        className="inline-flex items-center gap-1 text-[11px] hover:underline"
+                        className="inline-flex items-center gap-1 text-[0.75rem] font-medium leading-[1.35] hover:underline whitespace-nowrap"
                       >
                         {copiedSha ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                         <span>{copiedSha ? 'Copied' : 'Copy'}</span>
                       </button>
                     </div>
-                    <div className="font-mono text-[11px] break-all rounded bg-[#F7F7F4] dark:bg-[#1E211F] p-2.5 border border-[#DCDDDA] dark:border-white/10">
+                    <code className="block font-mono text-[0.75rem] leading-[1.4] break-all rounded bg-[#F6F3ED] dark:bg-[#1E2025] p-2.5 border border-[#E7E5DF] dark:border-white/10">
                       {detailData.file.sha256_checksum}
-                    </div>
+                    </code>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                      <span className="text-[0.75rem] font-medium leading-[1.35] tabular-nums text-[#727680] dark:text-[#9397A1]">
                         {detailData.file.checksum_verified_at
                           ? `Last verified ${formatRelativeTime(detailData.file.checksum_verified_at)}`
                           : 'Verified at completion'}
                       </span>
-                      <button
-                        type="button"
+                      <Button
+                        variant="outline"
+                        size="sm"
                         disabled={verifyingIntegrity || !storageConfigured}
                         onClick={handleVerifyIntegrity}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-1.5 text-[11px] font-semibold hover:bg-black/5 dark:hover:bg-white/10 disabled:opacity-45"
+                        icon={<RefreshCw className={`w-3 h-3 ${verifyingIntegrity ? 'animate-spin' : ''}`} />}
                       >
-                        <RefreshCw className={`w-3 h-3 ${verifyingIntegrity ? 'animate-spin' : ''}`} />
-                        <span>{verifyingIntegrity ? 'Streaming Storage...' : 'Verify Live Storage Integrity'}</span>
-                      </button>
+                        {verifyingIntegrity ? 'Streaming Storage...' : 'Verify Live Storage Integrity'}
+                      </Button>
                     </div>
 
                     {integrityCheckResult && (
                       <div
-                        className={`rounded-lg p-3 text-[11px] border ${
+                        className={`rounded-lg p-3 text-[0.8125rem] font-normal leading-[1.5] tabular-nums border ${
                           integrityCheckResult.verified
-                            ? 'border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200'
-                            : 'border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 text-red-900 dark:text-red-200'
+                            ? 'border-[#657F70]/35 bg-[#657F70]/12 dark:bg-[#657F70]/25 text-[#345040] dark:text-[#CBE0D3]'
+                            : 'border-[#D77B60]/45 bg-[#D77B60]/12 dark:bg-[#D77B60]/20 text-[#7F301B] dark:text-[#FAD2C5]'
                         }`}
                       >
                         {integrityCheckResult.verified
@@ -1404,10 +1381,10 @@ export function ProjectFilesManager({
 
                   {/* Display Metadata Form */}
                   {canManage && (
-                    <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#171918] p-4 space-y-3 text-xs">
-                      <div className="font-semibold">Display Metadata (Non-Destructive)</div>
+                    <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#16181C] p-4 space-y-3">
+                      <div className="text-[0.875rem] font-semibold leading-[1.35]">Display Metadata (Non-Destructive)</div>
                       <div className="space-y-1">
-                        <label htmlFor="file-edit-display" className="block text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                        <label htmlFor="file-edit-display" className="block text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1]">
                           Display Title
                         </label>
                         <input
@@ -1415,18 +1392,18 @@ export function ProjectFilesManager({
                           type="text"
                           value={editDisplayName}
                           onChange={(e) => setEditDisplayName(e.target.value)}
-                          className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#1E211F] px-3 py-2 text-xs"
+                          className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#1E2025] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] focus:border-[#315BDB] focus:outline-none"
                         />
                       </div>
                       <div className="space-y-1">
-                        <label htmlFor="file-edit-folder" className="block text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                        <label htmlFor="file-edit-folder" className="block text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1]">
                           Folder Location
                         </label>
                         <select
                           id="file-edit-folder"
                           value={editFolderId}
                           onChange={(e) => setEditFolderId(e.target.value)}
-                          className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#1E211F] px-3 py-2 text-xs"
+                          className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#1E2025] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] focus:border-[#315BDB] focus:outline-none"
                         >
                           <option value="">Project Root</option>
                           {folders.map((folder) => (
@@ -1437,7 +1414,7 @@ export function ProjectFilesManager({
                         </select>
                       </div>
                       <div className="space-y-1">
-                        <label htmlFor="file-edit-desc" className="block text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                        <label htmlFor="file-edit-desc" className="block text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1]">
                           Notes / Deliverable Description
                         </label>
                         <textarea
@@ -1445,58 +1422,55 @@ export function ProjectFilesManager({
                           rows={2}
                           value={editDescription}
                           onChange={(e) => setEditDescription(e.target.value)}
-                          className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#1E211F] px-3 py-2 text-xs"
+                          className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#1E2025] px-3 py-2 text-[0.9375rem] font-normal leading-[1.6] focus:border-[#315BDB] focus:outline-none"
                         />
                       </div>
-                      <button
-                        type="button"
+                      <Button
                         disabled={savingMeta || !editDisplayName.trim()}
                         onClick={handleSaveMetadata}
-                        className="rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918] disabled:opacity-45"
                       >
                         {savingMeta ? 'Saving...' : 'Save Metadata'}
-                      </button>
+                      </Button>
                     </div>
                   )}
 
                   {/* Version History & Upload New Version */}
-                  <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#171918] p-4 space-y-3 text-xs">
+                  <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#16181C] p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="font-semibold">
+                      <span className="text-[0.875rem] font-semibold leading-[1.35] tabular-nums">
                         Version History ({detailData.versions.length})
                       </span>
                       {canManage && (
-                        <button
-                          type="button"
+                        <Button
+                          size="sm"
                           disabled={!storageConfigured}
                           onClick={() => {
                             versionTargetFileIdRef.current = detailData.file.id;
                             versionInputRef.current?.click();
                           }}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918] px-3 py-1.5 text-[11px] font-semibold disabled:opacity-45"
+                          icon={<ArrowUpCircle className="w-3.5 h-3.5" />}
                         >
-                          <ArrowUpCircle className="w-3.5 h-3.5" />
-                          <span>Upload New Version</span>
-                        </button>
+                          Upload New Version
+                        </Button>
                       )}
                     </div>
 
-                    <div className="divide-y divide-[#DCDDDA] dark:divide-white/10">
+                    <div className="divide-y divide-[#E7E5DF] dark:divide-white/10">
                       {detailData.versions.map((ver) => (
                         <div key={ver.id} className="py-2.5 flex items-center justify-between gap-2">
                           <div className="min-w-0">
-                            <div className="font-semibold">
+                            <div className="text-[0.8125rem] font-semibold leading-[1.5] tabular-nums">
                               V{ver.version_number}
                               {ver.is_latest_version ? ' · Latest' : ''}
                             </div>
-                            <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C] truncate">
+                            <div className="text-[0.75rem] font-medium leading-[1.35] tabular-nums text-[#727680] dark:text-[#9397A1] truncate">
                               {formatBytes(ver.file_size_bytes)} &middot; {formatDateShort(ver.created_at)}
                             </div>
                           </div>
                           <button
                             type="button"
                             onClick={() => handleDownloadOriginal(ver)}
-                            className="inline-flex items-center gap-1 rounded border border-[#DCDDDA] dark:border-white/15 px-2.5 py-1 text-[11px] font-medium hover:bg-black/5 dark:hover:bg-white/10 shrink-0"
+                            className="inline-flex items-center gap-1 rounded-[8px] border border-[#E7E5DF] dark:border-white/15 px-2.5 py-1 text-[0.75rem] font-medium leading-[1.35] hover:bg-[#F6F3ED] dark:hover:bg-white/10 shrink-0 whitespace-nowrap"
                           >
                             <Download className="w-3 h-3" />
                             <span>Download V{ver.version_number}</span>
@@ -1520,29 +1494,28 @@ export function ProjectFilesManager({
           aria-modal="true"
           aria-label="Safe Deliverable Preview"
         >
-          <div className="w-full max-w-4xl rounded-2xl border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#1E211F] text-[#171918] dark:text-[#F7F7F4] overflow-hidden shadow-2xl">
-            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#DCDDDA] dark:border-white/10">
+          <div className="w-full max-w-4xl rounded-2xl border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#1E2025] text-[#24262B] dark:text-[#F6F3ED] overflow-hidden shadow-2xl">
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-[#E7E5DF] dark:border-white/10">
               <div className="min-w-0">
-                <div className="text-sm font-semibold truncate">
+                <div className="text-[1rem] font-semibold leading-[1.35] truncate">
                   {previewTarget.display_name || previewTarget.original_filename}
                 </div>
-                <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                <div className="text-[0.75rem] font-medium leading-[1.35] tabular-nums text-[#727680] dark:text-[#9397A1]">
                   {previewTarget.original_filename} &middot; {formatBytes(previewTarget.file_size_bytes)} &middot; Read-only preview
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
+                <Button
+                  size="sm"
                   onClick={() => handleDownloadOriginal(previewTarget)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-3 py-1.5 text-xs font-semibold text-[#171918]"
+                  icon={<Download className="w-3.5 h-3.5" />}
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Download Original</span>
-                </button>
+                  Download Original
+                </Button>
                 <button
                   type="button"
                   onClick={() => setPreviewTarget(null)}
-                  className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+                  className="p-1.5 rounded-[8px] hover:bg-black/5 dark:hover:bg-white/10"
                   aria-label="Close preview"
                 >
                   <X className="w-4 h-4" />
@@ -1550,9 +1523,9 @@ export function ProjectFilesManager({
               </div>
             </div>
 
-            <div className="p-6 min-h-[320px] max-h-[75vh] flex items-center justify-center bg-[#171918]/5 dark:bg-black/40">
+            <div className="p-6 min-h-[320px] max-h-[75vh] flex items-center justify-center bg-[#24262B]/5 dark:bg-[#16181C]">
               {previewLoading ? (
-                <div className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                <div className="text-[0.8125rem] font-normal leading-[1.5] text-[#727680] dark:text-[#9397A1]">
                   Requesting short-lived signed preview URL...
                 </div>
               ) : previewState?.previewable && previewState.url ? (
@@ -1566,12 +1539,13 @@ export function ProjectFilesManager({
                   <iframe
                     src={previewState.url}
                     title={previewTarget.original_filename}
-                    className="w-full h-[68vh] rounded-lg border border-[#DCDDDA] dark:border-white/10 bg-white"
+                    className="w-full h-[68vh] rounded-lg border border-[#E7E5DF] dark:border-white/10 bg-white"
                   />
                 ) : (
                   <img
                     src={previewState.url}
                     alt={previewTarget.original_filename}
+                    referrerPolicy="no-referrer"
                     className="max-h-[68vh] max-w-full object-contain rounded-lg"
                   />
                 )
@@ -1579,21 +1553,19 @@ export function ProjectFilesManager({
                 <div className="max-w-md text-center space-y-3 p-6">
                   <FileCategoryIcon
                     category={previewTarget.file_category}
-                    className="w-10 h-10 mx-auto text-[#6C706C] dark:text-[#B7D96C]"
+                    className="w-10 h-10 mx-auto text-[#315BDB] dark:text-[#7D9CF4]"
                   />
-                  <p className="text-sm font-semibold">Inline Preview Unavailable</p>
-                  <p className="text-xs text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
+                  <p className="text-[1rem] font-semibold leading-[1.35]">Inline Preview Unavailable</p>
+                  <p className="text-[0.8125rem] font-normal text-[#5B5F68] dark:text-[#C5C8CE] leading-[1.5]">
                     {previewState?.reason ||
                       'This format is stored safely in Supabase Storage (creovio-files) as an unmodified original deliverable.'}
                   </p>
-                  <button
-                    type="button"
+                  <Button
                     onClick={() => handleDownloadOriginal(previewTarget)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918]"
+                    icon={<Download className="w-3.5 h-3.5" />}
                   >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Download Original File</span>
-                  </button>
+                    Download Original File
+                  </Button>
                 </div>
               )}
             </div>

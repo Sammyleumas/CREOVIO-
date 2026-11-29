@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
-  AlertCircle,
   CheckCircle2,
   FileText,
   History,
@@ -11,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { CollaborationActivityRecord } from '../../types/collaboration';
 import { fetchProjectActivityTimeline } from '../../lib/collaborationApi';
+import { Button, NotificationBanner } from '../ui';
 import { formatRelativeTime } from '../workspace/helpers';
 
 export type ActivityCategoryFilter =
@@ -114,10 +114,12 @@ export function ProjectActivityTimeline({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="space-y-1">
-          <h3 className="font-display text-base font-bold">Chronological Project Timeline</h3>
-          <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+          <h3 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+            Chronological Project Timeline
+          </h3>
+          <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
             {actorRole === 'client'
               ? 'Live feed of shared deliverables, messages, feedback threads, revisions, and approval milestones.'
               : 'Complete real-time audit trail of messages, file feedback, annotations, revisions, approvals, and version changes.'}
@@ -133,10 +135,10 @@ export function ProjectActivityTimeline({
                   key={item.id}
                   type="button"
                   onClick={() => setCategory(item.id)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  className={`rounded-lg px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap studio-transition ${
                     active
-                      ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                      : 'border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] text-[#4F544F] dark:text-[#DCDDDA] hover:bg-black/5 dark:hover:bg-white/5'
+                      ? 'bg-[#315BDB] text-white'
+                      : 'border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] text-[#5B5F68] dark:text-[#C5C8CE] hover:bg-[#24262B]/5 dark:hover:bg-white/5'
                   }`}
                 >
                   {item.label}
@@ -144,39 +146,39 @@ export function ProjectActivityTimeline({
               );
             })}
           </div>
-          <button
+          <Button
             type="button"
+            variant="outline"
+            size="sm"
             disabled={refreshing}
             onClick={() => void loadTimeline(true)}
             aria-label="Refresh project timeline"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#171918] px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
+            icon={<RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />}
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
+            Refresh
+          </Button>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
-        </div>
+        <NotificationBanner tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-10 text-center text-xs text-[#6C706C] dark:text-[#9CA19C]">
+        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-10 text-center text-[0.8125rem] leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
           Loading project timeline...
         </div>
       ) : events.length === 0 ? (
-        <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-10 text-center space-y-2">
-          <p className="font-display text-sm font-bold">No activity events match this filter</p>
-          <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-10 text-center space-y-2">
+          <p className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+            No activity events match this filter
+          </p>
+          <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
             Messages, file feedback, annotations, revisions, and approval decisions appear here in real time.
           </p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] divide-y divide-[#DCDDDA] dark:divide-white/10">
+        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] divide-y divide-[#E7E5DF] dark:divide-white/10">
           {events.map((event) => {
             const Icon = getActivityIcon(event.action_type);
             const categoryLabel = getActivityCategoryLabel(event.action_type);
@@ -186,26 +188,26 @@ export function ProjectActivityTimeline({
                 className="p-4 sm:px-6 flex items-start justify-between gap-4"
               >
                 <div className="flex items-start gap-3.5 min-w-0">
-                  <div className="w-8 h-8 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] flex items-center justify-center shrink-0 mt-0.5">
-                    <Icon className="w-4 h-4 text-[#567617] dark:text-[#B7D96C]" />
+                  <div className="w-8 h-8 rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] flex items-center justify-center shrink-0 mt-0.5">
+                    <Icon className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
                   </div>
                   <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
-                      <span className="font-mono font-semibold text-[#171918] dark:text-[#B7D96C]">
+                    <div className="flex flex-wrap items-center gap-2 text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+                      <span className="font-semibold text-[#315BDB] dark:text-[#B8CBFF]">
                         {categoryLabel}
                       </span>
                       <span>&middot;</span>
-                      <span className="font-medium text-[#4F544F] dark:text-[#DCDDDA]">
+                      <span className="font-medium text-[#24262B] dark:text-[#C5C8CE]">
                         {event.actor_name}
                       </span>
                       {!event.is_client_visible && actorRole !== 'client' && (
                         <>
                           <span>&middot;</span>
-                          <span className="font-mono text-[10px]">Workspace Internal</span>
+                          <span>Workspace Internal</span>
                         </>
                       )}
                     </div>
-                    <p className="text-xs sm:text-sm font-medium text-[#171918] dark:text-[#F7F7F4] leading-snug">
+                    <p className="text-[0.9375rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED]">
                       {event.summary}
                     </p>
                   </div>
@@ -214,7 +216,7 @@ export function ProjectActivityTimeline({
                 <time
                   dateTime={event.created_at}
                   title={new Date(event.created_at).toLocaleString()}
-                  className="text-[11px] font-mono tabular-nums text-[#6C706C] dark:text-[#9CA19C] shrink-0 whitespace-nowrap"
+                  className="text-[0.75rem] font-medium leading-[1.35] tabular-nums text-[#5B5F68] dark:text-[#9397A1] shrink-0 whitespace-nowrap"
                 >
                   {formatRelativeTime(event.created_at)}
                 </time>

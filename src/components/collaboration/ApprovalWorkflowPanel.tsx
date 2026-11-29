@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
-  AlertCircle,
-  CheckCircle2,
   Clock,
   FileCheck2,
   Send,
@@ -20,6 +18,7 @@ import {
   submitDeliverableForApproval,
   withdrawDeliverableApproval,
 } from '../../lib/collaborationApi';
+import { Button, NotificationBanner } from '../ui';
 import { formatFileSize, formatRelativeTime } from '../workspace/helpers';
 
 interface ApprovalWorkflowPanelProps {
@@ -174,29 +173,29 @@ export function ApprovalWorkflowPanel({
       {canManage && (
         <form
           onSubmit={handleSubmitForApproval}
-          className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 sm:p-6 space-y-4"
+          className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-5 sm:p-6 space-y-4"
         >
           <div className="space-y-1">
-            <h4 className="font-display text-base font-bold flex items-center gap-2">
-              <FileCheck2 className="w-4 h-4 text-[#567617] dark:text-[#B7D96C]" />
+            <h4 className="text-[1rem] font-semibold leading-[1.35] flex items-center gap-2 text-[#24262B] dark:text-[#F6F3ED]">
+              <FileCheck2 className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
               <span>Submit Exact Deliverable Version for Client Approval</span>
             </h4>
-            <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+            <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
               Approvals bind permanently to the exact file version submitted. Uploading a newer version later requires a fresh approval submission.
             </p>
           </div>
 
           {deliverables.length === 0 ? (
-            <p className="text-xs text-[#6C706C]">
+            <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
               Upload deliverables to your project vault before requesting formal approval.
             </p>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 text-xs">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
               <div className="md:col-span-5">
                 <select
                   value={submitFileId}
                   onChange={(e) => setSubmitFileId(e.target.value)}
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2.5 font-semibold"
+                  className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2.5 text-[0.9375rem] font-normal leading-[1.5] tabular-nums focus:outline-none focus:border-[#315BDB]"
                 >
                   {deliverables.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -212,18 +211,20 @@ export function ApprovalWorkflowPanel({
                   value={submissionComment}
                   onChange={(e) => setSubmissionComment(e.target.value)}
                   placeholder="Optional submission note for client..."
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2.5"
+                  className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2.5 text-[0.9375rem] font-normal leading-[1.5] focus:outline-none focus:border-[#315BDB]"
                 />
               </div>
               <div className="md:col-span-2">
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="md"
                   disabled={busy || !submitFileId}
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#B7D96C] px-4 py-2.5 font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-40"
+                  icon={<Send className="w-3.5 h-3.5" />}
+                  className="w-full"
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Submit</span>
-                </button>
+                  Submit
+                </Button>
               </div>
             </div>
           )}
@@ -231,32 +232,26 @@ export function ApprovalWorkflowPanel({
       )}
 
       {errorMsg && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-3.5 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
-        </div>
+        <NotificationBanner tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
       )}
 
       {infoMsg && (
-        <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-3.5 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{infoMsg}</span>
-        </div>
+        <NotificationBanner tone="success" message={infoMsg} onDismiss={() => setInfoMsg(null)} />
       )}
 
       {/* Awaiting Client Review */}
       <div className="space-y-3">
-        <h4 className="font-display text-sm font-bold flex items-center gap-2">
-          <Clock className="w-4 h-4 text-amber-500" />
+        <h4 className="text-[1rem] font-semibold leading-[1.35] flex items-center gap-2 tabular-nums text-[#24262B] dark:text-[#F6F3ED]">
+          <Clock className="w-4 h-4 text-[#D77B60]" />
           <span>Awaiting Client Sign-Off ({awaitingList.length})</span>
         </h4>
 
         {loading ? (
-          <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-8 text-center text-xs text-[#6C706C]">
+          <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-8 text-center text-[0.8125rem] leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
             Loading approvals...
           </div>
         ) : awaitingList.length === 0 ? (
-          <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-8 text-center text-xs text-[#6C706C] dark:text-[#9CA19C]">
+          <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-8 text-center text-[0.8125rem] leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
             No deliverable versions are currently awaiting client review.
           </div>
         ) : (
@@ -274,71 +269,77 @@ export function ApprovalWorkflowPanel({
               return (
                 <div
                   key={req.id}
-                  className="rounded-2xl border border-[#B7D96C] bg-white dark:bg-[#1E211F] p-5 space-y-4"
+                  className="rounded-2xl border border-[#315BDB]/45 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-5 space-y-4"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <span className="font-mono font-bold text-[#567617] dark:text-[#B7D96C]">
+                      <div className="flex flex-wrap items-center gap-2 text-[0.75rem] font-medium leading-[1.35]">
+                        <span className="font-semibold text-[#315BDB] dark:text-[#B8CBFF] tabular-nums">
                           Version {req.version_number}
                         </span>
-                        <span>&middot;</span>
-                        <span className="text-[#6C706C] dark:text-[#9CA19C]">
+                        <span className="text-[#5B5F68] dark:text-[#9397A1]">&middot;</span>
+                        <span className="text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                           Submitted by {req.submitted_by_name} {formatRelativeTime(req.submitted_at)}
                         </span>
                       </div>
-                      <h5 className="font-display text-base font-bold">{req.file_name}</h5>
+                      <h5 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+                        {req.file_name}
+                      </h5>
                       {req.submission_comment && (
-                        <p className="text-xs text-[#4F544F] dark:text-[#B8BCB8]">
+                        <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
                           &ldquo;{req.submission_comment}&rdquo;
                         </p>
                       )}
                       {newerVersionUploaded && (
-                        <p className="text-[11px] text-amber-700 dark:text-amber-300">
+                        <p className="text-[0.75rem] font-medium leading-[1.35] text-[#9A4229] dark:text-[#F5B5A2] tabular-nums">
                           Note: Version {latestMatch.version_number} has since been uploaded. Approving here applies strictly to Version {req.version_number}.
                         </p>
                       )}
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs">
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
                       {actorRole === 'client' && (
                         <>
-                          <button
+                          <Button
                             type="button"
+                            variant="primary"
+                            size="sm"
                             onClick={() => {
                               setActiveDecisionId(req.id);
                               setDecisionChoice('approved');
                               setDecisionComment('');
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-4 py-2 font-semibold text-[#171918] hover:bg-[#A6CA5A]"
+                            icon={<ShieldCheck className="w-3.5 h-3.5" />}
+                            className="tabular-nums"
                           >
-                            <ShieldCheck className="w-3.5 h-3.5" />
-                            <span>Approve v{req.version_number}</span>
-                          </button>
-                          <button
+                            Approve v{req.version_number}
+                          </Button>
+                          <Button
                             type="button"
+                            variant="outline"
+                            size="sm"
                             onClick={() => {
                               setActiveDecisionId(req.id);
                               setDecisionChoice('changes_requested');
                               setDecisionComment('');
                             }}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3.5 py-2 font-semibold hover:bg-black/5 dark:hover:bg-white/5"
+                            icon={<XCircle className="w-3.5 h-3.5" />}
                           >
-                            <XCircle className="w-3.5 h-3.5" />
-                            <span>Request Changes</span>
-                          </button>
+                            Request Changes
+                          </Button>
                         </>
                       )}
 
                       {canManage && (
-                        <button
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="sm"
                           disabled={busy}
                           onClick={() => void handleWithdraw(req.id)}
-                          className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-2 font-medium hover:bg-black/5 dark:hover:bg-white/5"
                         >
                           Withdraw
-                        </button>
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -346,9 +347,9 @@ export function ApprovalWorkflowPanel({
                   {isDeciding && actorRole === 'client' && (
                     <form
                       onSubmit={(e) => void handleClientDecision(e, req.id)}
-                      className="rounded-xl border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] p-4 space-y-3 text-xs"
+                      className="rounded-xl border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] p-4 space-y-3"
                     >
-                      <div className="font-semibold">
+                      <div className="text-[1rem] font-semibold leading-[1.35] tabular-nums text-[#24262B] dark:text-[#F6F3ED]">
                         {decisionChoice === 'approved'
                           ? `Confirm Formal Approval for ${req.file_name} (Version ${req.version_number})`
                           : `Request Changes on ${req.file_name} (Version ${req.version_number})`}
@@ -363,23 +364,20 @@ export function ApprovalWorkflowPanel({
                             ? 'Optional sign-off note for the studio...'
                             : 'Explain specifically what must be updated before approval...'
                         }
-                        className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] p-2.5"
+                        className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] p-2.5 text-[0.9375rem] font-normal leading-[1.5] focus:outline-none focus:border-[#315BDB]"
                       />
                       <div className="flex items-center gap-2">
-                        <button
-                          type="submit"
-                          disabled={busy}
-                          className="rounded-lg bg-[#B7D96C] px-4 py-2 font-semibold text-[#171918]"
-                        >
+                        <Button type="submit" variant="primary" size="sm" disabled={busy}>
                           {busy ? 'Recording...' : 'Confirm Decision'}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="sm"
                           onClick={() => setActiveDecisionId(null)}
-                          className="px-3 py-2"
                         >
                           Cancel
-                        </button>
+                        </Button>
                       </div>
                     </form>
                   )}
@@ -391,50 +389,52 @@ export function ApprovalWorkflowPanel({
       </div>
 
       {/* Immutable Approval Audit History */}
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#DCDDDA] dark:border-white/10">
-          <h4 className="font-display text-sm font-bold">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E7E5DF] dark:border-white/10">
+          <h4 className="text-[1rem] font-semibold leading-[1.35] tabular-nums text-[#24262B] dark:text-[#F6F3ED]">
             Deliverable Approval History ({decidedList.length} finalized &middot; {history.length} audit events)
           </h4>
         </div>
 
         {history.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#6C706C] dark:text-[#9CA19C]">
+          <div className="p-8 text-center text-[0.8125rem] leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
             No approval decisions recorded yet.
           </div>
         ) : (
-          <div className="divide-y divide-[#DCDDDA] dark:divide-white/10">
+          <div className="divide-y divide-[#E7E5DF] dark:divide-white/10">
             {history.map((item) => (
               <div
                 key={item.id}
-                className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[0.8125rem] leading-[1.5]"
               >
                 <div className="space-y-0.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`font-semibold ${
                         item.new_status === 'approved'
-                          ? 'text-emerald-700 dark:text-[#B7D96C]'
+                          ? 'text-[#345040] dark:text-[#CBE0D3]'
                           : item.new_status === 'changes_requested'
-                            ? 'text-amber-700 dark:text-amber-300'
-                            : 'text-[#171918] dark:text-[#F7F7F4]'
+                            ? 'text-[#9A4229] dark:text-[#F5B5A2]'
+                            : 'text-[#24262B] dark:text-[#F6F3ED]'
                       }`}
                     >
                       {APPROVAL_LABELS[item.new_status as DeliverableApprovalStatus] ??
                         item.new_status.replace(/_/g, ' ')}
                     </span>
-                    <span>&middot;</span>
-                    <span className="font-medium">{item.file_name}</span>
-                    <span className="font-mono text-[#6C706C] tabular-nums">
+                    <span className="text-[#5B5F68] dark:text-[#9397A1]">&middot;</span>
+                    <span className="font-medium text-[#24262B] dark:text-[#F6F3ED]">
+                      {item.file_name}
+                    </span>
+                    <span className="text-[0.75rem] font-medium text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                       (v{item.version_number})
                     </span>
                   </div>
-                  <div className="text-[#4F544F] dark:text-[#B8BCB8]">
+                  <div className="text-[#5B5F68] dark:text-[#C5C8CE]">
                     {item.actor_name}
                     {item.comment ? ` — "${item.comment}"` : ''}
                   </div>
                 </div>
-                <span className="font-mono text-[11px] text-[#6C706C] dark:text-[#9CA19C] tabular-nums shrink-0">
+                <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums shrink-0">
                   {formatRelativeTime(item.created_at)}
                 </span>
               </div>

@@ -1,8 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import {
-  AlertCircle,
   Building2,
-  CheckCircle2,
   Edit3,
   FolderKanban,
   Link2,
@@ -24,7 +22,16 @@ import {
   updateClient,
 } from '../../lib/workspaceApi';
 import { ConfirmDialog } from '../common/ConfirmDialog';
-import { formatDateShort, getStatusDotColor, getStatusLabel } from './helpers';
+import {
+  Button,
+  Card,
+  EmptyState,
+  NotificationBanner,
+  StatusIndicator,
+  getProjectStatusTone,
+  getStatusIcon,
+} from '../ui';
+import { formatDateShort, getStatusLabel } from './helpers';
 
 interface ClientsManagerViewProps {
   clients: ClientRecord[];
@@ -242,46 +249,40 @@ export function ClientsManagerView({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight">Clients</h1>
-          <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] mt-1">
-            Maintain your workspace client directory, associate projects, review history, and send
-            portal invitations.
+          <h1 className="text-[1.875rem] font-semibold leading-[1.2] tracking-[-0.01em]">Clients</h1>
+          <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE] mt-1">
+            Maintain your studio client directory, link projects, review history, and dispatch portal invites.
           </p>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="primary"
+          size="md"
+          icon={<UserPlus className="w-4 h-4" />}
           onClick={openAddModal}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#B7D96C] px-4 py-2.5 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] transition-colors self-start sm:self-auto"
+          className="self-start sm:self-auto"
         >
-          <UserPlus className="w-4 h-4" />
-          <span>Add Client</span>
-        </button>
+          Add Client
+        </Button>
       </div>
 
       {(error || errorMsg) && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{errorMsg || error}</span>
-        </div>
+        <NotificationBanner tone="error" message={errorMsg || error || ''} onDismiss={() => setErrorMsg(null)} />
       )}
 
       {feedbackMsg && (
-        <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{feedbackMsg}</span>
-        </div>
+        <NotificationBanner tone="success" message={feedbackMsg} onDismiss={() => setFeedbackMsg(null)} />
       )}
 
       {/* Search & Filter Controls */}
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-4 flex flex-col sm:flex-row gap-3">
+      <Card padding="sm" tone="white" className="flex flex-col sm:flex-row gap-3">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#6C706C] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#5B5F68] dark:text-[#9397A1] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search clients by name, email, company, or notes..."
-            className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] pl-10 pr-4 py-2 text-sm focus:outline-none"
+            className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] pl-10 pr-4 py-2 text-[0.9375rem] focus:outline-none focus:border-[#315BDB]"
           />
         </div>
 
@@ -289,43 +290,35 @@ export function ClientsManagerView({
           aria-label="Filter clients"
           value={filterMode}
           onChange={(e) => setFilterMode(e.target.value as typeof filterMode)}
-          className="rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs font-medium focus:outline-none"
+          className="rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.875rem] font-medium focus:outline-none tabular-nums"
         >
           <option value="all">All Clients ({clients.length})</option>
           <option value="with_projects">With Associated Projects</option>
           <option value="invited">Invited</option>
           <option value="not_invited">Not Yet Invited</option>
         </select>
-      </div>
+      </Card>
 
       {/* Directory + Selected Profile */}
       {loading && clients.length === 0 ? (
-        <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-10 text-center text-sm text-[#6C706C]">
+        <Card padding="lg" tone="white" className="text-center text-[0.9375rem] text-[#5B5F68] dark:text-[#9397A1]">
           Loading workspace clients...
-        </div>
+        </Card>
       ) : filteredClients.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] p-10 text-center space-y-3">
-          <Users className="w-8 h-8 mx-auto text-[#6C706C]" />
-          <h2 className="font-display text-lg font-semibold">
-            {clients.length === 0 ? 'No clients in your directory yet' : 'No matching clients'}
-          </h2>
-          <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] max-w-md mx-auto">
-            Add your clients here to link them with projects, track revision history, and send
-            email invitations.
-          </p>
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918]"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Add First Client</span>
-          </button>
-        </div>
+        <EmptyState
+          icon={<Users className="w-5 h-5" />}
+          title={clients.length === 0 ? 'No clients in your directory yet' : 'No matching clients'}
+          description="Add your clients here to link them with projects, track revision history, and send portal invitations."
+          action={
+            <Button variant="primary" icon={<Plus className="w-4 h-4" />} onClick={openAddModal}>
+              Add First Client
+            </Button>
+          }
+        />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Client List */}
-          <div className="lg:col-span-5 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] divide-y divide-[#DCDDDA] dark:divide-white/10 overflow-hidden">
+          <div className="lg:col-span-5 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] divide-y divide-[#E7E5DF] dark:divide-white/10 overflow-hidden shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
             {filteredClients.map((client) => {
               const active = selectedClient?.id === client.id;
               const projCount = client.projects?.length ?? 0;
@@ -334,27 +327,27 @@ export function ClientsManagerView({
                   key={client.id}
                   type="button"
                   onClick={() => setSelectedClientId(client.id)}
-                  className={`w-full text-left p-4 transition-colors ${
+                  className={`w-full text-left p-4 studio-transition ${
                     active
-                      ? 'bg-[#171918] dark:bg-[#252925] text-[#F7F7F4]'
-                      : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.02]'
+                      ? 'bg-[#315BDB] text-white'
+                      : 'hover:bg-[#F6F3ED]/70 dark:hover:bg-white/[0.03]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-display font-semibold text-sm truncate">
+                    <span className="text-[1rem] font-semibold leading-[1.35] truncate">
                       {client.full_name}
                     </span>
                     <span
-                      className={`text-[11px] font-mono shrink-0 ${
-                        active ? 'text-[#B7D96C]' : 'text-[#6C706C] dark:text-[#9CA19C]'
+                      className={`text-[0.75rem] font-medium leading-[1.35] tabular-nums shrink-0 ${
+                        active ? 'text-white/90' : 'text-[#5B5F68] dark:text-[#9397A1]'
                       }`}
                     >
                       {projCount} {projCount === 1 ? 'project' : 'projects'}
                     </span>
                   </div>
                   <div
-                    className={`text-xs mt-1 truncate ${
-                      active ? 'text-[#DCDDDA]' : 'text-[#6C706C] dark:text-[#9CA19C]'
+                    className={`text-[0.8125rem] font-normal leading-[1.5] mt-1 truncate ${
+                      active ? 'text-white/80' : 'text-[#5B5F68] dark:text-[#9397A1]'
                     }`}
                   >
                     {client.company_name ? `${client.company_name} · ` : ''}
@@ -367,72 +360,80 @@ export function ClientsManagerView({
 
           {/* Client Profile Detail */}
           {selectedClient && (
-            <div className="lg:col-span-7 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[#DCDDDA] dark:border-white/10 pb-5">
+            <Card padding="lg" tone="white" className="lg:col-span-7 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[#E7E5DF] dark:border-white/10 pb-5">
                 <div>
-                  <h2 className="font-display text-xl font-bold">{selectedClient.full_name}</h2>
+                  <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">
+                    {selectedClient.full_name}
+                  </h2>
                   {selectedClient.company_name && (
-                    <div className="inline-flex items-center gap-1.5 text-xs text-[#6C706C] dark:text-[#9CA19C] mt-1">
+                    <div className="inline-flex items-center gap-1.5 text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                       <Building2 className="w-3.5 h-3.5" />
                       <span>{selectedClient.company_name}</span>
                     </div>
                   )}
-                  <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C] mt-1">
-                    Added {formatDateShort(selectedClient.created_at)} &middot; Invite:{' '}
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] mt-1 tabular-nums">
+                    Added {formatDateShort(selectedClient.created_at)} &middot; Portal:{' '}
                     {(selectedClient.invite_status || 'not_invited').replace(/_/g, ' ')}
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="primary"
+                    size="sm"
                     disabled={busy}
+                    icon={<Send className="w-3.5 h-3.5" />}
                     onClick={() => handleInvite(selectedClient)}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
                   >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>
-                      {selectedClient.invite_status === 'invited' ? 'Resend Invite' : 'Invite Client'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
+                    {selectedClient.invite_status === 'invited' ? 'Resend Invite' : 'Invite Client'}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    icon={<Edit3 className="w-3.5 h-3.5" />}
                     onClick={() => openEditModal(selectedClient)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-2 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5"
                   >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>Edit</span>
-                  </button>
-                  <button
-                    type="button"
+                    Edit
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    aria-label="Delete client"
+                    icon={<Trash2 className="w-3.5 h-3.5" />}
                     onClick={() => setDeleteTarget(selectedClient)}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-900/50 px-3 py-2 text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/10"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                    Remove
+                  </Button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                <div className="rounded-xl bg-[#F7F7F4] dark:bg-[#171918] p-3.5 space-y-1">
-                  <div className="text-[#6C706C] dark:text-[#9CA19C] flex items-center gap-1.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-xl bg-[#F6F3ED] dark:bg-[#16181C] p-3.5 space-y-1">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] flex items-center gap-1.5">
                     <Mail className="w-3.5 h-3.5" />
                     <span>Email</span>
                   </div>
-                  <div className="font-medium break-all">{selectedClient.email}</div>
+                  <div className="text-[0.875rem] font-medium leading-[1.5] break-all">
+                    {selectedClient.email}
+                  </div>
                 </div>
-                <div className="rounded-xl bg-[#F7F7F4] dark:bg-[#171918] p-3.5 space-y-1">
-                  <div className="text-[#6C706C] dark:text-[#9CA19C] flex items-center gap-1.5">
+                <div className="rounded-xl bg-[#F6F3ED] dark:bg-[#16181C] p-3.5 space-y-1">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5" />
                     <span>Phone</span>
                   </div>
-                  <div className="font-medium">{selectedClient.phone || 'Not provided'}</div>
+                  <div className="text-[0.875rem] font-medium leading-[1.5] tabular-nums">
+                    {selectedClient.phone || 'Not provided'}
+                  </div>
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <div className="text-xs font-semibold">Client Notes</div>
-                <p className="text-xs text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed rounded-xl bg-[#F7F7F4] dark:bg-[#171918] p-3.5">
+                <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+                  Client Notes
+                </div>
+                <p className="text-[0.875rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE] rounded-xl bg-[#F6F3ED] dark:bg-[#16181C] p-3.5">
                   {selectedClient.notes?.trim()
                     ? selectedClient.notes
                     : 'No internal notes recorded for this client.'}
@@ -440,9 +441,9 @@ export function ClientsManagerView({
               </div>
 
               {/* Associate Existing Project */}
-              <div className="space-y-2.5 pt-2 border-t border-[#DCDDDA] dark:border-white/10">
-                <div className="text-xs font-semibold flex items-center gap-1.5">
-                  <Link2 className="w-3.5 h-3.5" />
+              <div className="space-y-2.5 pt-3 border-t border-[#E7E5DF] dark:border-white/10">
+                <div className="text-[0.8125rem] font-semibold flex items-center gap-1.5">
+                  <Link2 className="w-3.5 h-3.5 text-[#315BDB]" />
                   <span>Associate Project with Client</span>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2">
@@ -450,7 +451,7 @@ export function ClientsManagerView({
                     aria-label="Select project to associate"
                     value={assignProjectId}
                     onChange={(e) => setAssignProjectId(e.target.value)}
-                    className="flex-1 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                    className="flex-1 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.875rem] font-medium focus:outline-none"
                   >
                     <option value="">Choose a workspace project...</option>
                     {assignableProjects.map((proj) => (
@@ -459,28 +460,26 @@ export function ClientsManagerView({
                       </option>
                     ))}
                   </select>
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     disabled={!assignProjectId || busy}
                     onClick={handleAssociateProject}
-                    className="rounded-lg bg-[#171918] dark:bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#F7F7F4] dark:text-[#171918] disabled:opacity-40"
                   >
                     Link Project
-                  </button>
+                  </Button>
                 </div>
               </div>
 
               {/* Client Project History */}
-              <div className="space-y-3 pt-2 border-t border-[#DCDDDA] dark:border-white/10">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold flex items-center gap-1.5">
-                    <FolderKanban className="w-3.5 h-3.5" />
-                    <span>Project History ({selectedClient.projects?.length ?? 0})</span>
-                  </h3>
-                </div>
+              <div className="space-y-3 pt-3 border-t border-[#E7E5DF] dark:border-white/10">
+                <h3 className="text-[1rem] font-semibold leading-[1.35] flex items-center gap-1.5 tabular-nums">
+                  <FolderKanban className="w-4 h-4 text-[#315BDB]" />
+                  <span>Project History ({selectedClient.projects?.length ?? 0})</span>
+                </h3>
 
                 {!selectedClient.projects || selectedClient.projects.length === 0 ? (
-                  <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                  <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
                     No projects linked to this client yet.
                   </p>
                 ) : (
@@ -490,29 +489,28 @@ export function ClientsManagerView({
                         <button
                           type="button"
                           onClick={() => onOpenProjectDetail(proj.id)}
-                          className="w-full text-left rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] px-4 py-3 flex items-center justify-between gap-3 hover:border-[#171918]/40 dark:hover:border-[#B7D96C]/60 transition-colors"
+                          className="w-full text-left rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED]/60 dark:bg-[#16181C] px-4 py-3 flex items-center justify-between gap-3 hover:border-[#315BDB]/55 studio-transition"
                         >
                           <div className="min-w-0">
-                            <div className="text-xs font-semibold truncate">{proj.title}</div>
-                            <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                            <div className="text-[0.875rem] font-semibold truncate">{proj.title}</div>
+                            <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                               {proj.deadline
                                 ? `Deadline ${formatDateShort(proj.deadline)}`
                                 : 'No deadline set'}
                             </div>
                           </div>
-                          <span className="inline-flex items-center gap-1.5 text-[11px] font-medium shrink-0">
-                            <span
-                              className={`w-1.5 h-1.5 rounded-full ${getStatusDotColor(proj.status)}`}
-                            />
-                            {getStatusLabel(proj.status)}
-                          </span>
+                          <StatusIndicator
+                            label={getStatusLabel(proj.status)}
+                            tone={getProjectStatusTone(proj.status)}
+                            icon={getStatusIcon(proj.status)}
+                          />
                         </button>
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
-            </div>
+            </Card>
           )}
         </div>
       )}
@@ -520,20 +518,20 @@ export function ClientsManagerView({
       {/* Add / Edit Client Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#24262B]/65 backdrop-blur-xs p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="client-modal-title"
         >
-          <div className="w-full max-w-lg rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#1E211F] text-[#171918] dark:text-[#F7F7F4] shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#171918]">
-              <h2 id="client-modal-title" className="font-display text-base font-bold">
+          <div className="w-full max-w-lg rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#1E2025] text-[#24262B] dark:text-[#F6F3ED] shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#16181C]">
+              <h2 id="client-modal-title" className="text-[1rem] font-semibold leading-[1.35]">
                 {editingClient ? 'Edit Client Details' : 'Add New Client'}
               </h2>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
+                className="p-1.5 rounded-lg hover:bg-[#F6F3ED] dark:hover:bg-white/10"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -541,7 +539,7 @@ export function ClientsManagerView({
 
             <form onSubmit={handleSaveClient} className="p-6 space-y-4">
               <div className="space-y-1.5">
-                <label htmlFor="cli-name" className="block text-xs font-medium">
+                <label htmlFor="cli-name" className="block text-[0.75rem] font-medium leading-[1.35]">
                   Full Name *
                 </label>
                 <input
@@ -551,12 +549,12 @@ export function ClientsManagerView({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Amaka Okafor"
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                  className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] focus:outline-none focus:border-[#315BDB]"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="cli-email" className="block text-xs font-medium">
+                <label htmlFor="cli-email" className="block text-[0.75rem] font-medium leading-[1.35]">
                   Email Address *
                 </label>
                 <input
@@ -566,13 +564,13 @@ export function ClientsManagerView({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="amaka@solarisbrand.com"
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                  className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] focus:outline-none focus:border-[#315BDB]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label htmlFor="cli-company" className="block text-xs font-medium">
+                  <label htmlFor="cli-company" className="block text-[0.75rem] font-medium leading-[1.35]">
                     Company Name
                   </label>
                   <input
@@ -581,11 +579,11 @@ export function ClientsManagerView({
                     value={companyName}
                     onChange={(e) => setCompanyName(e.target.value)}
                     placeholder="Solaris Luxury Goods"
-                    className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                    className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] focus:outline-none focus:border-[#315BDB]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label htmlFor="cli-phone" className="block text-xs font-medium">
+                  <label htmlFor="cli-phone" className="block text-[0.75rem] font-medium leading-[1.35]">
                     Phone Number
                   </label>
                   <input
@@ -594,13 +592,13 @@ export function ClientsManagerView({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="+234 803 000 0000"
-                    className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                    className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] focus:outline-none focus:border-[#315BDB]"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="cli-notes" className="block text-xs font-medium">
+                <label htmlFor="cli-notes" className="block text-[0.75rem] font-medium leading-[1.35]">
                   Notes
                 </label>
                 <textarea
@@ -609,25 +607,17 @@ export function ClientsManagerView({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Preferred deliverables, billing contact, or brand preferences."
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                  className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] focus:outline-none focus:border-[#315BDB]"
                 />
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-4 py-2 text-xs font-medium"
-                >
+                <Button variant="outline" onClick={() => setModalOpen(false)}>
                   Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="rounded-lg bg-[#B7D96C] px-5 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
-                >
+                </Button>
+                <Button type="submit" variant="primary" loading={busy}>
                   {busy ? 'Saving...' : editingClient ? 'Save Client' : 'Create Client'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>

@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
-  AlertCircle,
   ArrowRight,
   Bell,
   Check,
-  CheckCircle2,
   ExternalLink,
   FolderKanban,
   Home,
@@ -34,7 +32,25 @@ import {
 } from '../lib/clientPortalApi';
 import { getSupabaseClient } from '../lib/supabase';
 import { processProfileOrLogoFile } from '../lib/imageUploadHelper';
-import { formatDateShort, formatRelativeTime, getCategoryLabel, getStatusDotColor, getStatusLabel } from '../components/workspace/helpers';
+import {
+  computeProjectProgress,
+  formatDateShort,
+  formatRelativeTime,
+  getCategoryLabel,
+  getStatusLabel,
+  getStatusTone,
+} from '../components/workspace/helpers';
+import {
+  Button,
+  EmptyState,
+  FormField,
+  Input,
+  LoadingSkeleton,
+  NotificationBanner,
+  Select,
+  StatusIndicator,
+  getStatusIcon,
+} from '../components/ui';
 
 interface ClientPortalPageProps {
   onNavigate: (route: AppRoute) => void;
@@ -323,29 +339,30 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F7F7F4] dark:bg-[#171918] text-[#171918] dark:text-[#F7F7F4] transition-colors">
-      {/* Independent Client Sidebar (Zero Creator Controls) */}
-      <aside className="hidden lg:flex lg:w-64 lg:flex-col border-r border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1C1F1D] shrink-0">
-        <div className="p-6 border-b border-[#DCDDDA] dark:border-white/10 space-y-3">
+    <div className="min-h-screen flex bg-[#F6F3ED] dark:bg-[#16181C] text-[#24262B] dark:text-[#F6F3ED] studio-transition">
+      {/* Studio Ink Client Sidebar */}
+      <aside className="hidden lg:flex lg:w-[248px] lg:flex-col border-r border-white/10 bg-[#24262B] text-[#F6F3ED] shrink-0">
+        <div className="h-[68px] px-5 border-b border-white/10 flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => onNavigate('/')}
             aria-label="CREOVIO Home"
             className="inline-flex items-center"
           >
-            <BrandLogo size="sm" />
+            <BrandLogo size="sm" surface="dark" />
           </button>
-          <div>
-            <div className="text-xs font-semibold text-[#171918] dark:text-[#F7F7F4]">
-              Client Portal
-            </div>
-            <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C] truncate">
-              {portalData?.clientProfile.full_name || user?.email}
-            </div>
+        </div>
+
+        <div className="px-5 py-4 border-b border-white/10">
+          <div className="text-[0.875rem] font-semibold leading-[1.35] text-white">
+            Client Portal
+          </div>
+          <div className="text-[0.75rem] font-medium leading-[1.35] text-[#C5C8CE] truncate mt-0.5">
+            {portalData?.clientProfile.full_name || user?.email}
           </div>
         </div>
 
-        <nav className="flex-1 p-4 space-y-1">
+        <nav className="flex-1 p-3.5 space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = section === item.id;
@@ -354,18 +371,22 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                 key={item.id}
                 type="button"
                 onClick={() => handleSelectSection(item.id)}
-                className={`w-full flex items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-colors ${
+                className={`w-full flex items-center justify-between gap-2.5 rounded-[10px] px-3.5 py-2.5 text-[0.875rem] font-medium leading-[1.25] studio-transition ${
                   active
-                    ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                    : 'text-[#4F544F] dark:text-[#DCDDDA] hover:bg-[#F7F7F4] dark:hover:bg-white/5'
+                    ? 'bg-[#315BDB] text-white shadow-[0_1px_2px_rgba(0,0,0,0.2)]'
+                    : 'text-[#C5C8CE] hover:bg-white/8 hover:text-white'
                 }`}
               >
                 <span className="inline-flex items-center gap-2.5">
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4 shrink-0" />
                   <span>{item.label}</span>
                 </span>
                 {typeof item.count === 'number' && item.count > 0 && (
-                  <span className="font-mono text-[11px] tabular-nums opacity-85">
+                  <span
+                    className={`text-[0.75rem] font-semibold leading-[1.35] tabular-nums ${
+                      active ? 'text-white/90' : 'text-[#9397A1]'
+                    }`}
+                  >
                     {item.count}
                   </span>
                 )}
@@ -374,13 +395,13 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
           })}
         </nav>
 
-        <div className="p-4 border-t border-[#DCDDDA] dark:border-white/10 space-y-2">
+        <div className="p-3.5 border-t border-white/10 space-y-1">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#4F544F] dark:text-[#DCDDDA] hover:bg-[#F7F7F4] dark:hover:bg-white/5"
+            className="w-full flex items-center gap-2.5 rounded-[10px] px-3.5 py-2 text-[0.875rem] font-medium leading-[1.25] text-[#C5C8CE] hover:bg-white/8 hover:text-white studio-transition"
           >
-            <Home className="w-3.5 h-3.5" />
+            <Home className="w-4 h-4" />
             <span>Back to Home</span>
           </button>
           <button
@@ -389,9 +410,9 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
               await signOut();
               onNavigate('/');
             }}
-            className="w-full flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-red-700 dark:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/30"
+            className="w-full flex items-center gap-2.5 rounded-[10px] px-3.5 py-2 text-[0.875rem] font-medium leading-[1.25] text-[#FAD2C5] hover:bg-white/8 studio-transition"
           >
-            <LogOut className="w-3.5 h-3.5" />
+            <LogOut className="w-4 h-4" />
             <span>Sign Out</span>
           </button>
         </div>
@@ -399,40 +420,40 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 border-b border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4]/95 dark:bg-[#171918]/95 px-6 py-3.5 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 h-[68px] border-b border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED]/95 dark:bg-[#16181C]/95 backdrop-blur px-5 sm:px-8 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
               aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}
-              className="lg:hidden p-2 rounded-lg border border-[#DCDDDA] dark:border-white/15"
+              className="lg:hidden p-2 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025]"
             >
               {mobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </button>
-            <div>
-              <h1 className="font-display text-lg font-bold tracking-tight">
-                {navItems.find((n) => n.id === section)?.label}
-              </h1>
-            </div>
+            <h1 className="text-[1.25rem] sm:text-[1.5rem] font-semibold leading-[1.2] tracking-[-0.015em] truncate">
+              {navItems.find((n) => n.id === section)?.label}
+            </h1>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               onClick={() => handleSelectSection('notifications')}
               aria-label="Open notifications"
-              className="relative p-2 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#252925]"
+              className="relative p-2.5 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] hover:bg-[#F6F3ED] dark:hover:bg-[#2A2D34] studio-transition"
             >
               <Bell className="w-4 h-4" />
               {(portalData?.unreadCount ?? 0) > 0 && (
-                <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#B7D96C] border border-[#171918]" />
+                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#D77B60] text-white text-[0.625rem] font-semibold leading-4 text-center tabular-nums">
+                  {portalData!.unreadCount > 99 ? '99+' : portalData!.unreadCount}
+                </span>
               )}
             </button>
             <button
               type="button"
               onClick={toggleTheme}
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
-              className="p-2 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#252925]"
+              className="p-2.5 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] hover:bg-[#F6F3ED] dark:hover:bg-[#2A2D34] studio-transition"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -440,7 +461,7 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
         </header>
 
         {mobileMenuOpen && (
-          <div className="lg:hidden border-b border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] px-6 py-4 space-y-1.5">
+          <div className="lg:hidden border-b border-white/10 bg-[#24262B] text-[#F6F3ED] px-5 py-4 space-y-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
@@ -448,18 +469,18 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                   key={item.id}
                   type="button"
                   onClick={() => handleSelectSection(item.id)}
-                  className={`w-full flex items-center justify-between rounded-lg px-3 py-2.5 text-xs font-semibold ${
-                    section === item.id
-                      ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                      : 'text-[#4F544F] dark:text-[#DCDDDA]'
+                  className={`w-full flex items-center justify-between rounded-[10px] px-3.5 py-2.5 text-[0.875rem] font-medium leading-[1.25] ${
+                    section === item.id ? 'bg-[#315BDB] text-white' : 'text-[#C5C8CE]'
                   }`}
                 >
-                  <span className="inline-flex items-center gap-2">
+                  <span className="inline-flex items-center gap-2.5">
                     <Icon className="w-4 h-4" />
                     <span>{item.label}</span>
                   </span>
                   {typeof item.count === 'number' && item.count > 0 && (
-                    <span className="font-mono text-[11px] tabular-nums">{item.count}</span>
+                    <span className="text-[0.75rem] font-semibold leading-[1.35] tabular-nums">
+                      {item.count}
+                    </span>
                   )}
                 </button>
               );
@@ -470,7 +491,7 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                 await signOut();
                 onNavigate('/');
               }}
-              className="w-full flex items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold text-red-700 dark:text-red-300"
+              className="w-full flex items-center gap-2.5 rounded-[10px] px-3.5 py-2.5 text-[0.875rem] font-medium leading-[1.25] text-[#FAD2C5]"
             >
               <LogOut className="w-4 h-4" />
               <span>Sign Out</span>
@@ -478,59 +499,65 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
           </div>
         )}
 
-        <main className="flex-1 mx-auto w-full max-w-[1200px] px-6 py-8 space-y-8">
+        <main className="flex-1 mx-auto w-full max-w-[1440px] p-5 sm:p-8 space-y-8">
           {errorMsg && (
-            <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{errorMsg}</span>
-            </div>
+            <NotificationBanner
+              tone="error"
+              message={errorMsg}
+              onDismiss={() => setErrorMsg(null)}
+            />
           )}
 
           {infoMsg && (
-            <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{infoMsg}</span>
-            </div>
+            <NotificationBanner
+              tone="success"
+              message={infoMsg}
+              onDismiss={() => setInfoMsg(null)}
+            />
           )}
 
           {loading && !portalData ? (
-            <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-12 text-center text-sm text-[#6C706C] dark:text-[#9CA19C]">
-              Loading your client workspace...
-            </div>
+            <LoadingSkeleton rows={4} />
           ) : (
             <>
               {/* OVERVIEW SECTION */}
               {section === 'overview' && portalData && (
                 <div className="space-y-8">
-                  <div className="rounded-2xl bg-[#171918] dark:bg-[#252925] text-[#F7F7F4] p-7 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                  <div className="rounded-2xl bg-[#24262B] dark:bg-[#1E2025] border border-[#24262B] dark:border-white/10 text-[#F6F3ED] p-7 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="space-y-2 max-w-xl">
-                      <p className="text-xs font-medium text-[#B7D96C]">
+                      <p className="text-[0.75rem] font-medium leading-[1.35] text-[#B8CBFF]">
                         Client Workspace &middot; {portalData.clientProfile.email}
                       </p>
-                      <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
+                      <h2 className="text-[1.5rem] sm:text-[1.75rem] font-semibold leading-[1.25] tracking-[-0.015em]">
                         Welcome, {portalData.clientProfile.full_name}
                       </h2>
-                      <p className="text-sm text-[#DCDDDA] leading-relaxed">
-                        Review creative presentations, explore project details, and download
-                        authorized zero-loss deliverables across every studio collaborating with you.
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#C5C8CE]">
+                        Review creative presentations, collaborate on revisions, and download
+                        authorized zero-loss deliverables across every studio working with you.
                       </p>
                     </div>
-                    <div className="grid grid-cols-3 gap-4 border-t md:border-t-0 md:border-l border-white/15 pt-4 md:pt-0 md:pl-8 text-left">
+                    <div className="grid grid-cols-3 gap-6 border-t md:border-t-0 md:border-l border-white/12 pt-4 md:pt-0 md:pl-8 text-left">
                       <div>
-                        <div className="text-[11px] text-[#9CA19C]">Projects</div>
-                        <div className="font-mono text-2xl font-bold tabular-nums mt-0.5">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] text-[#9397A1]">
+                          Projects
+                        </div>
+                        <div className="text-[1.5rem] font-semibold leading-[1.2] tabular-nums mt-1">
                           {portalData.projects.length}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[11px] text-[#9CA19C]">Pending Invites</div>
-                        <div className="font-mono text-2xl font-bold tabular-nums mt-0.5">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] text-[#9397A1]">
+                          Pending Invites
+                        </div>
+                        <div className="text-[1.5rem] font-semibold leading-[1.2] tabular-nums mt-1">
                           {pendingInvitations.length}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[11px] text-[#9CA19C]">Unread Alerts</div>
-                        <div className="font-mono text-2xl font-bold tabular-nums mt-0.5">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] text-[#9397A1]">
+                          Unread Alerts
+                        </div>
+                        <div className="text-[1.5rem] font-semibold leading-[1.2] tabular-nums mt-1">
                           {portalData.unreadCount}
                         </div>
                       </div>
@@ -539,51 +566,50 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
 
                   {/* Pending Invitations Quick Action */}
                   {pendingInvitations.length > 0 && (
-                    <section className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-display text-base font-bold">
+                    <section className="space-y-4">
+                      <div className="flex items-center justify-between gap-4">
+                        <h3 className="text-[1.3125rem] font-semibold leading-[1.3]">
                           Pending Project Invitations
                         </h3>
                         <button
                           type="button"
                           onClick={() => handleSelectSection('invitations')}
-                          className="text-xs font-semibold underline underline-offset-2"
+                          className="text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline whitespace-nowrap"
                         >
                           View all invitations
                         </button>
                       </div>
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                         {pendingInvitations.slice(0, 4).map((inv) => (
                           <div
                             key={inv.id}
-                            className="rounded-2xl border border-[#B7D96C]/60 bg-white dark:bg-[#1E211F] p-5 space-y-3"
+                            className="rounded-2xl border border-[#B8CAEE] dark:border-[#315BDB]/40 bg-white dark:bg-[#1E2025] p-6 space-y-3 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
                           >
-                            <div className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                            <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                               {inv.studioName} &middot; {getCategoryLabel(inv.templateCategory)}
                             </div>
-                            <h4 className="font-display text-base font-bold">{inv.projectTitle}</h4>
+                            <h4 className="text-[1rem] font-semibold leading-[1.35]">{inv.projectTitle}</h4>
                             {inv.message && (
-                              <p className="text-xs text-[#4F544F] dark:text-[#B8BCB8] italic">
+                              <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE] italic">
                                 &ldquo;{inv.message}&rdquo;
                               </p>
                             )}
-                            <div className="flex items-center gap-2 pt-1">
-                              <button
-                                type="button"
+                            <div className="flex items-center gap-2.5 pt-1">
+                              <Button
+                                size="sm"
                                 disabled={busy}
                                 onClick={() => void handleAcceptInvite(inv.id)}
-                                className="rounded-lg bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
                               >
                                 Accept &amp; Open
-                              </button>
-                              <button
-                                type="button"
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
                                 disabled={busy}
                                 onClick={() => void handleDeclineInvite(inv.id)}
-                                className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-2 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5"
                               >
                                 Decline
-                              </button>
+                              </Button>
                             </div>
                           </div>
                         ))}
@@ -593,13 +619,15 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
 
                   {/* Active Projects Snapshot */}
                   <section className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-display text-base font-bold">Your Shared Projects</h3>
+                    <div className="flex items-center justify-between gap-4">
+                      <h3 className="text-[1.3125rem] font-semibold leading-[1.3]">
+                        Your Shared Projects
+                      </h3>
                       {portalData.projects.length > 0 && (
                         <button
                           type="button"
                           onClick={() => handleSelectSection('projects')}
-                          className="text-xs font-semibold underline underline-offset-2"
+                          className="text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline whitespace-nowrap"
                         >
                           Open project directory
                         </button>
@@ -607,81 +635,93 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                     </div>
 
                     {portalData.projects.length === 0 ? (
-                      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-10 text-center space-y-2">
-                        <p className="font-display text-base font-semibold">
-                          No assigned projects yet
-                        </p>
-                        <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] max-w-md mx-auto">
-                          When a creative studio invites your email ({portalData.clientProfile.email}) or you accept an invitation link, projects from any studio appear here.
-                        </p>
-                      </div>
+                      <EmptyState
+                        icon={<FolderKanban className="w-5 h-5" />}
+                        title="No assigned projects yet"
+                        description={`When a creative studio invites your email (${portalData.clientProfile.email}) or you accept an invitation link, projects from any studio appear here.`}
+                      />
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                        {portalData.projects.slice(0, 6).map((proj) => (
-                          <div
-                            key={proj.accessId}
-                            className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] overflow-hidden flex flex-col justify-between"
-                          >
-                            <div>
-                              <div className="aspect-video bg-[#171918] overflow-hidden flex items-center justify-center">
-                                {proj.coverImageUrl ? (
-                                  <img
-                                    src={proj.coverImageUrl}
-                                    alt={proj.title}
-                                    referrerPolicy="no-referrer"
-                                    className="w-full h-full object-cover"
-                                  />
-                                ) : (
-                                  <span className="font-display text-sm font-semibold text-[#B7D96C]">
-                                    {proj.studioName}
-                                  </span>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {portalData.projects.slice(0, 6).map((proj) => {
+                          const progress = computeProjectProgress(proj.status);
+                          return (
+                            <div
+                              key={proj.accessId}
+                              className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(36,38,43,0.04)] hover:border-[#315BDB]/45 studio-transition"
+                            >
+                              <div>
+                                <div className="aspect-video bg-[#24262B] overflow-hidden flex items-center justify-center">
+                                  {proj.coverImageUrl ? (
+                                    <img
+                                      src={proj.coverImageUrl}
+                                      alt={proj.title}
+                                      referrerPolicy="no-referrer"
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <span className="text-[1rem] font-semibold leading-[1.35] text-[#DCE5F8]">
+                                      {proj.studioName}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="p-5 space-y-3">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] truncate">
+                                      {proj.studioName}
+                                    </span>
+                                    <StatusIndicator
+                                      label={getStatusLabel(proj.status)}
+                                      tone={getStatusTone(proj.status)}
+                                      icon={getStatusIcon(proj.status)}
+                                    />
+                                  </div>
+                                  <h4 className="text-[1rem] font-semibold leading-[1.35]">
+                                    {proj.title}
+                                  </h4>
+                                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
+                                    {getCategoryLabel(proj.templateCategory)} &middot;{' '}
+                                    {proj.deliverablesCount} shared deliverables
+                                  </div>
+                                  <div className="space-y-1">
+                                    <div className="flex items-center justify-between text-[0.75rem] font-medium text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
+                                      <span>Delivery Progress</span>
+                                      <span>{progress}%</span>
+                                    </div>
+                                    <div className="h-1.5 rounded-full bg-[#E7E5DF] dark:bg-white/10 overflow-hidden">
+                                      <div
+                                        className="h-full rounded-full bg-[#315BDB] studio-transition"
+                                        style={{ width: `${progress}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="px-5 pb-5 pt-3 border-t border-[#E7E5DF] dark:border-white/10 flex items-center justify-between gap-2">
+                                <Button
+                                  size="sm"
+                                  onClick={() =>
+                                    onNavigate(`/client/projects/${proj.projectId}` as AppRoute)
+                                  }
+                                >
+                                  <span>Open Project</span>
+                                  <ArrowRight className="w-3.5 h-3.5" />
+                                </Button>
+                                {proj.isWebsitePublished && proj.websiteSlug && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onNavigate(`/p/${proj.websiteSlug}` as AppRoute)
+                                    }
+                                    className="inline-flex items-center gap-1 text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline whitespace-nowrap"
+                                  >
+                                    <span>Website</span>
+                                    <ExternalLink className="w-3 h-3" />
+                                  </button>
                                 )}
                               </div>
-                              <div className="p-5 space-y-2">
-                                <div className="flex items-center justify-between gap-2 text-xs text-[#6C706C] dark:text-[#9CA19C]">
-                                  <span className="truncate font-medium">{proj.studioName}</span>
-                                  <span className="inline-flex items-center gap-1.5 shrink-0">
-                                    <span
-                                      className={`w-2 h-2 rounded-full ${getStatusDotColor(proj.status)}`}
-                                    />
-                                    <span>{getStatusLabel(proj.status)}</span>
-                                  </span>
-                                </div>
-                                <h4 className="font-display text-base font-bold leading-snug">
-                                  {proj.title}
-                                </h4>
-                                <div className="text-xs text-[#6C706C] dark:text-[#9CA19C] tabular-nums">
-                                  {getCategoryLabel(proj.templateCategory)} &middot;{' '}
-                                  {proj.deliverablesCount} shared deliverables
-                                </div>
-                              </div>
                             </div>
-                            <div className="px-5 pb-5 pt-3 border-t border-[#DCDDDA] dark:border-white/10 flex items-center justify-between gap-2 text-xs">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onNavigate(`/client/projects/${proj.projectId}` as AppRoute)
-                                }
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-3.5 py-2 font-semibold text-[#171918] hover:bg-[#A6CA5A]"
-                              >
-                                <span>Open Project</span>
-                                <ArrowRight className="w-3.5 h-3.5" />
-                              </button>
-                              {proj.isWebsitePublished && proj.websiteSlug && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    onNavigate(`/p/${proj.websiteSlug}` as AppRoute)
-                                  }
-                                  className="inline-flex items-center gap-1 text-xs font-semibold hover:underline"
-                                >
-                                  <span>Website</span>
-                                  <ExternalLink className="w-3 h-3" />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     )}
                   </section>
@@ -692,98 +732,115 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
               {section === 'projects' && portalData && (
                 <div className="space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8]">
+                    <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
                       All active projects shared with your account across studios.
                     </p>
                     <div className="relative w-full sm:w-72">
-                      <Search className="w-4 h-4 text-[#6C706C] absolute left-3 top-1/2 -translate-y-1/2" />
-                      <input
+                      <Search className="w-4 h-4 text-[#5B5F68] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Input
                         type="search"
                         value={projectSearch}
                         onChange={(e) => setProjectSearch(e.target.value)}
                         placeholder="Search by project or studio..."
                         aria-label="Search client projects"
-                        className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] pl-9 pr-3 py-2 text-xs focus:outline-none"
+                        className="pl-10"
                       />
                     </div>
                   </div>
 
                   {filteredProjects.length === 0 ? (
-                    <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-12 text-center text-sm text-[#6C706C] dark:text-[#9CA19C]">
-                      No projects match your current filter.
-                    </div>
+                    <EmptyState
+                      icon={<FolderKanban className="w-5 h-5" />}
+                      title="No matching projects"
+                      description="No shared projects match your current search filter."
+                    />
                   ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                      {filteredProjects.map((proj) => (
-                        <div
-                          key={proj.accessId}
-                          className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] overflow-hidden flex flex-col justify-between"
-                        >
-                          <div>
-                            <div className="aspect-video bg-[#171918] overflow-hidden flex items-center justify-center">
-                              {proj.coverImageUrl ? (
-                                <img
-                                  src={proj.coverImageUrl}
-                                  alt={proj.title}
-                                  referrerPolicy="no-referrer"
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <span className="font-display text-sm font-semibold text-[#B7D96C]">
-                                  {proj.studioName}
-                                </span>
-                              )}
-                            </div>
-                            <div className="p-5 space-y-2.5">
-                              <div className="flex items-center justify-between gap-2 text-xs text-[#6C706C] dark:text-[#9CA19C]">
-                                <span className="font-medium truncate">{proj.studioName}</span>
-                                <span className="inline-flex items-center gap-1.5 shrink-0">
-                                  <span
-                                    className={`w-2 h-2 rounded-full ${getStatusDotColor(proj.status)}`}
+                      {filteredProjects.map((proj) => {
+                        const progress = computeProjectProgress(proj.status);
+                        return (
+                          <div
+                            key={proj.accessId}
+                            className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] overflow-hidden flex flex-col justify-between shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
+                          >
+                            <div>
+                              <div className="aspect-video bg-[#24262B] overflow-hidden flex items-center justify-center">
+                                {proj.coverImageUrl ? (
+                                  <img
+                                    src={proj.coverImageUrl}
+                                    alt={proj.title}
+                                    referrerPolicy="no-referrer"
+                                    className="w-full h-full object-cover"
                                   />
-                                  <span>{getStatusLabel(proj.status)}</span>
-                                </span>
+                                ) : (
+                                  <span className="text-[1rem] font-semibold leading-[1.35] text-[#DCE5F8]">
+                                    {proj.studioName}
+                                  </span>
+                                )}
                               </div>
-                              <h3 className="font-display text-lg font-bold leading-snug">
-                                {proj.title}
-                              </h3>
-                              {proj.description && (
-                                <p className="text-xs text-[#4F544F] dark:text-[#B8BCB8] line-clamp-2">
-                                  {proj.description}
-                                </p>
-                              )}
-                              <div className="text-xs text-[#6C706C] dark:text-[#9CA19C] tabular-nums">
-                                {getCategoryLabel(proj.templateCategory)} &middot;{' '}
-                                {proj.deliverablesCount} files &middot; Updated{' '}
-                                {formatDateShort(proj.updatedAt)}
+                              <div className="p-5 space-y-2.5">
+                                <div className="flex items-center justify-between gap-2">
+                                  <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] truncate">
+                                    {proj.studioName}
+                                  </span>
+                                  <StatusIndicator
+                                    label={getStatusLabel(proj.status)}
+                                    tone={getStatusTone(proj.status)}
+                                    icon={getStatusIcon(proj.status)}
+                                  />
+                                </div>
+                                <h3 className="text-[1rem] font-semibold leading-[1.35]">
+                                  {proj.title}
+                                </h3>
+                                {proj.description && (
+                                  <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE] line-clamp-2">
+                                    {proj.description}
+                                  </p>
+                                )}
+                                <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
+                                  {getCategoryLabel(proj.templateCategory)} &middot;{' '}
+                                  {proj.deliverablesCount} files &middot; Updated{' '}
+                                  {formatDateShort(proj.updatedAt)}
+                                </div>
+                                <div className="space-y-1 pt-0.5">
+                                  <div className="flex items-center justify-between text-[0.75rem] font-medium text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
+                                    <span>Progress</span>
+                                    <span>{progress}%</span>
+                                  </div>
+                                  <div className="h-1.5 rounded-full bg-[#E7E5DF] dark:bg-white/10 overflow-hidden">
+                                    <div
+                                      className="h-full rounded-full bg-[#315BDB]"
+                                      style={{ width: `${progress}%` }}
+                                    />
+                                  </div>
+                                </div>
                               </div>
                             </div>
-                          </div>
 
-                          <div className="px-5 pb-5 pt-3 border-t border-[#DCDDDA] dark:border-white/10 flex items-center justify-between gap-2 text-xs">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onNavigate(`/client/projects/${proj.projectId}` as AppRoute)
-                              }
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-3.5 py-2 font-semibold text-[#171918] hover:bg-[#A6CA5A]"
-                            >
-                              <span>Open Project</span>
-                              <ArrowRight className="w-3.5 h-3.5" />
-                            </button>
-                            {proj.isWebsitePublished && proj.websiteSlug && (
-                              <button
-                                type="button"
-                                onClick={() => onNavigate(`/p/${proj.websiteSlug}` as AppRoute)}
-                                className="inline-flex items-center gap-1 font-semibold hover:underline"
+                            <div className="px-5 pb-5 pt-3 border-t border-[#E7E5DF] dark:border-white/10 flex items-center justify-between gap-2">
+                              <Button
+                                size="sm"
+                                onClick={() =>
+                                  onNavigate(`/client/projects/${proj.projectId}` as AppRoute)
+                                }
                               >
-                                <span>Open Website</span>
-                                <ExternalLink className="w-3 h-3" />
-                              </button>
-                            )}
+                                <span>Open Project</span>
+                                <ArrowRight className="w-3.5 h-3.5" />
+                              </Button>
+                              {proj.isWebsitePublished && proj.websiteSlug && (
+                                <button
+                                  type="button"
+                                  onClick={() => onNavigate(`/p/${proj.websiteSlug}` as AppRoute)}
+                                  className="inline-flex items-center gap-1 text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline whitespace-nowrap"
+                                >
+                                  <span>Open Website</span>
+                                  <ExternalLink className="w-3 h-3" />
+                                </button>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
@@ -792,40 +849,51 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
               {/* INVITATIONS SECTION */}
               {section === 'invitations' && portalData && (
                 <div className="space-y-4">
-                  <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8]">
+                  <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
                     Manage project invitations sent to{' '}
-                    <strong className="text-[#171918] dark:text-[#F7F7F4]">
+                    <strong className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">
                       {portalData.clientProfile.email}
                     </strong>
                     .
                   </p>
 
                   {portalData.invitations.length === 0 ? (
-                    <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-12 text-center text-sm text-[#6C706C] dark:text-[#9CA19C]">
-                      No invitations found for your email address.
-                    </div>
+                    <EmptyState
+                      icon={<Mail className="w-5 h-5" />}
+                      title="No invitations yet"
+                      description="Project invitations sent to your email address by creative studios will appear here."
+                    />
                   ) : (
                     <div className="space-y-3">
                       {portalData.invitations.map((inv) => (
                         <div
                           key={inv.id}
-                          className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                          className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
                         >
-                          <div className="space-y-1">
-                            <div className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
-                              {inv.studioName} &middot; {getCategoryLabel(inv.templateCategory)}{' '}
-                              &middot;{' '}
-                              <span className="capitalize font-semibold text-[#171918] dark:text-[#F7F7F4]">
-                                {inv.invitationStatus}
-                              </span>
+                          <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2 text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+                              <span>{inv.studioName}</span>
+                              <span>&middot;</span>
+                              <span>{getCategoryLabel(inv.templateCategory)}</span>
+                              <StatusIndicator
+                                label={inv.invitationStatus}
+                                tone={
+                                  inv.invitationStatus === 'accepted'
+                                    ? 'sage'
+                                    : inv.invitationStatus === 'pending'
+                                      ? 'cobalt'
+                                      : 'neutral'
+                                }
+                                icon={getStatusIcon(inv.invitationStatus)}
+                              />
                             </div>
-                            <h3 className="font-display text-base font-bold">{inv.projectTitle}</h3>
+                            <h3 className="text-[1rem] font-semibold leading-[1.35]">{inv.projectTitle}</h3>
                             {inv.message && (
-                              <p className="text-xs text-[#4F544F] dark:text-[#B8BCB8]">
+                              <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE]">
                                 {inv.message}
                               </p>
                             )}
-                            <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                            <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                               Sent {formatDateShort(inv.createdAt)} &middot; Expires{' '}
                               {formatDateShort(inv.expiresAt)}
                             </div>
@@ -834,34 +902,33 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                           <div className="flex items-center gap-2 shrink-0">
                             {inv.invitationStatus === 'pending' ? (
                               <>
-                                <button
-                                  type="button"
+                                <Button
+                                  size="sm"
                                   disabled={busy}
                                   onClick={() => void handleAcceptInvite(inv.id)}
-                                  className="rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
                                 >
                                   Accept Invitation
-                                </button>
-                                <button
-                                  type="button"
+                                </Button>
+                                <Button
+                                  size="sm"
+                                  variant="outline"
                                   disabled={busy}
                                   onClick={() => void handleDeclineInvite(inv.id)}
-                                  className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-2 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5"
                                 >
                                   Decline
-                                </button>
+                                </Button>
                               </>
                             ) : inv.invitationStatus === 'accepted' ? (
-                              <button
-                                type="button"
+                              <Button
+                                size="sm"
+                                variant="outline"
                                 onClick={() =>
                                   onNavigate(`/client/projects/${inv.projectId}` as AppRoute)
                                 }
-                                className="inline-flex items-center gap-1 rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3.5 py-2 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/5"
                               >
                                 <span>Open Project</span>
                                 <ArrowRight className="w-3.5 h-3.5" />
-                              </button>
+                              </Button>
                             ) : null}
                           </div>
                         </div>
@@ -874,70 +941,76 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
               {/* NOTIFICATIONS SECTION */}
               {section === 'notifications' && portalData && (
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8]">
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
                       Updates when studios invite you, share presentations, or release deliverables.
                     </p>
                     {portalData.unreadCount > 0 && (
-                      <button
-                        type="button"
+                      <Button
+                        size="sm"
+                        variant="outline"
                         disabled={busy}
                         onClick={() => void handleMarkAllRead()}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-3 py-1.5 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/5"
+                        icon={<Check className="w-3.5 h-3.5" />}
                       >
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Mark All Read</span>
-                      </button>
+                        Mark All Read
+                      </Button>
                     )}
                   </div>
 
                   {portalData.notifications.length === 0 ? (
-                    <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-12 text-center text-sm text-[#6C706C] dark:text-[#9CA19C]">
-                      No notifications yet.
-                    </div>
+                    <EmptyState
+                      icon={<Bell className="w-5 h-5" />}
+                      title="No notifications yet"
+                      description="Updates about new deliverables, invitations, and project milestones appear here."
+                    />
                   ) : (
                     <div className="space-y-2.5">
                       {portalData.notifications.map((notif) => (
                         <div
                           key={notif.id}
-                          className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                          className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                             notif.is_read
-                              ? 'border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] opacity-80'
-                              : 'border-[#B7D96C]/70 bg-white dark:bg-[#1E211F]'
+                              ? 'border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] opacity-85'
+                              : 'border-[#B8CAEE] dark:border-[#315BDB]/45 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)]'
                           }`}
                         >
                           <div className="space-y-1">
-                            <div className="flex items-center gap-2 text-xs">
+                            <div className="flex items-center gap-2 flex-wrap">
                               {!notif.is_read && (
-                                <span className="w-2 h-2 rounded-full bg-[#B7D96C]" />
+                                <span className="text-[0.75rem] font-semibold text-[#315BDB] dark:text-[#7D9CF4]">
+                                  Unread
+                                </span>
                               )}
-                              <span className="font-semibold">{notif.title}</span>
-                              <span className="text-[#6C706C] dark:text-[#9CA19C]">
+                              <span className="text-[0.9375rem] font-semibold leading-[1.35]">
+                                {notif.title}
+                              </span>
+                              <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                                 &middot; {formatRelativeTime(notif.created_at)}
                               </span>
                             </div>
-                            <p className="text-xs text-[#4F544F] dark:text-[#B8BCB8]">
+                            <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE]">
                               {notif.description}
                             </p>
                           </div>
 
-                          <div className="flex items-center gap-2 shrink-0">
+                          <div className="flex items-center gap-2.5 shrink-0">
                             {notif.project_id && (
-                              <button
-                                type="button"
+                              <Button
+                                size="sm"
+                                variant="outline"
                                 onClick={() =>
                                   onNavigate(`/client/projects/${notif.project_id}` as AppRoute)
                                 }
-                                className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/5"
                               >
                                 View
-                              </button>
+                              </Button>
                             )}
                             {!notif.is_read && (
                               <button
                                 type="button"
                                 onClick={() => void handleMarkNotificationRead(notif.id)}
-                                className="text-xs font-semibold underline underline-offset-2"
+                                className="text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline"
                               >
                                 Mark Read
                               </button>
@@ -954,14 +1027,15 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
               {section === 'profile' && portalData && (
                 <form
                   onSubmit={handleSaveProfile}
-                  className="max-w-2xl rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 sm:p-8 space-y-6"
+                  className="max-w-2xl rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 sm:p-8 space-y-6 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
                 >
-                  <div className="flex items-center gap-4 pb-4 border-b border-[#DCDDDA] dark:border-white/10">
-                    <div className="w-16 h-16 rounded-2xl bg-[#171918] text-[#B7D96C] overflow-hidden flex items-center justify-center shrink-0">
+                  <div className="flex items-center gap-4 pb-4 border-b border-[#E7E5DF] dark:border-white/10">
+                    <div className="w-16 h-16 rounded-2xl bg-[#24262B] text-[#DCE5F8] overflow-hidden flex items-center justify-center shrink-0">
                       {avatarUrl ? (
                         <img
                           src={avatarUrl}
                           alt={fullName}
+                          referrerPolicy="no-referrer"
                           className="w-full h-full object-cover"
                         />
                       ) : (
@@ -969,8 +1043,8 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                       )}
                     </div>
                     <div className="space-y-1.5">
-                      <h2 className="font-display text-lg font-bold">Client Profile</h2>
-                      <label className="inline-block cursor-pointer text-xs font-semibold text-[#567617] dark:text-[#B7D96C] hover:underline">
+                      <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">Client Profile</h2>
+                      <label className="inline-block cursor-pointer text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline">
                         Upload avatar photo (max 5 MB)
                         <input
                           type="file"
@@ -983,78 +1057,63 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div className="space-y-1.5">
-                      <label htmlFor="client-prof-name" className="block text-xs font-medium">
-                        Full Name
-                      </label>
-                      <input
+                    <FormField label="Full Name" htmlFor="client-prof-name" required>
+                      <Input
                         id="client-prof-name"
                         type="text"
                         required
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
-                        className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
                       />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="client-prof-email" className="block text-xs font-medium">
-                        Account Email
-                      </label>
-                      <input
+                    </FormField>
+                    <FormField label="Account Email" htmlFor="client-prof-email">
+                      <Input
                         id="client-prof-email"
                         type="email"
                         disabled
                         value={portalData.clientProfile.email}
-                        className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/10 bg-[#ECECE7] dark:bg-[#171918]/60 px-3.5 py-2.5 text-sm opacity-75"
                       />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="client-prof-company" className="block text-xs font-medium">
-                        Company / Brand Name
-                      </label>
-                      <input
+                    </FormField>
+                    <FormField label="Company / Brand Name" htmlFor="client-prof-company">
+                      <Input
                         id="client-prof-company"
                         type="text"
                         value={companyName}
                         onChange={(e) => setCompanyName(e.target.value)}
                         placeholder="Optional organization name"
-                        className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
                       />
-                    </div>
-                    <div className="space-y-1.5">
-                      <label htmlFor="client-prof-phone" className="block text-xs font-medium">
-                        Phone Number
-                      </label>
-                      <input
+                    </FormField>
+                    <FormField label="Phone Number" htmlFor="client-prof-phone">
+                      <Input
                         id="client-prof-phone"
                         type="tel"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+234 ..."
-                        className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                        className="tabular-nums"
                       />
-                    </div>
+                    </FormField>
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="rounded-lg bg-[#B7D96C] px-5 py-2.5 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
-                  >
+                  <Button type="submit" disabled={busy}>
                     {busy ? 'Saving...' : 'Save Profile'}
-                  </button>
+                  </Button>
                 </form>
               )}
 
               {/* ACCOUNT SETTINGS SECTION */}
               {section === 'settings' && portalData && (
                 <div className="max-w-2xl space-y-6">
-                  <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-4">
-                    <h2 className="font-display text-base font-bold">Portal &amp; Alert Preferences</h2>
-                    <label className="flex items-center justify-between gap-4 text-xs cursor-pointer">
+                  <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 space-y-4 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+                    <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">
+                      Portal &amp; Alert Preferences
+                    </h2>
+                    <label className="flex items-center justify-between gap-4 cursor-pointer">
                       <div>
-                        <div className="font-semibold">Project Update Alerts</div>
-                        <div className="text-[#6C706C] dark:text-[#9CA19C]">
+                        <div className="text-[1rem] font-semibold leading-[1.35]">
+                          Project Update Alerts
+                        </div>
+                        <div className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
                           Receive notifications when new deliverables or invitations arrive.
                         </div>
                       </div>
@@ -1062,91 +1121,75 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                         type="checkbox"
                         checked={emailNotifications}
                         onChange={(e) => setEmailNotifications(e.target.checked)}
+                        className="h-4 w-4 accent-[#315BDB]"
                       />
                     </label>
-                    <div className="space-y-1.5">
-                      <label htmlFor="portal-density" className="block text-xs font-semibold">
-                        Reading Layout Preference
-                      </label>
-                      <select
+                    <FormField label="Reading Layout Preference" htmlFor="portal-density">
+                      <Select
                         id="portal-density"
                         value={portalDensity}
                         onChange={(e) =>
                           setPortalDensity(e.target.value as 'editorial' | 'compact')
                         }
-                        className="rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
                       >
                         <option value="editorial">Editorial Gallery</option>
                         <option value="compact">Compact Deliverable List</option>
-                      </select>
-                    </div>
-                    <button
-                      type="button"
+                      </Select>
+                    </FormField>
+                    <Button
+                      variant="secondary"
                       disabled={busy}
                       onClick={() => void handleSaveNotificationPreference()}
-                      className="rounded-lg bg-[#171918] dark:bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#F7F7F4] dark:text-[#171918]"
                     >
                       Save Preferences
-                    </button>
+                    </Button>
                   </div>
 
                   <form
                     onSubmit={handlePasswordUpdate}
-                    className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-4"
+                    className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 space-y-4 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <h2 className="font-display text-base font-bold flex items-center gap-2">
-                        <Shield className="w-4 h-4 text-[#567617] dark:text-[#B7D96C]" />
+                      <h2 className="text-[1.3125rem] font-semibold leading-[1.3] flex items-center gap-2">
+                        <Shield className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
                         <span>Password &amp; Security</span>
                       </h2>
                       <button
                         type="button"
                         disabled={busy}
                         onClick={() => void handleSendPasswordResetEmail()}
-                        className="text-xs font-semibold underline underline-offset-2"
+                        className="text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline"
                       >
                         Email reset link
                       </button>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <div className="space-y-1.5">
-                        <label htmlFor="client-new-pw" className="block text-xs font-medium">
-                          New Password
-                        </label>
-                        <input
+                      <FormField label="New Password" htmlFor="client-new-pw">
+                        <Input
                           id="client-new-pw"
                           type="password"
                           minLength={6}
                           value={newPassword}
                           onChange={(e) => setNewPassword(e.target.value)}
                           placeholder="Minimum 6 characters"
-                          className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
                         />
-                      </div>
-                      <div className="space-y-1.5">
-                        <label htmlFor="client-conf-pw" className="block text-xs font-medium">
-                          Confirm Password
-                        </label>
-                        <input
+                      </FormField>
+                      <FormField label="Confirm Password" htmlFor="client-conf-pw">
+                        <Input
                           id="client-conf-pw"
                           type="password"
                           minLength={6}
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
                           placeholder="Repeat password"
-                          className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
                         />
-                      </div>
+                      </FormField>
                     </div>
 
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="rounded-lg bg-[#B7D96C] px-4 py-2.5 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
-                    >
+                    <Button type="submit" disabled={busy}>
                       Update Password
-                    </button>
+                    </Button>
                   </form>
                 </div>
               )}

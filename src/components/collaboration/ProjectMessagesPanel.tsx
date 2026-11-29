@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
-  AlertCircle,
   Check,
   CheckCheck,
   Download,
@@ -22,6 +21,7 @@ import {
   sendProjectMessage,
   uploadCollaborationAttachment,
 } from '../../lib/collaborationApi';
+import { Button, NotificationBanner, StatusIndicator } from '../ui';
 import { formatFileSize, formatRelativeTime } from '../workspace/helpers';
 
 interface ProjectMessagesPanelProps {
@@ -255,34 +255,32 @@ export function ProjectMessagesPanel({
   };
 
   return (
-    <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] overflow-hidden flex flex-col">
+    <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] overflow-hidden flex flex-col">
       {/* Header */}
-      <div className="px-5 py-4 border-b border-[#DCDDDA] dark:border-white/10 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-0.5 min-w-0">
-          <div className="flex items-center gap-2.5">
-            <h3 className="font-display text-base font-bold truncate">
+      <div className="px-5 py-4 border-b border-[#E7E5DF] dark:border-white/10 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h3 className="text-[1rem] font-semibold leading-[1.35] truncate text-[#24262B] dark:text-[#F6F3ED]">
               {projectTitle} Thread
             </h3>
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#4F544F] dark:text-[#B8BCB8]">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  connectionState === 'connected'
-                    ? 'bg-emerald-500'
-                    : connectionState === 'reconnecting'
-                      ? 'bg-amber-500'
-                      : 'bg-[#9CA19C]'
-                }`}
-              />
-              <span>
-                {connectionState === 'connected'
+            <StatusIndicator
+              label={
+                connectionState === 'connected'
                   ? 'Live Sync'
                   : connectionState === 'reconnecting'
                     ? 'Reconnecting'
-                    : 'Standard Sync'}
-              </span>
-            </span>
+                    : 'Standard Sync'
+              }
+              tone={
+                connectionState === 'connected'
+                  ? 'sage'
+                  : connectionState === 'reconnecting'
+                    ? 'clay'
+                    : 'neutral'
+              }
+            />
           </div>
-          <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] flex items-center gap-1.5 flex-wrap">
+          <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] flex items-center gap-1.5 flex-wrap">
             <Users className="w-3.5 h-3.5 shrink-0" />
             <span>
               {participants.length > 0
@@ -294,35 +292,37 @@ export function ProjectMessagesPanel({
       </div>
 
       {errorMsg && (
-        <div className="mx-5 mt-4 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-3 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
+        <div className="mx-5 mt-4">
+          <NotificationBanner tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
         </div>
       )}
 
       {/* Message Feed */}
-      <div className="flex-1 min-h-[340px] max-h-[520px] overflow-y-auto px-5 py-4 space-y-4 bg-[#F7F7F4]/60 dark:bg-[#171918]/50">
+      <div className="flex-1 min-h-[340px] max-h-[520px] overflow-y-auto px-5 py-4 space-y-4 bg-[#F6F3ED]/70 dark:bg-[#16181C]/60">
         {hasMore && (
           <div className="text-center pb-2">
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               disabled={loadingOlder}
               onClick={() => void handleLoadEarlier()}
-              className="rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-3.5 py-1.5 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
             >
               {loadingOlder ? 'Loading earlier messages...' : 'Load earlier messages'}
-            </button>
+            </Button>
           </div>
         )}
 
         {loading ? (
-          <div className="py-16 text-center text-xs text-[#6C706C] dark:text-[#9CA19C]">
+          <div className="py-16 text-center text-[0.8125rem] leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
             Loading project conversation...
           </div>
         ) : messages.length === 0 ? (
           <div className="py-16 text-center space-y-2">
-            <p className="font-display text-sm font-semibold">No project messages yet</p>
-            <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] max-w-sm mx-auto">
+            <p className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+              No project messages yet
+            </p>
+            <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] max-w-sm mx-auto">
               Start the conversation with your {currentUserRole === 'client' ? 'creative studio' : 'client'} or attach reference files stored privately in your vault.
             </p>
           </div>
@@ -338,10 +338,10 @@ export function ProjectMessagesPanel({
               return (
                 <div
                   key={msg.id}
-                  className="py-2 px-4 rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-white/80 dark:bg-[#1E211F]/80 text-xs text-[#4F544F] dark:text-[#DCDDDA] flex items-center justify-between gap-3"
+                  className="py-2 px-4 rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-white/90 dark:bg-[#1E2025]/90 text-[0.8125rem] leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE] flex items-center justify-between gap-3"
                 >
                   <span>{msg.message_content}</span>
-                  <span className="font-mono text-[11px] text-[#6C706C] dark:text-[#9CA19C] shrink-0 tabular-nums">
+                  <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] shrink-0 tabular-nums">
                     {formatRelativeTime(msg.created_at)}
                   </span>
                 </div>
@@ -356,49 +356,57 @@ export function ProjectMessagesPanel({
                 key={msg.id}
                 className={`flex flex-col ${isOwn ? 'items-end' : 'items-start'}`}
               >
-                <div className="flex items-center gap-2 text-[11px] text-[#6C706C] dark:text-[#9CA19C] mb-1 px-1">
-                  <span className="font-semibold text-[#171918] dark:text-[#F7F7F4]">
+                <div className="flex items-center gap-2 text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] mb-1 px-1">
+                  <span className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">
                     {isOwn ? 'You' : msg.sender_name}
                   </span>
                   <span>&middot;</span>
                   <span className="capitalize">{msg.sender_role.replace('_', ' ')}</span>
                   <span>&middot;</span>
-                  <span className="font-mono tabular-nums">
+                  <span className="tabular-nums">
                     {formatRelativeTime(msg.created_at)}
                   </span>
                 </div>
 
                 <div
-                  className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-sm space-y-2.5 ${
+                  className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-[0.9375rem] leading-[1.6] space-y-2.5 ${
                     isOwn
-                      ? 'bg-[#171918] dark:bg-[#252925] text-[#F7F7F4] border border-[#171918] dark:border-white/10'
-                      : 'bg-white dark:bg-[#1E211F] text-[#171918] dark:text-[#F7F7F4] border border-[#DCDDDA] dark:border-white/10'
+                      ? 'bg-[#24262B] dark:bg-[#2A2D34] text-[#F6F3ED] border border-[#24262B] dark:border-white/10'
+                      : 'bg-white dark:bg-[#1E2025] text-[#24262B] dark:text-[#F6F3ED] border border-[#E7E5DF] dark:border-white/10'
                   }`}
                 >
                   {msg.message_content && (
-                    <p className="whitespace-pre-line leading-relaxed text-xs sm:text-sm">
+                    <p className="whitespace-pre-line text-[0.9375rem] font-normal leading-[1.6]">
                       {msg.message_content}
                     </p>
                   )}
 
                   {msg.attachment_file_id && msg.attachment_filename && (
                     <div
-                      className={`rounded-xl border p-2.5 flex items-center justify-between gap-3 text-xs ${
+                      className={`rounded-xl border p-2.5 flex items-center justify-between gap-3 text-[0.8125rem] leading-[1.5] ${
                         isOwn
                           ? 'border-white/15 bg-white/5'
-                          : 'border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918]'
+                          : 'border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C]'
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         {msg.message_type === 'image' ? (
-                          <ImageIcon className="w-4 h-4 text-[#B7D96C] shrink-0" />
+                          <ImageIcon
+                            className={`w-4 h-4 shrink-0 ${
+                              isOwn ? 'text-[#7D9CF4]' : 'text-[#315BDB] dark:text-[#7D9CF4]'
+                            }`}
+                          />
                         ) : (
-                          <FileText className="w-4 h-4 text-[#B7D96C] shrink-0" />
+                          <FileText
+                            className={`w-4 h-4 shrink-0 ${
+                              isOwn ? 'text-[#7D9CF4]' : 'text-[#315BDB] dark:text-[#7D9CF4]'
+                            }`}
+                          />
                         )}
                         <div className="min-w-0">
                           <div className="font-medium truncate">{msg.attachment_filename}</div>
                           {typeof msg.attachment_size_bytes === 'number' && (
-                            <div className="font-mono text-[10px] opacity-75 tabular-nums">
+                            <div className="text-[0.75rem] font-medium leading-[1.35] opacity-75 tabular-nums">
                               {formatFileSize(msg.attachment_size_bytes)}
                             </div>
                           )}
@@ -440,10 +448,10 @@ export function ProjectMessagesPanel({
                   )}
 
                   {isOwn && (
-                    <div className="flex items-center justify-end gap-1 text-[10px] opacity-75">
+                    <div className="flex items-center justify-end gap-1 text-[0.75rem] font-medium leading-[1.35] opacity-80">
                       {isReadByCounterpart ? (
                         <>
-                          <CheckCheck className="w-3 h-3 text-[#B7D96C]" />
+                          <CheckCheck className="w-3 h-3 text-[#7D9CF4]" />
                           <span>Read</span>
                         </>
                       ) : (
@@ -465,14 +473,14 @@ export function ProjectMessagesPanel({
       {/* Composer */}
       <form
         onSubmit={handleSend}
-        className="p-4 border-t border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] space-y-2.5"
+        className="p-4 border-t border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] space-y-2.5"
       >
         {pendingAttachment && (
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-[#B7D96C] bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-[#315BDB]/45 bg-[#DCE5F8]/40 dark:bg-[#315BDB]/15 px-3 py-2 text-[0.8125rem] leading-[1.5]">
             <div className="flex items-center gap-2 min-w-0">
-              <Paperclip className="w-3.5 h-3.5 text-[#567617] dark:text-[#B7D96C] shrink-0" />
+              <Paperclip className="w-3.5 h-3.5 text-[#315BDB] dark:text-[#B8CBFF] shrink-0" />
               <span className="font-medium truncate">{pendingAttachment.original_filename}</span>
-              <span className="font-mono text-[11px] text-[#6C706C] tabular-nums shrink-0">
+              <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums shrink-0">
                 {formatFileSize(pendingAttachment.file_size_bytes)}
               </span>
             </div>
@@ -489,13 +497,13 @@ export function ProjectMessagesPanel({
 
         <div className="flex items-end gap-2.5">
           <label
-            className={`shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] cursor-pointer hover:border-[#B7D96C] transition-colors ${
+            className={`shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-xl border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] cursor-pointer hover:border-[#315BDB] studio-transition ${
               uploadingAttachment ? 'opacity-50 pointer-events-none' : ''
             }`}
             title="Attach file to private vault"
           >
             {uploadingAttachment ? (
-              <Upload className="w-4 h-4 animate-pulse text-[#B7D96C]" />
+              <Upload className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
             ) : (
               <Paperclip className="w-4 h-4" />
             )}
@@ -519,17 +527,18 @@ export function ProjectMessagesPanel({
               }
             }}
             placeholder="Write a project update or message (Enter to send, Shift+Enter for new line)..."
-            className="flex-1 rounded-xl border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none focus:border-[#171918] dark:focus:border-[#B7D96C] resize-none"
+            className="flex-1 rounded-xl border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] focus:outline-none focus:border-[#315BDB] resize-none"
           />
 
-          <button
+          <Button
             type="submit"
+            variant="primary"
+            size="md"
             disabled={sending || uploadingAttachment || (!draftText.trim() && !pendingAttachment)}
-            className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[#B7D96C] px-4 py-2.5 h-10 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-40 transition-colors"
+            icon={<Send className="w-3.5 h-3.5" />}
           >
-            <Send className="w-3.5 h-3.5" />
-            <span>{sending ? 'Sending...' : 'Send'}</span>
-          </button>
+            {sending ? 'Sending...' : 'Send'}
+          </Button>
         </div>
       </form>
 
@@ -540,9 +549,11 @@ export function ProjectMessagesPanel({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-4xl rounded-2xl border border-white/15 bg-[#171918] text-[#F7F7F4] overflow-hidden">
+          <div className="w-full max-w-4xl rounded-2xl border border-white/15 bg-[#16181C] text-[#F6F3ED] overflow-hidden">
             <div className="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-4">
-              <div className="text-xs font-semibold truncate">{previewUrlModal.filename}</div>
+              <div className="text-[1rem] font-semibold leading-[1.35] truncate">
+                {previewUrlModal.filename}
+              </div>
               <button
                 type="button"
                 onClick={() => setPreviewUrlModal(null)}
@@ -562,6 +573,7 @@ export function ProjectMessagesPanel({
                 <img
                   src={previewUrlModal.url}
                   alt={previewUrlModal.filename}
+                  referrerPolicy="no-referrer"
                   className="max-h-[72vh] object-contain rounded-lg"
                 />
               )}

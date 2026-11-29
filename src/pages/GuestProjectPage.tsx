@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
-  CheckCircle2,
   Download,
   ExternalLink,
   FileCheck2,
@@ -25,6 +24,17 @@ import type { PublicWebsitePayload } from '../types/websiteBuilder';
 import { ProjectWebsiteRenderer } from '../components/websites/ProjectWebsiteRenderer';
 import { useAuth } from '../context/AuthContext';
 import type { AppRoute } from '../components/layout/Navbar';
+import {
+  Button,
+  Input,
+  LoadingSkeleton,
+  NotificationBanner,
+  StatusIndicator,
+  Textarea,
+  getStatusIcon,
+} from '../components/ui';
+import { getStatusLabel, getStatusTone } from '../components/workspace/helpers';
+import type { ProjectStatus } from '../types/database';
 
 interface GuestProjectPageProps {
   slug: string;
@@ -66,7 +76,6 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
       setPublishedSite(null);
       setData(null);
       try {
-        // 1. Check Phase 4 Published Project Website Registry first
         if (!activePasscode) {
           const siteRes = await fetchPublicPublishedWebsite(slug);
           if (siteRes.status === 200 && siteRes.data && mounted) {
@@ -75,7 +84,6 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
           }
         }
 
-        // 2. Fallback to existing guest deliverable share / demo showcases
         const res = await fetch(`/api/public/projects/${encodeURIComponent(slug)}`, {
           headers: activePasscode ? { 'x-share-passcode': activePasscode } : undefined,
         });
@@ -118,7 +126,6 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
     };
   }, [slug, activePasscode]);
 
-  // Dynamically apply published website SEO page title and OpenGraph meta tags
   useEffect(() => {
     if (!publishedSite || typeof document === 'undefined') return;
     const prevTitle = document.title;
@@ -204,9 +211,9 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F7F4] dark:bg-[#171918] text-[#171918] dark:text-[#F7F7F4]">
-        <div className="text-sm text-[#6C706C] dark:text-[#9CA19C]">
-          Loading project presentation...
+      <div className="min-h-screen bg-[#F6F3ED] dark:bg-[#16181C] text-[#24262B] dark:text-[#F6F3ED] p-6 sm:p-10">
+        <div className="mx-auto max-w-[1320px]">
+          <LoadingSkeleton rows={4} />
         </div>
       </div>
     );
@@ -223,17 +230,15 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
 
   if (errorMsg || !data) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F7F4] dark:bg-[#171918] text-[#171918] dark:text-[#F7F7F4] p-6">
-        <div className="max-w-md w-full rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-8 space-y-4 text-center">
-          <h1 className="font-display text-xl font-bold">Project link unavailable</h1>
-          <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8]">{errorMsg}</p>
-          <button
-            type="button"
-            onClick={() => onNavigate('/')}
-            className="rounded-lg bg-[#B7D96C] px-4 py-2.5 text-sm font-semibold text-[#171918]"
-          >
-            Return to CREOVIO
-          </button>
+      <div className="min-h-screen flex items-center justify-center bg-[#F6F3ED] dark:bg-[#16181C] text-[#24262B] dark:text-[#F6F3ED] p-6">
+        <div className="max-w-md w-full rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-8 space-y-4 text-center shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+          <h1 className="text-[1.875rem] font-semibold leading-[1.2] tracking-[-0.015em]">
+            Project link unavailable
+          </h1>
+          <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
+            {errorMsg}
+          </p>
+          <Button onClick={() => onNavigate('/')}>Return to CREOVIO</Button>
         </div>
       </div>
     );
@@ -241,38 +246,38 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
 
   if (data.requiresPasscode) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F7F7F4] dark:bg-[#171918] text-[#171918] dark:text-[#F7F7F4] p-6">
+      <div className="min-h-screen flex items-center justify-center bg-[#F6F3ED] dark:bg-[#16181C] text-[#24262B] dark:text-[#F6F3ED] p-6">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             setActivePasscode(passcodeInput);
           }}
-          className="max-w-md w-full rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-8 space-y-5"
+          className="max-w-md w-full rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-8 space-y-5 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
         >
-          <div className="w-10 h-10 rounded-xl bg-[#171918] text-[#B7D96C] flex items-center justify-center">
+          <div className="w-11 h-11 rounded-xl bg-[#DCE5F8] dark:bg-[#315BDB]/20 text-[#315BDB] dark:text-[#B8CBFF] flex items-center justify-center">
             <Lock className="w-5 h-5" />
           </div>
           <div className="space-y-1">
-            <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">{data.studio.name}</p>
-            <h1 className="font-display text-xl font-bold">{data.project.title}</h1>
-            <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8]">
+            <p className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+              {data.studio.name}
+            </p>
+            <h1 className="text-[1.875rem] font-semibold leading-[1.2] tracking-[-0.015em]">
+              {data.project.title}
+            </h1>
+            <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
               Enter the project passcode to access deliverables as a guest.
             </p>
           </div>
-          <input
+          <Input
             type="password"
             required
             value={passcodeInput}
             onChange={(e) => setPasscodeInput(e.target.value)}
             placeholder="Project passcode"
-            className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm"
           />
-          <button
-            type="submit"
-            className="w-full rounded-lg bg-[#B7D96C] py-2.5 px-4 text-sm font-semibold text-[#171918]"
-          >
+          <Button type="submit" className="w-full">
             Unlock Guest Access
-          </button>
+          </Button>
         </form>
       </div>
     );
@@ -284,27 +289,28 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
     (!data.downloadPolicy.require_verified_payment || data.downloadPolicy.is_paid);
 
   const favoriteCount = Object.values(favorites).filter(Boolean).length;
+  const projStatus = data.project.status as ProjectStatus;
 
   return (
-    <div className="min-h-screen bg-[#F7F7F4] dark:bg-[#171918] text-[#171918] dark:text-[#F7F7F4] transition-colors">
+    <div className="min-h-screen bg-[#F6F3ED] dark:bg-[#16181C] text-[#24262B] dark:text-[#F6F3ED] studio-transition">
       {/* Guest Client Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4]/95 dark:bg-[#171918]/95">
-        <div className="mx-auto max-w-[1320px] px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4 min-w-0">
+      <header className="sticky top-0 z-30 border-b border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED]/95 dark:bg-[#16181C]/95 backdrop-blur">
+        <div className="mx-auto max-w-[1440px] px-5 sm:px-8 h-[64px] flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => onNavigate('/guest')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4F544F] dark:text-[#DCDDDA] hover:text-[#171918] dark:hover:text-white whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 text-[0.875rem] font-medium leading-[1.25] text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-white whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Guest Hub</span>
             </button>
-            <span className="text-[#DCDDDA] dark:text-white/20">/</span>
-            <span className="font-display font-bold text-sm truncate">{data.studio.name}</span>
+            <span className="text-[#E7E5DF] dark:text-white/20">/</span>
+            <span className="text-[1rem] font-semibold leading-[1.35] truncate">{data.studio.name}</span>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden sm:flex items-center gap-1 p-1 rounded-lg border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#252925]">
+            <div className="hidden md:flex items-center gap-1 p-1 rounded-[10px] border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025]">
               {[
                 { s: 'lumina-editorial', label: 'Photography' },
                 { s: 'studio-nova-brand', label: 'Brand Kit' },
@@ -314,10 +320,10 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
                   key={item.s}
                   type="button"
                   onClick={() => onNavigate(`/p/${item.s}` as AppRoute)}
-                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors whitespace-nowrap ${
+                  className={`px-3 py-1 rounded-[7px] text-[0.875rem] font-medium leading-[1.25] studio-transition whitespace-nowrap ${
                     slug === item.s
-                      ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                      : 'text-[#4F544F] dark:text-[#DCDDDA] hover:text-[#171918] dark:hover:text-white'
+                      ? 'bg-[#315BDB] text-white'
+                      : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -328,80 +334,97 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#252925]"
+              className="p-2 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] hover:bg-[#F6F3ED] dark:hover:bg-[#2A2D34] studio-transition"
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            <button
-              type="button"
-              onClick={handleUnlockCheck}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] whitespace-nowrap"
-            >
+            <Button size="sm" onClick={handleUnlockCheck}>
               {downloadsUnlocked ? (
                 <Unlock className="w-3.5 h-3.5" />
               ) : (
                 <Lock className="w-3.5 h-3.5" />
               )}
               <span>{downloadsUnlocked ? 'Download Originals' : 'Delivery Status'}</span>
-            </button>
+            </Button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1320px] px-6 py-10 space-y-10">
+      <main className="mx-auto max-w-[1440px] p-5 sm:p-8 space-y-10">
         {/* Presentation Hero */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-[#DCDDDA] dark:border-white/10 bg-[#171918] min-h-[280px] lg:min-h-[400px]">
-            <img
-              src={selectedFile?.preview_url || data.project.cover_image_url}
-              alt={data.project.title}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
-            />
+          <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-[#E7E5DF] dark:border-white/10 bg-[#24262B] min-h-[280px] lg:min-h-[420px] flex items-center justify-center">
+            {selectedFile?.preview_url || data.project.cover_image_url ? (
+              <img
+                src={selectedFile?.preview_url || data.project.cover_image_url}
+                alt={data.project.title}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <span className="text-[1.25rem] font-semibold text-[#DCE5F8]">
+                {data.studio.name}
+              </span>
+            )}
           </div>
 
-          <div className="lg:col-span-5 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-7 flex flex-col justify-between gap-6">
+          <div className="lg:col-span-5 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-7 flex flex-col justify-between gap-6 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
             <div className="space-y-4">
-              <div className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
-                Guest Presentation &middot; Client: {data.project.client_name} &middot;{' '}
-                {data.project.status.replace(/_/g, ' ')}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+                  Guest Presentation &middot; Client: {data.project.client_name}
+                </span>
+                <StatusIndicator
+                  label={getStatusLabel(projStatus)}
+                  tone={getStatusTone(projStatus)}
+                  icon={getStatusIcon(projStatus)}
+                />
               </div>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight leading-tight">
+              <h1 className="font-editorial text-[2rem] sm:text-[2.25rem] font-normal leading-[1.15] tracking-[-0.015em]">
                 {data.project.title}
               </h1>
-              <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
+              <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
                 {data.project.description}
               </p>
 
-              <div className="grid grid-cols-2 gap-4 pt-3 border-t border-[#DCDDDA] dark:border-white/10 text-xs">
+              <div className="grid grid-cols-2 gap-4 pt-3 border-t border-[#E7E5DF] dark:border-white/10">
                 <div>
-                  <div className="text-[#6C706C] dark:text-[#9CA19C]">Deliverables</div>
-                  <div className="font-mono font-semibold text-sm mt-0.5 tabular-nums">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+                    Deliverables
+                  </div>
+                  <div className="text-[1rem] font-semibold leading-[1.35] mt-0.5 tabular-nums">
                     {data.files.length} Original Files
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#6C706C] dark:text-[#9CA19C]">Revision Rounds</div>
-                  <div className="font-mono font-semibold text-sm mt-0.5 tabular-nums">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+                    Revision Rounds
+                  </div>
+                  <div className="text-[1rem] font-semibold leading-[1.35] mt-0.5 tabular-nums">
                     {data.project.revisions_used} / {data.project.revision_limit} Used
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-4 space-y-2 text-xs">
-              <div className="flex items-center justify-between font-semibold">
+            <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 space-y-2">
+              <div className="flex items-center justify-between text-[0.875rem] font-semibold leading-[1.2]">
                 <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[#567617] dark:text-[#B7D96C]" />
+                  <ShieldCheck
+                    className={`w-4 h-4 ${
+                      downloadsUnlocked ? 'text-[#657F70]' : 'text-[#D77B60]'
+                    }`}
+                  />
                   <span>Zero-Loss Download Policy</span>
                 </span>
-                <span className="font-mono">
-                  {downloadsUnlocked ? 'Unlocked' : 'Policy Locked'}
-                </span>
+                <StatusIndicator
+                  label={downloadsUnlocked ? 'Unlocked' : 'Policy Locked'}
+                  tone={downloadsUnlocked ? 'sage' : 'clay'}
+                />
               </div>
-              <p className="text-[#4F544F] dark:text-[#9CA19C]">
+              <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
                 {downloadsUnlocked
                   ? 'All requirements verified. Original binaries are authorized for download.'
                   : `Requires ${[
@@ -420,27 +443,19 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
         </section>
 
         {noteBanner && (
-          <div className="rounded-xl border border-[#DCDDDA] dark:border-[#B7D96C]/40 bg-white dark:bg-[#252925] px-5 py-3.5 text-sm flex items-center justify-between gap-4">
-            <span className="inline-flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#567617] dark:text-[#B7D96C] shrink-0" />
-              <span>{noteBanner}</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setNoteBanner(null)}
-              className="text-xs text-[#6C706C] hover:text-[#171918] dark:hover:text-white"
-            >
-              Dismiss
-            </button>
-          </div>
+          <NotificationBanner
+            tone="info"
+            message={noteBanner}
+            onDismiss={() => setNoteBanner(null)}
+          />
         )}
 
         {/* Deliverables Gallery + Guest Feedback Split */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           <div className="lg:col-span-7 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-xl font-bold">Original Deliverables</h2>
-              <span className="text-xs text-[#6C706C] dark:text-[#9CA19C] tabular-nums">
+              <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">Original Deliverables</h2>
+              <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                 {favoriteCount} selected as favorite
               </span>
             </div>
@@ -452,16 +467,16 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
                 return (
                   <div
                     key={file.id}
-                    className={`rounded-xl border p-4 flex flex-col sm:flex-row gap-4 transition-colors ${
+                    className={`rounded-2xl border p-4 flex flex-col sm:flex-row gap-4 studio-transition bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] ${
                       isSelected
-                        ? 'border-[#171918] dark:border-[#B7D96C] bg-white dark:bg-[#1E211F]'
-                        : 'border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F]'
+                        ? 'border-[#315BDB] ring-1 ring-[#315BDB]/20'
+                        : 'border-[#E7E5DF] dark:border-white/10'
                     }`}
                   >
                     <button
                       type="button"
                       onClick={() => setSelectedFile(file)}
-                      className="w-full sm:w-36 h-24 rounded-lg overflow-hidden bg-[#171918] shrink-0 text-left"
+                      className="w-full sm:w-36 h-24 rounded-xl overflow-hidden bg-[#24262B] shrink-0 text-left"
                     >
                       <img
                         src={file.preview_url}
@@ -477,49 +492,41 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
                           <button
                             type="button"
                             onClick={() => setSelectedFile(file)}
-                            className="font-mono text-xs font-semibold truncate hover:underline text-left"
+                            className="text-[1rem] font-semibold leading-[1.35] truncate hover:text-[#315BDB] dark:hover:text-[#7D9CF4] text-left"
                           >
                             {file.original_filename}
                           </button>
-                          <span className="font-mono text-xs text-[#6C706C] dark:text-[#9CA19C] shrink-0">
+                          <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] shrink-0 tabular-nums">
                             V{file.current_version}
                           </span>
                         </div>
-                        <p className="text-xs text-[#4F544F] dark:text-[#B8BCB8] mt-1">
+                        <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE] mt-1">
                           {file.caption}
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#DCDDDA] dark:border-white/10 text-xs">
-                        <div className="font-mono text-[#6C706C] dark:text-[#9CA19C] tabular-nums">
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E7E5DF] dark:border-white/10">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                           {file.file_extension} &middot; {formatBytes(file.file_size_bytes)} &middot;{' '}
                           <span title={file.sha256_checksum}>
-                            SHA-256: {file.sha256_checksum.slice(0, 10)}…
+                            SHA-256: <code className="font-mono">{file.sha256_checksum.slice(0, 10)}…</code>
                           </span>
                         </div>
 
                         <div className="flex items-center gap-2">
-                          <button
-                            type="button"
+                          <Button
+                            size="sm"
+                            variant={isFav ? 'primary' : 'outline'}
                             onClick={() => toggleFavorite(file.id)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs font-medium transition-colors ${
-                              isFav
-                                ? 'border-[#171918] dark:border-[#B7D96C] bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                                : 'border-[#DCDDDA] dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/5'
-                            }`}
                           >
                             <Heart className="w-3.5 h-3.5" />
                             <span>{isFav ? 'Selected' : 'Favorite'}</span>
-                          </button>
+                          </Button>
 
-                          <button
-                            type="button"
-                            onClick={handleUnlockCheck}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#DCDDDA] dark:border-white/15 hover:bg-black/5 dark:hover:bg-white/5 text-xs font-medium"
-                          >
+                          <Button size="sm" variant="outline" onClick={handleUnlockCheck}>
                             <Download className="w-3.5 h-3.5" />
                             <span>Original</span>
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     </div>
@@ -531,78 +538,74 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
 
           {/* Guest Feedback & Review Panel */}
           <div className="lg:col-span-5 space-y-4">
-            <h2 className="font-display text-xl font-bold flex items-center gap-2">
-              <MessageSquare className="w-5 h-5" />
+            <h2 className="text-[1.3125rem] font-semibold leading-[1.3] flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-[#315BDB] dark:text-[#7D9CF4]" />
               <span>Guest Review Notes</span>
             </h2>
 
             <form
               onSubmit={handleGuestComment}
-              className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 space-y-3"
+              className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-5 space-y-3 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
             >
-              <div className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+              <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                 Commenting on:{' '}
-                <span className="font-mono text-[#171918] dark:text-[#F7F7F4]">
+                <span className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">
                   {selectedFile?.original_filename || data.project.title}
                 </span>
               </div>
-              <input
+              <Input
                 type="text"
                 required
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
                 placeholder="Your name (no login required)"
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-sm focus:outline-none"
               />
-              <textarea
+              <Textarea
                 required
                 rows={3}
                 value={commentBody}
                 onChange={(e) => setCommentBody(e.target.value)}
                 placeholder="Leave revision feedback or approval notes..."
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-sm focus:outline-none"
               />
-              <button
-                type="submit"
-                disabled={submittingNote}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#171918] dark:bg-[#B7D96C] py-2.5 px-4 text-xs font-semibold text-[#F7F7F4] dark:text-[#171918] hover:opacity-90 disabled:opacity-50"
-              >
+              <Button type="submit" disabled={submittingNote} className="w-full">
                 <Send className="w-3.5 h-3.5" />
                 <span>{submittingNote ? 'Posting...' : 'Post Guest Comment'}</span>
-              </button>
+              </Button>
             </form>
 
             <div className="space-y-3">
               {feedbackList.map((note) => (
                 <div
                   key={note.id}
-                  className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-4 space-y-1.5"
+                  className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-4 space-y-1.5 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
                 >
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-semibold">{note.author_name}</span>
-                    <span className="font-mono text-[#6C706C] dark:text-[#9CA19C]">
+                  <div className="flex items-center justify-between text-[0.75rem] font-medium leading-[1.35]">
+                    <span className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">
+                      {note.author_name}
+                    </span>
+                    <span className="text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                       {note.video_timestamp_seconds !== null
                         ? `@00:${String(note.video_timestamp_seconds).padStart(2, '0')} · `
                         : ''}
                       {note.status}
                     </span>
                   </div>
-                  <p className="text-sm text-[#4F544F] dark:text-[#DCDDDA] leading-relaxed">
+                  <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
                     {note.body}
                   </p>
                 </div>
               ))}
             </div>
 
-            <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#252925] p-4 flex items-center justify-between gap-3 text-xs">
-              <div className="inline-flex items-center gap-2">
-                <FileCheck2 className="w-4 h-4 text-[#567617] dark:text-[#B7D96C]" />
+            <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-4 flex items-center justify-between gap-3 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+              <div className="inline-flex items-center gap-2 text-[0.8125rem] font-normal leading-[1.5]">
+                <FileCheck2 className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
                 <span>Want to create your own client portals?</span>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigate('/auth')}
-                className="inline-flex items-center gap-1 font-semibold underline whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline whitespace-nowrap"
               >
                 <span>Create Studio</span>
                 <ExternalLink className="w-3 h-3" />

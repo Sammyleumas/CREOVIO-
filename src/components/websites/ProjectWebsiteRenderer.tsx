@@ -40,7 +40,7 @@ export function ProjectWebsiteRenderer({
           backgroundColor: payload.theme_settings.backgroundColor,
           color: payload.theme_settings.textColor,
         }}
-        className="border-t border-current/10 py-6 px-6 text-center text-xs opacity-65"
+        className="border-t border-current/10 py-6 px-6 text-center text-[0.75rem] font-medium leading-[1.35] opacity-65 tabular-nums"
       >
         <div className="mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-2">
           <span>
@@ -50,7 +50,7 @@ export function ProjectWebsiteRenderer({
             <button
               type="button"
               onClick={onCreovioClick}
-              className="hover:opacity-100 underline underline-offset-4"
+              className="hover:opacity-100 underline underline-offset-4 text-[0.875rem] font-semibold leading-[1.2]"
             >
               Presented on CREOVIO
             </button>

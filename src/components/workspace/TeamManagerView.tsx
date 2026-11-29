@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { AlertCircle, CheckCircle2, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import type { WorkspaceMember } from '../../types/database';
 import { addTeamMember, removeTeamMember } from '../../lib/workspaceApi';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { Button, Input, NotificationBanner, Select, StatusIndicator } from '../ui';
 import { formatDateShort } from './helpers';
 
 interface TeamManagerViewProps {
@@ -69,82 +70,81 @@ export function TeamManagerView({
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight">Workspace Team</h1>
-        <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] mt-1">
+        <h1 className="text-[1.875rem] font-semibold leading-[1.2] tracking-[-0.01em] text-[#24262B] dark:text-[#F6F3ED]">
+          Workspace Team
+        </h1>
+        <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE] mt-1">
           Add studio collaborators so they can be assigned to projects during creation or editing.
         </p>
       </div>
 
       {errorMsg && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-800 dark:text-red-200 flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{errorMsg}</span>
-        </div>
+        <NotificationBanner tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
       )}
 
       {infoMsg && (
-        <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-xs text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          <span>{infoMsg}</span>
-        </div>
+        <NotificationBanner tone="success" message={infoMsg} onDismiss={() => setInfoMsg(null)} />
       )}
 
       <form
         onSubmit={handleAdd}
-        className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 flex flex-col sm:flex-row gap-3"
+        className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-5 flex flex-col sm:flex-row gap-3 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
       >
-        <input
+        <Input
           type="email"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           placeholder="collaborator@studio.com"
-          className="flex-1 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2 text-sm focus:outline-none"
+          aria-label="Collaborator email address"
+          className="flex-1"
         />
-        <select
+        <Select
           aria-label="Collaborator role"
           value={role}
           onChange={(e) => setRole(e.target.value as typeof role)}
-          className="rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs font-medium focus:outline-none"
+          className="sm:w-36"
         >
           <option value="admin">Admin</option>
           <option value="editor">Editor</option>
           <option value="viewer">Viewer</option>
-        </select>
-        <button
-          type="submit"
-          disabled={busy}
-          className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
-        >
-          <UserPlus className="w-3.5 h-3.5" />
-          <span>Add Member</span>
-        </button>
+        </Select>
+        <Button type="submit" disabled={busy} icon={<UserPlus className="w-4 h-4" />}>
+          {busy ? 'Adding...' : 'Add Member'}
+        </Button>
       </form>
 
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] divide-y divide-[#DCDDDA] dark:divide-white/10">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] divide-y divide-[#E7E5DF] dark:divide-white/10 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
         {members.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[#6C706C] dark:text-[#9CA19C]">
+          <div className="p-8 text-center text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
             No collaborators listed yet.
           </div>
         ) : (
           members.map((member) => (
-            <div key={member.id} className="p-4 flex items-center justify-between gap-4 text-xs">
+            <div key={member.id} className="p-4 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <div className="font-semibold flex items-center gap-2 truncate">
-                  <ShieldCheck className="w-4 h-4 text-[#B7D96C] shrink-0" />
+                <div className="text-[0.9375rem] font-semibold text-[#24262B] dark:text-[#F6F3ED] flex items-center gap-2 truncate">
+                  <ShieldCheck className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4] shrink-0" />
                   <span className="truncate">{member.invited_email}</span>
                 </div>
-                <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C] mt-0.5">
-                  Role: {member.role} &middot; Status: {member.status} &middot; Added{' '}
-                  {formatDateShort(member.created_at)}
+                <div className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1] mt-1 flex flex-wrap items-center gap-2 tabular-nums">
+                  <span className="capitalize">{member.role}</span>
+                  <span aria-hidden="true">&middot;</span>
+                  <StatusIndicator
+                    label={member.status}
+                    tone={member.status === 'active' ? 'sage' : 'cobalt'}
+                  />
+                  <span aria-hidden="true">&middot;</span>
+                  <span>Added {formatDateShort(member.created_at)}</span>
                 </div>
               </div>
               {member.role !== 'owner' && (
                 <button
                   type="button"
                   onClick={() => setRemoveTarget(member)}
-                  className="p-2 rounded-lg hover:bg-red-500/10 text-red-600 dark:text-red-400"
+                  className="p-2 rounded-[10px] hover:bg-red-500/10 text-red-600 dark:text-red-400 studio-transition shrink-0"
                   title="Remove member"
+                  aria-label={`Remove ${member.invited_email}`}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

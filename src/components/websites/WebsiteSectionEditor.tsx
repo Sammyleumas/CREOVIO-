@@ -21,7 +21,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
 
   const renderTextInput = (key: string, label: string, placeholder = '') => (
     <div className="space-y-1">
-      <label className="block text-[11px] font-medium text-[#6C706C] dark:text-[#9CA19C]">
+      <label className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
         {label}
       </label>
       <input
@@ -29,21 +29,21 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
         value={typeof content[key] === 'string' ? (content[key] as string) : ''}
         onChange={(e) => setField(key, e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+        className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] focus:outline-none focus:border-[#315BDB] focus:ring-2 focus:ring-[#315BDB]/20"
       />
     </div>
   );
 
   const renderTextArea = (key: string, label: string, rows = 3) => (
     <div className="space-y-1">
-      <label className="block text-[11px] font-medium text-[#6C706C] dark:text-[#9CA19C]">
+      <label className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
         {label}
       </label>
       <textarea
         rows={rows}
         value={typeof content[key] === 'string' ? (content[key] as string) : ''}
         onChange={(e) => setField(key, e.target.value)}
-        className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+        className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] focus:outline-none focus:border-[#315BDB] focus:ring-2 focus:ring-[#315BDB]/20"
       />
     </div>
   );
@@ -57,16 +57,16 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
   const swatchFieldKey = Array.isArray(content.swatches) ? 'swatches' : 'tokens';
 
   return (
-    <div className="space-y-4 pt-3 border-t border-[#DCDDDA] dark:border-white/10">
+    <div className="space-y-4 pt-3 border-t border-[#E7E5DF] dark:border-white/10">
       <div className="space-y-1">
-        <label className="block text-[11px] font-medium text-[#6C706C] dark:text-[#9CA19C]">
+        <label className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
           Section Label (Builder Overview)
         </label>
         <input
           type="text"
           value={section.section_title}
           onChange={(e) => onChange({ ...section, section_title: e.target.value })}
-          className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs font-medium focus:outline-none"
+          className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] focus:outline-none focus:border-[#315BDB] focus:ring-2 focus:ring-[#315BDB]/20"
         />
       </div>
 
@@ -84,12 +84,12 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
           {'liveWebsiteUrl' in content &&
             renderTextInput('liveWebsiteUrl', 'Live Website HTTPS URL', 'https://staging.example.com')}
           {'enableOptional3dEmblem' in content && (
-            <label className="sm:col-span-2 flex items-center gap-2 text-xs font-medium cursor-pointer pt-1">
+            <label className="sm:col-span-2 flex items-center gap-2 text-[0.8125rem] font-medium leading-[1.5] cursor-pointer pt-1">
               <input
                 type="checkbox"
                 checked={Boolean(content.enableOptional3dEmblem)}
                 onChange={(e) => setField('enableOptional3dEmblem', e.target.checked)}
-                className="rounded border-[#DCDDDA]"
+                className="rounded border-[#E7E5DF] accent-[#315BDB]"
               />
               <span>Show interactive 3D Brand Emblem in Hero stage</span>
             </label>
@@ -127,7 +127,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
           {/* Photography Collections */}
           {Array.isArray(content.collections) && (
             <div className="space-y-1">
-              <label className="block text-[11px] font-medium text-[#6C706C] dark:text-[#9CA19C]">
+              <label className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                 Collection Filter Tabs (comma-separated)
               </label>
               <input
@@ -142,7 +142,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
                       .filter(Boolean)
                   )
                 }
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] focus:outline-none focus:border-[#315BDB] focus:ring-2 focus:ring-[#315BDB]/20"
               />
             </div>
           )}
@@ -209,7 +209,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
           {swatches && (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6C706C] dark:text-[#9CA19C]">
+                <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                   Brand Color Swatches
                 </span>
                 <button
@@ -220,13 +220,13 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
                       {
                         id: `sw-${Date.now()}`,
                         name: 'New Color',
-                        hex: '#171918',
+                        hex: '#315BDB',
                         role: 'accent',
                         usageNote: 'Accent highlight',
                       },
                     ])
                   }
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#567617] dark:text-[#B7D96C] hover:underline"
+                  className="inline-flex items-center gap-1 text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline whitespace-nowrap shrink-0"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Color</span>
@@ -236,11 +236,11 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
                 {swatches.map((sw, idx) => (
                   <div
                     key={sw.id || idx}
-                    className="grid grid-cols-12 gap-2 items-center rounded-lg border border-[#DCDDDA] dark:border-white/10 p-2 bg-[#F7F7F4] dark:bg-[#171918]"
+                    className="grid grid-cols-12 gap-2 items-center rounded-lg border border-[#E7E5DF] dark:border-white/10 p-2 bg-[#F6F3ED] dark:bg-[#16181C]"
                   >
                     <input
                       type="color"
-                      value={/^#[0-9A-Fa-f]{6}$/.test(sw.hex) ? sw.hex : '#171918'}
+                      value={/^#[0-9A-Fa-f]{6}$/.test(sw.hex) ? sw.hex : '#24262B'}
                       onChange={(e) => {
                         const next = [...swatches];
                         next[idx] = { ...sw, hex: e.target.value };
@@ -258,7 +258,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
                         setField(swatchFieldKey, next);
                       }}
                       placeholder="Name"
-                      className="col-span-4 rounded border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2 py-1 text-xs"
+                      className="col-span-4 rounded border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] text-[#24262B] dark:text-[#F6F3ED] px-2 py-1 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                     <select
                       value={sw.role}
@@ -270,7 +270,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
                         };
                         setField(swatchFieldKey, next);
                       }}
-                      className="col-span-4 rounded border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2 py-1 text-xs"
+                      className="col-span-4 rounded border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] text-[#24262B] dark:text-[#F6F3ED] px-2 py-1 text-[0.9375rem] font-normal leading-[1.5]"
                     >
                       <option value="primary">Primary</option>
                       <option value="secondary">Secondary</option>
@@ -299,7 +299,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
           {/* String Array Lists (Items / Stack / Features) */}
           {Array.isArray(content.items) && (
             <div className="space-y-1">
-              <label className="block text-[11px] font-medium text-[#6C706C] dark:text-[#9CA19C]">
+              <label className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                 Deliverables Checklist (one item per line)
               </label>
               <textarea
@@ -314,14 +314,14 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
                       .filter(Boolean)
                   )
                 }
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] focus:outline-none focus:border-[#315BDB] focus:ring-2 focus:ring-[#315BDB]/20"
               />
             </div>
           )}
 
           {Array.isArray(content.stack) && (
             <div className="space-y-1">
-              <label className="block text-[11px] font-medium text-[#6C706C] dark:text-[#9CA19C]">
+              <label className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                 Technology Stack (comma-separated)
               </label>
               <input
@@ -336,14 +336,14 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
                       .filter(Boolean)
                   )
                 }
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] focus:outline-none focus:border-[#315BDB] focus:ring-2 focus:ring-[#315BDB]/20"
               />
             </div>
           )}
 
           {Array.isArray(content.features) && (
             <div className="space-y-1">
-              <label className="block text-[11px] font-medium text-[#6C706C] dark:text-[#9CA19C]">
+              <label className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                 Delivered Features (one per line)
               </label>
               <textarea
@@ -358,7 +358,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
                       .filter(Boolean)
                   )
                 }
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] focus:outline-none focus:border-[#315BDB] focus:ring-2 focus:ring-[#315BDB]/20"
               />
             </div>
           )}
@@ -367,7 +367,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
           {Array.isArray(content.notes) && (
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6C706C] dark:text-[#9CA19C]">
+                <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                   Design Rationale Cards
                 </span>
                 <button
@@ -378,7 +378,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
                       { title: 'New Rationale', detail: 'Describe creative and functional decision.' },
                     ])
                   }
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#567617] dark:text-[#B7D96C]"
+                  className="inline-flex items-center gap-1 text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Note</span>
@@ -387,7 +387,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
               {(content.notes as Array<{ title: string; detail: string }>).map((note, idx) => (
                 <div
                   key={idx}
-                  className="rounded-lg border border-[#DCDDDA] dark:border-white/10 p-3 space-y-2 bg-[#F7F7F4] dark:bg-[#171918]"
+                  className="rounded-lg border border-[#E7E5DF] dark:border-white/10 p-3 space-y-2 bg-[#F6F3ED] dark:bg-[#16181C]"
                 >
                   <div className="flex items-center gap-2">
                     <input
@@ -398,7 +398,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
                         next[idx] = { ...note, title: e.target.value };
                         setField('notes', next);
                       }}
-                      className="flex-1 rounded border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2.5 py-1.5 text-xs font-medium"
+                      className="flex-1 rounded border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] text-[#24262B] dark:text-[#F6F3ED] px-2.5 py-1.5 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                     <button
                       type="button"
@@ -424,7 +424,7 @@ export function WebsiteSectionEditor({ section, onChange }: WebsiteSectionEditor
                       next[idx] = { ...note, detail: e.target.value };
                       setField('notes', next);
                     }}
-                    className="w-full rounded border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2.5 py-1.5 text-xs"
+                    className="w-full rounded border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] text-[#24262B] dark:text-[#F6F3ED] px-2.5 py-1.5 text-[0.9375rem] font-normal leading-[1.5]"
                   />
                 </div>
               ))}

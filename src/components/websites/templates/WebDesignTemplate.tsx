@@ -99,7 +99,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
         >
           <div className="flex items-center gap-2.5 min-w-0">
             <Globe className="w-4 h-4 shrink-0 opacity-75" />
-            <span className="text-xs font-bold uppercase tracking-[0.18em] truncate">
+            <span className="text-[0.875rem] font-medium leading-[1.25] truncate">
               {brand_profile.studioName || studio.name}
             </span>
           </div>
@@ -109,7 +109,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
               target="_blank"
               rel="noopener noreferrer"
               style={themeFx.buttonStyle}
-              className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold shrink-0"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[0.875rem] font-semibold leading-[1.2] shrink-0"
             >
               <span>Visit Live Site</span>
               <ExternalLink className="w-3.5 h-3.5" />
@@ -131,17 +131,17 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-8`}>
                     <div className="max-w-3xl space-y-4">
-                      <div className="flex flex-wrap items-center gap-4 text-xs font-mono uppercase tracking-[0.16em] opacity-65">
+                      <div className="flex flex-wrap items-center gap-4 text-[0.75rem] font-medium leading-[1.35] opacity-65 tabular-nums">
                         <span>{String(content.kicker || 'Web Design & Development')}</span>
                         {Boolean(content.releaseTag) && <span>{String(content.releaseTag)}</span>}
                       </div>
                       <h1
                         style={themeFx.headingStyle}
-                        className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.06]"
+                        className="text-balance text-[1.875rem] sm:text-[2.25rem] font-semibold leading-[1.2] tracking-[-0.01em]"
                       >
                         {String(content.headline || payload.website_title)}
                       </h1>
-                      <p className="text-sm sm:text-base opacity-80 leading-relaxed max-w-2xl">
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-80 max-w-2xl">
                         {String(content.lead || payload.website_description)}
                       </p>
                       {ctaUrl && (
@@ -151,7 +151,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                             target="_blank"
                             rel="noopener noreferrer"
                             style={themeFx.buttonStyle}
-                            className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-xs font-semibold"
+                            className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-[0.875rem] font-semibold leading-[1.2]"
                           >
                             <span>Open Staging Deployment</span>
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -160,7 +160,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                       )}
                     </div>
 
-                    <div className="rounded-2xl overflow-hidden border border-current/15 bg-[#171918] aspect-[16/9] max-h-[540px]">
+                    <div className="rounded-2xl overflow-hidden border border-current/15 bg-[#16181C] aspect-[16/9] max-h-[540px]">
                       <SafeMediaImage
                         src={screenshots[0]?.url || project.cover_image_url}
                         fallbackSrc="/src/assets/images/showcase_web_product_1795864090951.jpg"
@@ -180,12 +180,12 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                     className={`mx-auto ${containerClass} px-6 grid grid-cols-1 lg:grid-cols-12 gap-8`}
                   >
                     <div className="lg:col-span-4">
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Overview & Objectives')}
                       </h2>
                     </div>
                     <div className="lg:col-span-8">
-                      <p className="text-sm sm:text-base opacity-80 leading-relaxed whitespace-pre-line">
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-80 whitespace-pre-line">
                         {String(content.body || payload.website_description)}
                       </p>
                     </div>
@@ -208,11 +208,11 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                       <div className="space-y-1">
-                        <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                        <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                           {String(content.heading || 'Responsive Device Showcase')}
                         </h2>
                         {Boolean(content.subheading) && (
-                          <p className="text-xs sm:text-sm opacity-75">
+                          <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">
                             {String(content.subheading)}
                           </p>
                         )}
@@ -233,8 +233,8 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                               onClick={() =>
                                 setDeviceFrame(d.id as 'desktop' | 'tablet' | 'mobile')
                               }
-                              className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-                                active ? 'bg-[#171918] text-[#F7F7F4]' : 'opacity-70 hover:opacity-100'
+                              className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-[0.875rem] font-medium leading-[1.25] whitespace-nowrap shrink-0 transition-colors ${
+                                active ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70 hover:opacity-100'
                               }`}
                             >
                               <Icon className="w-3.5 h-3.5" />
@@ -247,14 +247,10 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
 
                     <div className="rounded-2xl border border-current/10 bg-black/[0.03] p-6 sm:p-10 flex justify-center">
                       <div
-                        className={`w-full ${frameWidthClass} transition-all duration-300 rounded-2xl border-4 border-[#171918] bg-[#171918] overflow-hidden shadow-xl`}
+                        className={`w-full ${frameWidthClass} transition-all duration-300 rounded-2xl border-4 border-[#24262B] bg-[#16181C] overflow-hidden shadow-xl`}
                       >
-                        <div className="h-7 bg-[#1E211F] px-3 flex items-center justify-between text-[10px] font-mono text-[#9CA19C]">
-                          <div className="flex items-center gap-1.5">
-                            <span className="w-2 h-2 rounded-full bg-white/20" />
-                            <span className="w-2 h-2 rounded-full bg-white/20" />
-                            <span className="w-2 h-2 rounded-full bg-white/20" />
-                          </div>
+                        <div className="h-7 bg-[#1E2025] px-3 flex items-center justify-between text-[0.75rem] font-medium leading-[1.35] text-[#9397A1] tabular-nums">
+                          <span>Staging Viewport</span>
                           <span>
                             {deviceFrame === 'desktop'
                               ? '1440 × 900'
@@ -284,10 +280,10 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                   <div className={`mx-auto ${containerClass} px-6 space-y-5`}>
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                       <div className="space-y-1">
-                        <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                        <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                           {String(content.heading || 'Live Website Preview')}
                         </h2>
-                        <p className="text-xs opacity-70">
+                        <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-70">
                           {String(
                             content.previewCaption ||
                               'Sandboxed HTTPS staging preview (uploaded HTML/JS files are never executed inline).'
@@ -299,7 +295,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                           href={safeIframeUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-3.5 py-2 text-xs font-semibold shrink-0"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] shrink-0"
                         >
                           <span>Launch External Tab</span>
                           <ExternalLink className="w-3.5 h-3.5" />
@@ -320,7 +316,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                     ) : (
                       <div
                         style={themeFx.surfaceStyle}
-                        className="rounded-xl border border-current/15 p-6 flex items-start gap-3 text-xs opacity-80"
+                        className="rounded-xl border border-current/15 p-6 flex items-start gap-3 text-[0.8125rem] font-normal leading-[1.5] opacity-80"
                       >
                         <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
                         <span>
@@ -339,11 +335,11 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
                     <div className="space-y-1">
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'UI Screenshots Gallery')}
                       </h2>
                       {Boolean(content.subheading) && (
-                        <p className="text-xs sm:text-sm opacity-75">
+                        <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">
                           {String(content.subheading)}
                         </p>
                       )}
@@ -370,9 +366,9 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                             </span>
                           </div>
                           <div className="p-4">
-                            <div className="text-xs font-semibold truncate">{shot.title}</div>
+                            <div className="text-[1rem] font-semibold leading-[1.35] truncate">{shot.title}</div>
                             {shot.caption && (
-                              <div className="text-[11px] opacity-65 truncate mt-0.5">
+                              <div className="text-[0.8125rem] font-normal leading-[1.5] opacity-65 truncate mt-0.5">
                                 {shot.caption}
                               </div>
                             )}
@@ -393,12 +389,12 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Design System & Tokens')}
                       </h2>
-                      <div className="text-xs font-mono opacity-70">
-                        Display: {String(content.displayFont || 'Manrope')} · Body:{' '}
-                        {String(content.bodyFont || 'Plus Jakarta Sans')}
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-70">
+                        Display: {String(content.displayFont || 'Source Sans 3')} · Body:{' '}
+                        {String(content.bodyFont || 'Source Sans 3')}
                       </div>
                     </div>
 
@@ -413,12 +409,12 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                             className="h-14 rounded-lg border border-current/10"
                             style={{ backgroundColor: tok.hex }}
                           />
-                          <div className="flex items-center justify-between text-xs font-semibold">
+                          <div className="flex items-center justify-between text-[0.8125rem] font-semibold leading-[1.35]">
                             <span>{tok.name}</span>
                             <button
                               type="button"
                               onClick={() => handleCopy(tok.hex.toUpperCase())}
-                              className="inline-flex items-center gap-1 font-mono opacity-70 hover:opacity-100"
+                              className="inline-flex items-center gap-1 text-[0.75rem] font-semibold leading-[1.2] tabular-nums opacity-70 hover:opacity-100"
                             >
                               {copiedHex === tok.hex.toUpperCase() ? (
                                 <Check className="w-3 h-3" />
@@ -428,7 +424,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                               <span>{tok.hex.toUpperCase()}</span>
                             </button>
                           </div>
-                          <div className="text-[11px] font-mono opacity-60">
+                          <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60 tabular-nums">
                             RGB ({hexToRgbString(tok.hex)})
                           </div>
                         </div>
@@ -447,7 +443,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
-                    <h2 style={themeFx.headingStyle} className="text-2xl font-bold flex items-center gap-2">
+                    <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3] flex items-center gap-2">
                       <Code2 className="w-5 h-5" />
                       <span>{String(content.heading || 'Technical Stack & Features')}</span>
                     </h2>
@@ -457,10 +453,10 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                         style={themeFx.surfaceStyle}
                         className="lg:col-span-5 rounded-xl border border-current/10 p-6 space-y-3"
                       >
-                        <div className="text-xs uppercase tracking-[0.14em] opacity-60 font-mono">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">
                           Technology Stack
                         </div>
-                        <ul className="space-y-2 text-sm font-medium">
+                        <ul className="space-y-2 text-[0.9375rem] font-normal leading-[1.6]">
                           {stack.map((item, idx) => (
                             <li key={idx} className="border-b border-current/10 pb-2 last:border-0">
                               {item}
@@ -473,13 +469,13 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                         style={themeFx.surfaceStyle}
                         className="lg:col-span-7 rounded-xl border border-current/10 p-6 space-y-3"
                       >
-                        <div className="text-xs uppercase tracking-[0.14em] opacity-60 font-mono">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">
                           Delivered Capabilities
                         </div>
-                        <ul className="space-y-2.5 text-sm">
+                        <ul className="space-y-2.5 text-[0.9375rem] font-normal leading-[1.6]">
                           {features.map((feat, idx) => (
                             <li key={idx} className="flex items-start gap-2.5">
-                              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#567617]" />
+                              <CheckCircle2 className="w-4 h-4 shrink-0 mt-1 text-[#657F70]" />
                               <span>{feat}</span>
                             </li>
                           ))}
@@ -495,10 +491,10 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-5`}>
-                    <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                    <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                       {String(content.heading || 'Documentation & Handover')}
                     </h2>
-                    <p className="text-sm opacity-75">{String(content.body || '')}</p>
+                    <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-75">{String(content.body || '')}</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {handoverDocs.length > 0 ? (
                         handoverDocs.map((doc) => (
@@ -510,10 +506,10 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                             <div className="flex items-center gap-3 min-w-0">
                               <FileText className="w-4 h-4 shrink-0 opacity-75" />
                               <div className="min-w-0">
-                                <div className="text-xs font-semibold truncate">
+                                <div className="text-[1rem] font-semibold leading-[1.35] truncate">
                                   {doc.file?.display_name || doc.file?.original_filename}
                                 </div>
-                                <div className="text-[11px] font-mono opacity-60">
+                                <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60 tabular-nums">
                                   {doc.file?.file_extension} · {formatBytesCompact(doc.file?.file_size_bytes)}
                                 </div>
                               </div>
@@ -523,7 +519,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                                 href={doc.file.preview_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-xs font-semibold underline shrink-0"
+                                className="text-[0.875rem] font-semibold leading-[1.2] underline shrink-0"
                               >
                                 View Doc
                               </a>
@@ -533,7 +529,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                       ) : (
                         <div
                           style={themeFx.surfaceStyle}
-                          className="rounded-xl border border-current/10 p-5 text-xs opacity-70 sm:col-span-2"
+                          className="rounded-xl border border-current/10 p-5 text-[0.8125rem] font-normal leading-[1.5] opacity-70 sm:col-span-2"
                         >
                           Attach specification PDFs or release checklists in Media Library to list handover documentation here.
                         </div>
@@ -553,20 +549,20 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                     className="rounded-2xl border border-current/10 p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
                   >
                     <div className="space-y-1.5">
-                      <div className="text-xs uppercase tracking-[0.16em] opacity-60">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">
                         {brand_profile.studioName || studio.name}
                       </div>
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Engineering & Design Studio')}
                       </h2>
-                      <p className="text-sm opacity-75">{String(content.body || brand_profile.creatorBio)}</p>
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-75">{String(content.body || brand_profile.creatorBio)}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 shrink-0">
                       {(brand_profile.contactEmail || studio.contact_email) && (
                         <a
                           href={`mailto:${brand_profile.contactEmail || studio.contact_email}`}
                           style={themeFx.buttonStyle}
-                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold"
+                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2]"
                         >
                           <Mail className="w-3.5 h-3.5" />
                           <span>Contact Team</span>
@@ -577,7 +573,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                           href={contactHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-xs font-medium"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2]"
                         >
                           <span>Studio URL</span>
                           <ExternalLink className="w-3.5 h-3.5" />

@@ -122,11 +122,11 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                 className="w-7 h-7 rounded object-cover border border-current/15 shrink-0"
               />
             )}
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] truncate">
+            <span className="text-[0.875rem] font-medium leading-[1.25] truncate">
               {brand_profile.studioName || studio.name}
             </span>
           </div>
-          <div className="flex items-center gap-5 text-xs opacity-75">
+          <div className="flex items-center gap-5 text-[0.75rem] font-medium leading-[1.35] opacity-75 tabular-nums">
             {brand_profile.location && <span className="hidden sm:inline">{brand_profile.location}</span>}
             <span>{brand_profile.projectDate || 'Editorial Series'}</span>
           </div>
@@ -151,7 +151,7 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
               return (
                 <section
                   key={section.id}
-                  className={`relative w-full overflow-hidden bg-[#111312] text-[#F7F7F4] ${heightClass} flex items-end`}
+                  className={`relative w-full overflow-hidden bg-[#16181C] text-[#F6F3ED] ${heightClass} flex items-end`}
                 >
                   <img
                     src={heroImageUrl}
@@ -159,11 +159,11 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                     referrerPolicy="no-referrer"
                     className="absolute inset-0 w-full h-full object-cover opacity-80"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#111312] via-[#111312]/45 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#16181C] via-[#16181C]/45 to-transparent" />
 
                   <div className={`relative z-10 mx-auto w-full ${containerClass} px-6 py-12 sm:py-16`}>
                     <div className="max-w-3xl space-y-4">
-                      <div className="flex flex-wrap items-center gap-4 text-xs uppercase tracking-[0.18em] text-[#DCDDDA]">
+                      <div className="flex flex-wrap items-center gap-4 text-[0.75rem] font-medium leading-[1.35] text-[#C5C8CE] tabular-nums">
                         <span>{String(content.kicker || 'Photography Monograph')}</span>
                         {Boolean(content.location) && (
                           <span className="inline-flex items-center gap-1">
@@ -174,13 +174,12 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                         {Boolean(content.shootDate) && <span>{String(content.shootDate)}</span>}
                       </div>
                       <h1
-                        style={{ fontFamily: themeFx.headingStyle.fontFamily }}
-                        className="text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.06]"
+                        className="font-editorial text-balance text-[2.25rem] sm:text-[2.75rem] font-normal leading-[1.15] tracking-[-0.01em]"
                       >
                         {String(content.headline || payload.website_title)}
                       </h1>
                       {Boolean(content.lead || payload.website_description) && (
-                        <p className="text-sm sm:text-base text-[#DCDDDA] leading-relaxed max-w-2xl">
+                        <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#C5C8CE] max-w-2xl">
                           {String(content.lead || payload.website_description)}
                         </p>
                       )}
@@ -197,22 +196,22 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                     className={`mx-auto ${containerClass} px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start`}
                   >
                     <div className="lg:col-span-5 space-y-2">
-                      <div className="text-xs uppercase tracking-[0.16em] opacity-60">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">
                         Photographer Statement
                       </div>
                       <h2
                         style={themeFx.headingStyle}
-                        className="text-2xl sm:text-3xl font-semibold tracking-tight"
+                        className="text-[1.3125rem] font-semibold leading-[1.3]"
                       >
                         {String(content.heading || 'About This Series')}
                       </h2>
                     </div>
                     <div className="lg:col-span-7 space-y-4">
-                      <p className="text-sm sm:text-base opacity-85 leading-relaxed whitespace-pre-line">
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-85 whitespace-pre-line">
                         {String(content.body || payload.website_description)}
                       </p>
                       {Boolean(content.cameraNotes) && (
-                        <div className="pt-3 border-t border-current/10 flex items-center gap-2 text-xs opacity-70 font-mono">
+                        <div className="pt-3 border-t border-current/10 flex items-center gap-2 text-[0.75rem] font-medium leading-[1.35] opacity-70 tabular-nums">
                           <Camera className="w-3.5 h-3.5 shrink-0" />
                           <span>{String(content.cameraNotes)}</span>
                         </div>
@@ -248,12 +247,12 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                       <div className="space-y-2">
                         <h2
                           style={themeFx.headingStyle}
-                          className="text-2xl sm:text-3xl font-semibold tracking-tight"
+                          className="text-[1.3125rem] font-semibold leading-[1.3]"
                         >
                           {String(content.heading || 'Curated Image Collection')}
                         </h2>
                         {Boolean(content.subheading) && (
-                          <p className="text-xs sm:text-sm opacity-70">
+                          <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-70">
                             {String(content.subheading)}
                           </p>
                         )}
@@ -264,7 +263,7 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                           <button
                             type="button"
                             onClick={() => setShowFavoritesOnly((prev) => !prev)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-current/15 px-3 py-1.5 text-xs font-medium hover:border-current/40 transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-current/15 px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] tabular-nums hover:border-current/40 transition-colors"
                           >
                             <Heart className="w-3.5 h-3.5" />
                             <span>
@@ -278,9 +277,9 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                           <button
                             type="button"
                             onClick={() => setGalleryMode('masonry')}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[0.875rem] font-medium leading-[1.25] whitespace-nowrap shrink-0 ${
                               galleryMode === 'masonry'
-                                ? 'bg-[#171918] text-[#F7F7F4]'
+                                ? 'bg-[#24262B] text-[#F6F3ED]'
                                 : 'opacity-70'
                             }`}
                           >
@@ -290,9 +289,9 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                           <button
                             type="button"
                             onClick={() => setGalleryMode('grid')}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-medium ${
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[0.875rem] font-medium leading-[1.25] whitespace-nowrap shrink-0 ${
                               galleryMode === 'grid'
-                                ? 'bg-[#171918] text-[#F7F7F4]'
+                                ? 'bg-[#24262B] text-[#F6F3ED]'
                                 : 'opacity-70'
                             }`}
                           >
@@ -312,7 +311,7 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                             key={col}
                             type="button"
                             onClick={() => setActiveCollection(col)}
-                            className={`text-xs font-semibold pb-1 border-b-2 transition-colors ${
+                            className={`text-[0.875rem] font-medium leading-[1.25] pb-1 border-b-2 transition-colors ${
                               isActive
                                 ? 'border-current opacity-100'
                                 : 'border-transparent opacity-55 hover:opacity-90'
@@ -325,7 +324,7 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                     </div>
 
                     {visiblePlates.length === 0 ? (
-                      <div className="rounded-xl border border-current/15 p-10 text-center text-sm opacity-70">
+                      <div className="rounded-xl border border-current/15 p-10 text-center text-[0.9375rem] font-normal leading-[1.6] opacity-70">
                         No frames match this filter yet.
                       </div>
                     ) : galleryMode === 'masonry' ? (
@@ -363,9 +362,9 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                               </button>
                               <div className="p-3.5 flex items-center justify-between gap-3">
                                 <div className="min-w-0">
-                                  <div className="text-xs font-medium truncate">{plate.title}</div>
+                                  <div className="text-[1rem] font-semibold leading-[1.35] truncate">{plate.title}</div>
                                   {plate.caption && (
-                                    <div className="text-[11px] opacity-65 truncate mt-0.5">
+                                    <div className="text-[0.8125rem] font-normal leading-[1.5] opacity-65 truncate mt-0.5">
                                       {plate.caption}
                                     </div>
                                   )}
@@ -374,7 +373,7 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                                   <button
                                     type="button"
                                     onClick={() => toggleFavorite(plate.id)}
-                                    className="inline-flex items-center gap-1 text-xs font-medium shrink-0 opacity-80 hover:opacity-100"
+                                    className="inline-flex items-center gap-1 text-[0.875rem] font-semibold leading-[1.2] shrink-0 opacity-80 hover:opacity-100"
                                     aria-label={`Favorite ${plate.title}`}
                                   >
                                     <Heart
@@ -415,9 +414,9 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                               </button>
                               <div className="p-3.5 flex items-center justify-between gap-3">
                                 <div className="min-w-0">
-                                  <div className="text-xs font-medium truncate">{plate.title}</div>
+                                  <div className="text-[1rem] font-semibold leading-[1.35] truncate">{plate.title}</div>
                                   {plate.caption && (
-                                    <div className="text-[11px] opacity-65 truncate mt-0.5">
+                                    <div className="text-[0.8125rem] font-normal leading-[1.5] opacity-65 truncate mt-0.5">
                                       {plate.caption}
                                     </div>
                                   )}
@@ -426,7 +425,7 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                                   <button
                                     type="button"
                                     onClick={() => toggleFavorite(plate.id)}
-                                    className="inline-flex items-center gap-1 text-xs font-medium shrink-0"
+                                    className="inline-flex items-center gap-1 text-[0.875rem] font-semibold leading-[1.2] shrink-0"
                                   >
                                     <Heart className={`w-3.5 h-3.5 ${isFav ? 'fill-current' : ''}`} />
                                     <span>{isFav ? 'Saved' : 'Save'}</span>
@@ -447,21 +446,21 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
-                    <h2 style={themeFx.headingStyle} className="text-xl sm:text-2xl font-semibold">
+                    <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                       {String(content.heading || 'Project Information')}
                     </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-2">
                       <div style={themeFx.surfaceStyle} className="rounded-xl border border-current/10 p-5 space-y-1">
-                        <div className="text-xs uppercase tracking-[0.14em] opacity-60">Location</div>
-                        <div className="text-sm font-medium">{String(content.location || brand_profile.location || 'Studio')}</div>
+                        <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">Location</div>
+                        <div className="text-[0.9375rem] font-normal leading-[1.6]">{String(content.location || brand_profile.location || 'Studio')}</div>
                       </div>
                       <div style={themeFx.surfaceStyle} className="rounded-xl border border-current/10 p-5 space-y-1">
-                        <div className="text-xs uppercase tracking-[0.14em] opacity-60">Date</div>
-                        <div className="text-sm font-medium">{String(content.dateLabel || brand_profile.projectDate || '2026')}</div>
+                        <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">Date</div>
+                        <div className="text-[0.9375rem] font-normal leading-[1.6] tabular-nums">{String(content.dateLabel || brand_profile.projectDate || '2026')}</div>
                       </div>
                       <div style={themeFx.surfaceStyle} className="rounded-xl border border-current/10 p-5 space-y-1">
-                        <div className="text-xs uppercase tracking-[0.14em] opacity-60">Archive Fidelity</div>
-                        <div className="text-sm font-medium">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">Archive Fidelity</div>
+                        <div className="text-[0.9375rem] font-normal leading-[1.6]">
                           {String(content.deliverableSummary || 'Calibrated previews + lossless originals')}
                         </div>
                       </div>
@@ -481,13 +480,13 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                     className="rounded-2xl border border-current/10 p-8 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6"
                   >
                     <div className="space-y-2 max-w-xl">
-                      <div className="text-xs uppercase tracking-[0.16em] opacity-60">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">
                         {brand_profile.studioName || studio.name}
                       </div>
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-semibold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'End of Presentation')}
                       </h2>
-                      <p className="text-sm opacity-75 leading-relaxed">
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-75">
                         {String(content.body || brand_profile.creatorBio)}
                       </p>
                     </div>
@@ -496,7 +495,7 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                         <a
                           href={`mailto:${brand_profile.contactEmail || studio.contact_email}`}
                           style={themeFx.buttonStyle}
-                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold"
+                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2]"
                         >
                           <Mail className="w-3.5 h-3.5" />
                           <span>Contact Photographer</span>
@@ -507,7 +506,7 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                           href={contactHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-xs font-medium"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2]"
                         >
                           <span>Studio Website</span>
                           <ExternalLink className="w-3.5 h-3.5" />

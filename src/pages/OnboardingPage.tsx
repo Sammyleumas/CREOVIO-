@@ -7,16 +7,11 @@ import { CREATIVE_PROFESSIONS, type CreativeProfession } from '../types/database
 import { BrandLogo } from '../components/common/BrandLogo';
 import type { AppRoute } from '../components/layout/Navbar';
 
+import { BRAND_PALETTE_PRESETS } from '../styles/tokens';
+
 interface OnboardingPageProps {
   onNavigate: (route: AppRoute) => void;
 }
-
-const BRAND_PALETTE_PRESETS = [
-  { name: 'CREOVIO Studio', primary: '#171918', accent: '#B7D96C', background: '#F7F7F4' },
-  { name: 'Warm Editorial', primary: '#1E1B18', accent: '#D4A373', background: '#FAF8F5' },
-  { name: 'Gallery Slate', primary: '#0F172A', accent: '#38BDF8', background: '#F8FAFC' },
-  { name: 'Monochrome Print', primary: '#111111', accent: '#52525B', background: '#FFFFFF' },
-];
 
 export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
   const { user, session, profile, workspace, theme, toggleTheme, refreshWorkspace } = useAuth();
@@ -33,9 +28,9 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
   );
   const [phone, setPhone] = useState(workspace?.contact_phone || profile?.phone || '');
   const [websiteUrl, setWebsiteUrl] = useState(workspace?.website_url || '');
-  const [primaryColor, setPrimaryColor] = useState(workspace?.primary_color || '#171918');
-  const [accentColor, setAccentColor] = useState(workspace?.accent_color || '#B7D96C');
-  const [backgroundColor, setBackgroundColor] = useState(workspace?.background_color || '#F7F7F4');
+  const [primaryColor, setPrimaryColor] = useState(workspace?.primary_color || '#24262B');
+  const [accentColor, setAccentColor] = useState(workspace?.accent_color || '#315BDB');
+  const [backgroundColor, setBackgroundColor] = useState(workspace?.background_color || '#F6F3ED');
   const [avatarPreview, setAvatarPreview] = useState<string | null>(profile?.avatar_url || null);
   const [logoPreview, setLogoPreview] = useState<string | null>(workspace?.logo_url || null);
 
@@ -149,14 +144,14 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F7F7F4] dark:bg-[#171918] text-[#171918] dark:text-[#F7F7F4] px-6 py-12 transition-colors">
+    <div className="min-h-screen bg-[#F6F3ED] dark:bg-[#16181C] text-[#24262B] dark:text-[#F6F3ED] px-6 py-12 studio-transition">
       <div className="mx-auto max-w-3xl space-y-8">
-        <div className="flex items-center justify-between border-b border-[#DCDDDA] dark:border-white/10 pb-6">
+        <div className="flex items-center justify-between border-b border-[#E7E5DF] dark:border-white/10 pb-6">
           <div>
-            <p className="text-xs font-medium text-[#6C706C] dark:text-[#9CA19C]">
+            <p className="text-[0.75rem] font-medium leading-[1.35] text-[#315BDB] dark:text-[#B8CBFF]">
               Creator Onboarding
             </p>
-            <h1 className="font-display text-3xl font-bold tracking-tight mt-1">
+            <h1 className="text-[1.875rem] font-semibold leading-[1.2] tracking-[-0.01em] mt-1">
               Configure your studio identity
             </h1>
           </div>
@@ -164,7 +159,7 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
             <button
               type="button"
               onClick={toggleTheme}
-              className="p-2 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#252925] hover:opacity-90 transition-opacity"
+              className="p-2 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] hover:border-[#315BDB]/50 studio-transition"
               aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
@@ -174,7 +169,7 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
         </div>
 
         {errorMsg && (
-          <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-800 dark:text-red-200 flex items-start gap-2.5">
+          <div className="rounded-xl border border-[#D77B60]/45 bg-[#D77B60]/12 dark:bg-[#D77B60]/20 p-4 text-[0.8125rem] font-normal leading-[1.5] text-[#7F301B] dark:text-[#FAD2C5] flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
           </div>
@@ -182,15 +177,15 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
 
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Identity & Studio */}
-          <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 sm:p-8 space-y-6">
-            <h2 className="font-display text-lg font-semibold flex items-center gap-2">
-              <Building2 className="w-4 h-4" />
-              <span>01. Studio Profile & Contact</span>
+          <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 sm:p-8 space-y-6 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+            <h2 className="text-[1.3125rem] font-semibold leading-[1.3] flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#315BDB]" />
+              <span className="tabular-nums">01. Studio Profile &amp; Contact</span>
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div className="space-y-1.5">
-                <label htmlFor="onb-name" className="block text-xs font-medium">
+                <label htmlFor="onb-name" className="block text-[0.75rem] font-medium leading-[1.35]">
                   Full Name
                 </label>
                 <input
@@ -200,12 +195,12 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Elena Vance"
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:border-[#171918] dark:focus:border-[#B7D96C] focus:outline-none"
+                  className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal focus:border-[#315BDB] dark:focus:border-[#4D74EA] focus:outline-none"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="onb-studio" className="block text-xs font-medium">
+                <label htmlFor="onb-studio" className="block text-[0.75rem] font-medium leading-[1.35]">
                   Business or Studio Name
                 </label>
                 <input
@@ -215,12 +210,12 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                   value={studioName}
                   onChange={(e) => setStudioName(e.target.value)}
                   placeholder="Vance Architectural Studio"
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:border-[#171918] dark:focus:border-[#B7D96C] focus:outline-none"
+                  className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal focus:border-[#315BDB] dark:focus:border-[#4D74EA] focus:outline-none"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="onb-email" className="block text-xs font-medium">
+                <label htmlFor="onb-email" className="block text-[0.75rem] font-medium leading-[1.35]">
                   Public Studio Email
                 </label>
                 <input
@@ -230,12 +225,12 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
                   placeholder="hello@vancestudio.com"
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:border-[#171918] dark:focus:border-[#B7D96C] focus:outline-none"
+                  className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal focus:border-[#315BDB] dark:focus:border-[#4D74EA] focus:outline-none"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label htmlFor="onb-phone" className="block text-xs font-medium">
+                <label htmlFor="onb-phone" className="block text-[0.75rem] font-medium leading-[1.35]">
                   Contact Phone (Optional)
                 </label>
                 <input
@@ -244,13 +239,13 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+1 (555) 019-2834"
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:border-[#171918] dark:focus:border-[#B7D96C] focus:outline-none"
+                  className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal tabular-nums focus:border-[#315BDB] dark:focus:border-[#4D74EA] focus:outline-none"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="onb-web" className="block text-xs font-medium">
+              <label htmlFor="onb-web" className="block text-[0.75rem] font-medium leading-[1.35]">
                 Studio Website (Optional, https://)
               </label>
               <input
@@ -259,16 +254,18 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                 value={websiteUrl}
                 onChange={(e) => setWebsiteUrl(e.target.value)}
                 placeholder="https://vancestudio.com"
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:border-[#171918] dark:focus:border-[#B7D96C] focus:outline-none"
+                className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal focus:border-[#315BDB] dark:focus:border-[#4D74EA] focus:outline-none"
               />
             </div>
           </div>
 
           {/* Primary Creative Profession */}
-          <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 sm:p-8 space-y-5">
+          <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 sm:p-8 space-y-5 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
             <div>
-              <h2 className="font-display text-lg font-semibold">02. Primary Creative Discipline</h2>
-              <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] mt-1">
+              <h2 className="text-[1.3125rem] font-semibold leading-[1.3] tabular-nums">
+                02. Primary Creative Discipline
+              </h2>
+              <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                 Sets your default project template. You can still use all 5 presentation templates
                 inside your workspace.
               </p>
@@ -282,18 +279,18 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                     key={item.value}
                     type="button"
                     onClick={() => setProfession(item.value)}
-                    className={`text-left rounded-xl border p-4 transition-colors ${
+                    className={`text-left rounded-xl border p-4 studio-transition ${
                       selected
-                        ? 'border-[#171918] dark:border-[#B7D96C] bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                        : 'border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] text-[#171918] dark:text-[#F7F7F4] hover:border-[#171918]/50 dark:hover:border-white/30'
+                        ? 'border-[#315BDB] bg-[#315BDB] text-white'
+                        : 'border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] text-[#24262B] dark:text-[#F6F3ED] hover:border-[#315BDB]/50'
                     }`}
                   >
-                    <div className="text-sm font-semibold">{item.label}</div>
+                    <div className="text-[1rem] font-semibold leading-[1.35]">{item.label}</div>
                     <div
-                      className={`text-xs mt-1 leading-relaxed ${
+                      className={`text-[0.8125rem] font-normal leading-[1.5] mt-1 ${
                         selected
-                          ? 'text-[#DCDDDA] dark:text-[#252925]'
-                          : 'text-[#4F544F] dark:text-[#9CA19C]'
+                          ? 'text-[#DCE5F8]'
+                          : 'text-[#5B5F68] dark:text-[#9397A1]'
                       }`}
                     >
                       {item.summary}
@@ -305,29 +302,29 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
           </div>
 
           {/* Visual Assets & Brand Palette */}
-          <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 sm:p-8 space-y-6">
-            <h2 className="font-display text-lg font-semibold flex items-center gap-2">
-              <Palette className="w-4 h-4" />
-              <span>03. Profile Picture, Business Logo & Brand Colors</span>
+          <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 sm:p-8 space-y-6 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+            <h2 className="text-[1.3125rem] font-semibold leading-[1.3] flex items-center gap-2">
+              <Palette className="w-4 h-4 text-[#D77B60]" />
+              <span className="tabular-nums">03. Profile Picture, Business Logo &amp; Brand Colors</span>
             </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-2">
-                <span className="block text-xs font-medium">Profile Picture</span>
-                <label className="flex items-center gap-4 rounded-xl border border-dashed border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] p-4 cursor-pointer hover:border-[#171918] dark:hover:border-[#B7D96C]">
-                  <div className="w-12 h-12 rounded-full bg-white dark:bg-[#252925] border border-[#DCDDDA] dark:border-white/10 overflow-hidden flex items-center justify-center shrink-0">
+                <span className="block text-[0.75rem] font-medium leading-[1.35]">Profile Picture</span>
+                <label className="flex items-center gap-4 rounded-xl border border-dashed border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] p-4 cursor-pointer hover:border-[#315BDB] studio-transition">
+                  <div className="w-12 h-12 rounded-full bg-white dark:bg-[#24262B] border border-[#E7E5DF] dark:border-white/10 overflow-hidden flex items-center justify-center shrink-0">
                     {avatarPreview ? (
                       <img src={avatarPreview} alt="Avatar preview" className="w-full h-full object-cover" />
                     ) : (
-                      <User className="w-5 h-5 text-[#6C706C]" />
+                      <User className="w-5 h-5 text-[#727680]" />
                     )}
                   </div>
-                  <div className="text-xs">
-                    <div className="font-semibold inline-flex items-center gap-1.5">
-                      <Upload className="w-3.5 h-3.5" />
+                  <div>
+                    <div className="text-[0.875rem] font-semibold leading-[1.2] inline-flex items-center gap-1.5">
+                      <Upload className="w-3.5 h-3.5 text-[#315BDB]" />
                       <span>Upload portrait</span>
                     </div>
-                    <div className="text-[#6C706C] dark:text-[#9CA19C] mt-0.5">
+                    <div className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1] mt-1 tabular-nums">
                       PNG, JPG or WebP up to 5 MB
                     </div>
                   </div>
@@ -341,21 +338,21 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
               </div>
 
               <div className="space-y-2">
-                <span className="block text-xs font-medium">Business Logo</span>
-                <label className="flex items-center gap-4 rounded-xl border border-dashed border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] p-4 cursor-pointer hover:border-[#171918] dark:hover:border-[#B7D96C]">
-                  <div className="w-12 h-12 rounded-lg bg-white dark:bg-[#252925] border border-[#DCDDDA] dark:border-white/10 overflow-hidden flex items-center justify-center shrink-0">
+                <span className="block text-[0.75rem] font-medium leading-[1.35]">Business Logo</span>
+                <label className="flex items-center gap-4 rounded-xl border border-dashed border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] p-4 cursor-pointer hover:border-[#315BDB] studio-transition">
+                  <div className="w-12 h-12 rounded-lg bg-white dark:bg-[#24262B] border border-[#E7E5DF] dark:border-white/10 overflow-hidden flex items-center justify-center shrink-0">
                     {logoPreview ? (
                       <img src={logoPreview} alt="Studio logo preview" className="w-full h-full object-contain p-1" />
                     ) : (
-                      <Building2 className="w-5 h-5 text-[#6C706C]" />
+                      <Building2 className="w-5 h-5 text-[#727680]" />
                     )}
                   </div>
-                  <div className="text-xs">
-                    <div className="font-semibold inline-flex items-center gap-1.5">
-                      <Upload className="w-3.5 h-3.5" />
+                  <div>
+                    <div className="text-[0.875rem] font-semibold leading-[1.2] inline-flex items-center gap-1.5">
+                      <Upload className="w-3.5 h-3.5 text-[#315BDB]" />
                       <span>Upload studio mark</span>
                     </div>
-                    <div className="text-[#6C706C] dark:text-[#9CA19C] mt-0.5">
+                    <div className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1] mt-1 tabular-nums">
                       PNG, SVG, JPG or WebP up to 5 MB
                     </div>
                   </div>
@@ -370,7 +367,7 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
             </div>
 
             <div className="space-y-3 pt-2">
-              <div className="text-xs font-medium">Preferred Client Presentation Palette</div>
+              <div className="text-[0.75rem] font-medium leading-[1.35]">Preferred Client Presentation Palette</div>
               <div className="flex flex-wrap gap-2">
                 {BRAND_PALETTE_PRESETS.map((preset) => (
                   <button
@@ -381,7 +378,7 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                       setAccentColor(preset.accent);
                       setBackgroundColor(preset.background);
                     }}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-1.5 text-xs font-medium hover:border-[#171918] dark:hover:border-[#B7D96C]"
+                    className="inline-flex items-center gap-2 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] hover:border-[#315BDB] studio-transition"
                   >
                     <span className="flex items-center gap-1">
                       <span
@@ -403,9 +400,9 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                <label className="flex items-center justify-between rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs">
+                <label className="flex items-center justify-between rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.75rem] font-medium leading-[1.35]">
                   <span>Primary</span>
-                  <span className="flex items-center gap-2 font-mono">
+                  <span className="flex items-center gap-2 tabular-nums">
                     {primaryColor}
                     <input
                       type="color"
@@ -415,9 +412,9 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                     />
                   </span>
                 </label>
-                <label className="flex items-center justify-between rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs">
+                <label className="flex items-center justify-between rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.75rem] font-medium leading-[1.35]">
                   <span>Accent</span>
-                  <span className="flex items-center gap-2 font-mono">
+                  <span className="flex items-center gap-2 tabular-nums">
                     {accentColor}
                     <input
                       type="color"
@@ -427,9 +424,9 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                     />
                   </span>
                 </label>
-                <label className="flex items-center justify-between rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs">
+                <label className="flex items-center justify-between rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.75rem] font-medium leading-[1.35]">
                   <span>Surface</span>
-                  <span className="flex items-center gap-2 font-mono">
+                  <span className="flex items-center gap-2 tabular-nums">
                     {backgroundColor}
                     <input
                       type="color"
@@ -447,14 +444,14 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
             <button
               type="button"
               onClick={() => onNavigate('/')}
-              className="text-sm text-[#4F544F] dark:text-[#B8BCB8] hover:text-[#171918] dark:hover:text-white"
+              className="text-[0.875rem] font-medium leading-[1.25] text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-white"
             >
               Return to Landing Page
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#B7D96C] px-6 py-3 text-sm font-semibold text-[#171918] hover:bg-[#A6CA5A] transition-colors disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-[10px] bg-[#315BDB] px-6 py-3 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] studio-transition disabled:opacity-50"
             >
               <span>{saving ? 'Saving Workspace...' : 'Save & Enter Workspace'}</span>
               <ArrowRight className="w-4 h-4" />

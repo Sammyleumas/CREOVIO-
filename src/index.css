@@ -2,41 +2,106 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-obsidian: #171918;
-  --color-ivory: #F7F7F4;
-  --color-lime: #B7D96C;
-  --color-lime-hover: #A6CA5A;
-  --color-mist: #DCDDDA;
-  --color-graphite: #252925;
-  --color-ash: #6C706C;
+  /* Official CREOVIO Creative Studio Palette */
+  --color-studio-cobalt: #315BDB;
+  --color-studio-cobalt-hover: #274BB8;
+  --color-warm-canvas: #F6F3ED;
+  --color-studio-ink: #24262B;
+  --color-creative-clay: #D77B60;
+  --color-soft-stone: #E7E5DF;
+  --color-powder-blue: #DCE5F8;
+  --color-studio-sage: #657F70;
+  --color-pure-white: #FFFFFF;
 
-  --font-display: "Manrope", system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  /* Dark Studio Surface Tokens */
+  --color-studio-night: #16181C;
+  --color-studio-charcoal: #1E2025;
+  --color-studio-slate: #2A2D34;
+
+  /* Typography */
+  --font-display: "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-sans: "Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-editorial: "DM Serif Display", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --studio-bg: #F6F3ED;
+  --studio-surface: #FFFFFF;
+  --studio-surface-muted: #EFECE5;
+  --studio-border: #E7E5DF;
+  --studio-text: #24262B;
+  --studio-text-secondary: #5B5F68;
+  --studio-text-muted: #727680;
+  --studio-cobalt: #315BDB;
+  --studio-cobalt-hover: #274BB8;
+  --studio-clay: #D77B60;
+  --studio-powder: #DCE5F8;
+  --studio-sage: #657F70;
+}
+
+html.dark {
+  --studio-bg: #16181C;
+  --studio-surface: #1E2025;
+  --studio-surface-muted: #24262B;
+  --studio-border: rgba(231, 229, 223, 0.12);
+  --studio-text: #F6F3ED;
+  --studio-text-secondary: #C5C8CE;
+  --studio-text-muted: #9397A1;
+  --studio-cobalt: #4D74EA;
+  --studio-cobalt-hover: #3B63DB;
+  --studio-clay: #E18A70;
+  --studio-powder: rgba(49, 91, 219, 0.22);
+  --studio-sage: #7F9D8C;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
     font-family: var(--font-sans);
-    background-color: #F7F7F4;
-    color: #171918;
+    background-color: var(--studio-bg);
+    color: var(--studio-text);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  html.dark {
-    background-color: #171918;
-    color: #F7F7F4;
+  body {
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    font-weight: 400;
+    line-height: 1.6;
+    background-color: var(--studio-bg);
+    color: var(--studio-text);
   }
 
-  h1, h2, h3, h4, .font-display {
+  h1, h2, h3, h4, h5, h6, .font-display {
     font-family: var(--font-display);
   }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 2px solid #315BDB;
+    outline-offset: 2px;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+  font-weight: 400;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.studio-transition {
+  transition-property: color, background-color, border-color, opacity, transform, box-shadow;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes float-levitate {
@@ -51,11 +116,11 @@
 @keyframes shadow-breathe {
   0%, 100% {
     transform: scale(1);
-    opacity: 0.45;
+    opacity: 0.42;
   }
   50% {
     transform: scale(0.86);
-    opacity: 0.25;
+    opacity: 0.22;
   }
 }
 
@@ -84,11 +149,11 @@
 
 @keyframes logo-preloader-glow {
   0%, 100% {
-    opacity: 0.25;
+    opacity: 0.24;
     transform: scale(0.92);
   }
   50% {
-    opacity: 0.55;
+    opacity: 0.52;
     transform: scale(1.06);
   }
 }
@@ -117,6 +182,9 @@
   html {
     scroll-behavior: auto;
   }
+  .studio-transition {
+    transition-duration: 0ms;
+  }
   .animate-float-camera,
   .animate-float-shadow,
   .animate-logo-preloader,
@@ -124,4 +192,3 @@
     animation: none;
   }
 }
-

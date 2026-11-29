@@ -699,7 +699,7 @@ export function ProjectWebsiteBuilder({
 
   if (loading) {
     return (
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-12 text-center text-sm text-[#6C706C] dark:text-[#9CA19C]">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-12 text-center text-[0.9375rem] leading-[1.6] text-[#5B5F68] dark:text-[#9397A1]">
         Loading Project Website Builder...
       </div>
     );
@@ -708,25 +708,25 @@ export function ProjectWebsiteBuilder({
   return (
     <div className="space-y-6">
       {/* Top Builder Header Bar */}
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex items-center gap-3 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-1.5 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/5 shrink-0"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap shrink-0 hover:bg-black/5 dark:hover:bg-white/5"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Project</span>
           </button>
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs text-[#6C706C] dark:text-[#9CA19C]">
-              <span className="truncate font-medium">{project.title}</span>
+            <div className="flex items-center gap-2 text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+              <span className="truncate">{project.title}</span>
               <span>&middot;</span>
-              <span className="font-mono uppercase text-[11px]">
-                {website ? website.website_status.replace(/_/g, ' ') : 'not created'}
+              <span className="capitalize whitespace-nowrap">
+                {website ? website.website_status.replace(/_/g, ' ') : 'Not created'}
               </span>
             </div>
-            <h1 className="font-display text-lg font-bold truncate">
+            <h1 className="text-[1.875rem] font-semibold leading-[1.2] tracking-[-0.01em] truncate">
               Project Website Builder
             </h1>
           </div>
@@ -738,7 +738,7 @@ export function ProjectWebsiteBuilder({
               type="button"
               disabled={saving}
               onClick={() => handleSaveDraftAll(false)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-2 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 px-3 py-2 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap shrink-0 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
             >
               <Save className="w-3.5 h-3.5" />
               <span>{saving ? 'Saving...' : 'Save Draft'}</span>
@@ -747,7 +747,7 @@ export function ProjectWebsiteBuilder({
             <button
               type="button"
               onClick={() => setFullscreenPreviewOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-2 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/5"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 px-3 py-2 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap shrink-0 hover:bg-black/5 dark:hover:bg-white/5"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Preview</span>
@@ -758,7 +758,7 @@ export function ProjectWebsiteBuilder({
                 type="button"
                 disabled={saving || !readyToPublishAll}
                 onClick={handlePublish}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#315BDB] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Republish Updates</span>
@@ -768,7 +768,7 @@ export function ProjectWebsiteBuilder({
                 type="button"
                 disabled={saving || !readyToPublishAll}
                 onClick={handlePublish}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#315BDB] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] whitespace-nowrap shrink-0 disabled:opacity-50"
               >
                 <Rocket className="w-3.5 h-3.5" />
                 <span>Publish Website</span>
@@ -779,7 +779,7 @@ export function ProjectWebsiteBuilder({
       </div>
 
       {errorMsg && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-800 dark:text-red-200 flex items-start justify-between gap-3">
+        <div className="rounded-xl border border-[#D77B60]/40 bg-[#D77B60]/10 p-4 text-[0.8125rem] leading-[1.5] text-[#9A4229] dark:text-[#FAD2C5] flex items-start justify-between gap-3">
           <div className="flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMsg}</span>
@@ -788,7 +788,7 @@ export function ProjectWebsiteBuilder({
             <button
               type="button"
               onClick={onOpenSetupGuide}
-              className="underline font-semibold shrink-0"
+              className="underline text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap shrink-0"
             >
               SQL Setup Guide
             </button>
@@ -797,7 +797,7 @@ export function ProjectWebsiteBuilder({
       )}
 
       {infoMsg && (
-        <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-xs text-emerald-900 dark:text-emerald-200 flex items-center justify-between gap-3">
+        <div className="rounded-xl border border-[#657F70]/35 bg-[#657F70]/10 p-4 text-[0.8125rem] leading-[1.5] text-[#345040] dark:text-[#CBE0D3] flex items-center justify-between gap-3">
           <span className="inline-flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{infoMsg}</span>
@@ -810,16 +810,16 @@ export function ProjectWebsiteBuilder({
 
       {/* First-Time Initialization State: Choose One of Five Specialized Templates */}
       {!website ? (
-        <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 sm:p-8 space-y-6">
+        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 sm:p-8 space-y-6">
           <div className="max-w-2xl space-y-2">
-            <div className="text-xs font-mono uppercase tracking-[0.16em] text-[#567617] dark:text-[#B7D96C]">
-              Phase 4 · Presentation Architecture
+            <div className="text-[0.75rem] font-medium leading-[1.35] text-[#315BDB] dark:text-[#7D9CF4]">
+              Presentation Architecture
             </div>
-            <h2 className="font-display text-2xl font-bold">
+            <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">
               Choose a Specialized Creative Presentation Template
             </h2>
-            <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
-              Transform <strong>{project.title}</strong> into a dedicated client-facing mini-website. Select the template tailored to your discipline—your project files remain untouched inside your private vault.
+            <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
+              Transform <span className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">{project.title}</span> into a dedicated client-facing mini-website. Select the template tailored to your discipline—your project files remain untouched inside your private vault.
             </p>
           </div>
 
@@ -831,12 +831,12 @@ export function ProjectWebsiteBuilder({
                   key={tpl.type}
                   className={`rounded-2xl border overflow-hidden flex flex-col justify-between transition-colors ${
                     selected
-                      ? 'border-[#171918] dark:border-[#B7D96C] ring-2 ring-[#B7D96C]/40 bg-[#F7F7F4] dark:bg-[#171918]'
-                      : 'border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#171918]'
+                      ? 'border-[#315BDB] ring-2 ring-[#315BDB]/25 bg-[#F6F3ED] dark:bg-[#16181C]'
+                      : 'border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#16181C]'
                   }`}
                 >
                   <div>
-                    <div className="aspect-[16/10] bg-[#171918] overflow-hidden">
+                    <div className="aspect-[16/10] bg-[#16181C] overflow-hidden">
                       <img
                         src={tpl.previewImageUrl}
                         alt={tpl.name}
@@ -845,17 +845,17 @@ export function ProjectWebsiteBuilder({
                       />
                     </div>
                     <div className="p-5 space-y-2.5">
-                      <div className="text-[11px] font-mono uppercase tracking-wider text-[#6C706C] dark:text-[#B7D96C]">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#7D9CF4]">
                         {tpl.suitableCategory}
                       </div>
-                      <h3 className="font-display text-base font-bold">{tpl.name}</h3>
-                      <p className="text-xs text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
+                      <h3 className="text-[1rem] font-semibold leading-[1.35]">{tpl.name}</h3>
+                      <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE]">
                         {tpl.description}
                       </p>
-                      <ul className="space-y-1 pt-2 text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                      <ul className="space-y-1 pt-2 text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                         {tpl.highlights.slice(0, 3).map((h) => (
                           <li key={h} className="flex items-start gap-1.5">
-                            <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#567617] dark:text-[#B7D96C]" />
+                            <Check className="w-3.5 h-3.5 shrink-0 mt-0.5 text-[#657F70] dark:text-[#CBE0D3]" />
                             <span>{h}</span>
                           </li>
                         ))}
@@ -872,7 +872,7 @@ export function ProjectWebsiteBuilder({
                         setLayoutSettings(tpl.defaultLayout);
                         setPreviewTemplateModal(tpl.type);
                       }}
-                      className="flex-1 rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-2 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/5"
+                      className="flex-1 rounded-lg border border-[#E7E5DF] dark:border-white/15 px-3 py-2 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap hover:bg-black/5 dark:hover:bg-white/5"
                     >
                       Preview
                     </button>
@@ -880,7 +880,7 @@ export function ProjectWebsiteBuilder({
                       type="button"
                       disabled={saving}
                       onClick={() => handleInitializeWebsite(tpl.type)}
-                      className="flex-1 rounded-lg bg-[#B7D96C] px-3 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
+                      className="flex-1 rounded-lg bg-[#315BDB] px-3 py-2 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] whitespace-nowrap disabled:opacity-50"
                     >
                       {saving && initialTemplate === tpl.type ? 'Creating...' : 'Use Template'}
                     </button>
@@ -894,7 +894,7 @@ export function ProjectWebsiteBuilder({
         /* Active Builder Workspace: 9 Navigation Views + Live Right Preview */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Left Builder Navigation */}
-          <aside className="lg:col-span-3 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-3 space-y-1">
+          <aside className="lg:col-span-3 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-3 space-y-1">
             {[
               { id: 'overview', label: '1. Overview', icon: Sparkles },
               { id: 'templates', label: '2. Template Selection', icon: LayoutTemplate },
@@ -913,10 +913,10 @@ export function ProjectWebsiteBuilder({
                   key={item.id}
                   type="button"
                   onClick={() => setActivePanel(item.id as BuilderPanel)}
-                  className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-xs font-semibold transition-colors ${
+                  className={`w-full flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[0.875rem] font-medium leading-[1.25] tabular-nums transition-colors ${
                     active
-                      ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                      : 'text-[#4F544F] dark:text-[#DCDDDA] hover:bg-black/5 dark:hover:bg-white/5'
+                      ? 'bg-[#315BDB] text-white'
+                      : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:bg-black/5 dark:hover:bg-white/5'
                   }`}
                 >
                   <Icon className="w-4 h-4 shrink-0" />
@@ -927,49 +927,49 @@ export function ProjectWebsiteBuilder({
           </aside>
 
           {/* Main Active Builder Panel */}
-          <div className="lg:col-span-9 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 sm:p-6 space-y-6">
+          <div className="lg:col-span-9 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-5 sm:p-6 space-y-6">
             {/* 1. OVERVIEW */}
             {activePanel === 'overview' && (
               <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#DCDDDA] dark:border-white/10 pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E7E5DF] dark:border-white/10 pb-4">
                   <div>
-                    <h2 className="font-display text-xl font-bold">{websiteTitle}</h2>
-                    <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] mt-0.5">
-                      Template: <strong>{TEMPLATE_BLUEPRINTS[website.template_type].name}</strong>
+                    <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">{websiteTitle}</h2>
+                    <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-0.5">
+                      Template: <span className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">{TEMPLATE_BLUEPRINTS[website.template_type].name}</span>
                     </p>
                   </div>
-                  <div className="text-xs font-mono">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] tabular-nums">
                     Status:{' '}
-                    <span className="font-semibold uppercase">
+                    <span className="font-semibold capitalize">
                       {website.website_status.replace(/_/g, ' ')}
                     </span>
                     {website.publication_version > 0 && ` · v${website.publication_version}`}
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
-                  <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-4">
-                    <div className="text-[#6C706C] dark:text-[#9CA19C]">Visible Sections</div>
-                    <div className="font-display text-xl font-bold mt-1 tabular-nums">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4">
+                    <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">Visible Sections</div>
+                    <div className="text-[1.3125rem] font-semibold leading-[1.3] mt-1 tabular-nums">
                       {visibleSectionsCount} / {sections.length}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-4">
-                    <div className="text-[#6C706C] dark:text-[#9CA19C]">Linked Media Items</div>
-                    <div className="font-display text-xl font-bold mt-1 tabular-nums">
+                  <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4">
+                    <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">Linked Media Items</div>
+                    <div className="text-[1.3125rem] font-semibold leading-[1.3] mt-1 tabular-nums">
                       {media.length}
                     </div>
                   </div>
-                  <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-4">
-                    <div className="text-[#6C706C] dark:text-[#9CA19C]">Public URL Slug</div>
-                    <div className="font-mono font-semibold text-xs mt-1 truncate">/p/{slug}</div>
+                  <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4">
+                    <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">Public URL Slug</div>
+                    <div className="font-semibold text-[0.875rem] leading-[1.35] mt-1.5 truncate">/p/{slug}</div>
                   </div>
                 </div>
 
-                <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-xs font-semibold">Shareable Project Presentation Link</div>
-                    <div className="text-xs font-mono text-[#6C706C] dark:text-[#9CA19C] truncate mt-0.5">
+                    <div className="text-[0.8125rem] font-semibold leading-[1.35]">Shareable Project Presentation Link</div>
+                    <div className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] truncate mt-0.5">
                       {publicUrl}
                     </div>
                   </div>
@@ -981,7 +981,7 @@ export function ProjectWebsiteBuilder({
                         setCopiedPublicUrl(true);
                         setTimeout(() => setCopiedPublicUrl(false), 1600);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-3 py-1.5 text-xs font-medium"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap"
                     >
                       {copiedPublicUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedPublicUrl ? 'Copied' : 'Copy Link'}</span>
@@ -991,7 +991,7 @@ export function ProjectWebsiteBuilder({
                         href={`/p/${slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-3 py-1.5 text-xs font-semibold text-[#171918]"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#315BDB] px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] whitespace-nowrap"
                       >
                         <span>Open Live</span>
                         <ExternalLink className="w-3.5 h-3.5" />
@@ -1006,8 +1006,8 @@ export function ProjectWebsiteBuilder({
             {activePanel === 'templates' && (
               <div className="space-y-5">
                 <div>
-                  <h2 className="font-display text-lg font-bold">Specialized Presentation Templates</h2>
-                  <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                  <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">Specialized Presentation Templates</h2>
+                  <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                     Switch creative presentation layouts safely without removing any project files or vault media.
                   </p>
                 </div>
@@ -1020,12 +1020,12 @@ export function ProjectWebsiteBuilder({
                         key={tpl.type}
                         className={`rounded-xl border overflow-hidden flex flex-col justify-between ${
                           isCurrent
-                            ? 'border-[#171918] dark:border-[#B7D96C] ring-2 ring-[#B7D96C]/35'
-                            : 'border-[#DCDDDA] dark:border-white/10'
+                            ? 'border-[#315BDB] ring-2 ring-[#315BDB]/25'
+                            : 'border-[#E7E5DF] dark:border-white/10'
                         }`}
                       >
                         <div>
-                          <div className="aspect-[16/9] bg-[#171918] overflow-hidden">
+                          <div className="aspect-[16/9] bg-[#16181C] overflow-hidden">
                             <img
                               src={tpl.previewImageUrl}
                               alt={tpl.name}
@@ -1035,14 +1035,14 @@ export function ProjectWebsiteBuilder({
                           </div>
                           <div className="p-4 space-y-1.5">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-sm font-bold">{tpl.name}</span>
+                              <span className="text-[1rem] font-semibold leading-[1.35]">{tpl.name}</span>
                               {isCurrent && (
-                                <span className="text-[11px] font-mono text-[#567617] dark:text-[#B7D96C]">
+                                <span className="text-[0.75rem] font-medium leading-[1.35] text-[#315BDB] dark:text-[#7D9CF4]">
                                   Active
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] leading-relaxed">
+                            <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
                               {tpl.tagline}
                             </p>
                           </div>
@@ -1051,7 +1051,7 @@ export function ProjectWebsiteBuilder({
                           <button
                             type="button"
                             onClick={() => setPreviewTemplateModal(tpl.type)}
-                            className="flex-1 rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-1.5 text-xs font-medium"
+                            className="flex-1 rounded-lg border border-[#E7E5DF] dark:border-white/15 px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap"
                           >
                             Preview
                           </button>
@@ -1059,7 +1059,7 @@ export function ProjectWebsiteBuilder({
                             type="button"
                             disabled={isCurrent || saving}
                             onClick={() => setPendingSwitchTemplate(tpl.type)}
-                            className="flex-1 rounded-lg bg-[#B7D96C] px-3 py-1.5 text-xs font-semibold text-[#171918] disabled:opacity-40"
+                            className="flex-1 rounded-lg bg-[#315BDB] px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] whitespace-nowrap disabled:opacity-40"
                           >
                             {isCurrent ? 'Selected' : 'Switch Template'}
                           </button>
@@ -1074,10 +1074,10 @@ export function ProjectWebsiteBuilder({
             {/* 3. CONTENT EDITOR */}
             {activePanel === 'content' && (
               <div className="space-y-5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-lg font-bold">Content & Creator Attribution</h2>
-                    <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                    <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">Content & Creator Attribution</h2>
+                    <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                       Edit website headline, overview description, and creator studio metadata.
                     </p>
                   </div>
@@ -1085,7 +1085,7 @@ export function ProjectWebsiteBuilder({
                     type="button"
                     disabled={saving}
                     onClick={() => handleSaveDraftAll(false)}
-                    className="rounded-lg bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#171918]"
+                    className="rounded-lg bg-[#315BDB] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] whitespace-nowrap shrink-0"
                   >
                     Save Content
                   </button>
@@ -1093,58 +1093,58 @@ export function ProjectWebsiteBuilder({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="sm:col-span-2 space-y-1">
-                    <label className="block text-xs font-medium">Website Title</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Website Title</label>
                     <input
                       type="text"
                       value={websiteTitle}
                       onChange={(e) => setWebsiteTitle(e.target.value)}
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                   <div className="sm:col-span-2 space-y-1">
-                    <label className="block text-xs font-medium">Presentation Summary</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Presentation Summary</label>
                     <textarea
                       rows={3}
                       value={websiteDescription}
                       onChange={(e) => setWebsiteDescription(e.target.value)}
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium">Studio / Brand Name</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Studio / Brand Name</label>
                     <input
                       type="text"
                       value={brandProfile.studioName}
                       onChange={(e) =>
                         setBrandProfile((p) => ({ ...p, studioName: e.target.value }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium">Lead Creator Name</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Lead Creator Name</label>
                     <input
                       type="text"
                       value={brandProfile.creatorName}
                       onChange={(e) =>
                         setBrandProfile((p) => ({ ...p, creatorName: e.target.value }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium">Contact Email</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Contact Email</label>
                     <input
                       type="email"
                       value={brandProfile.contactEmail}
                       onChange={(e) =>
                         setBrandProfile((p) => ({ ...p, contactEmail: e.target.value }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium">Studio Website (https://)</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Studio Website (https://)</label>
                     <input
                       type="url"
                       value={brandProfile.contactWebsite}
@@ -1152,40 +1152,40 @@ export function ProjectWebsiteBuilder({
                         setBrandProfile((p) => ({ ...p, contactWebsite: e.target.value }))
                       }
                       placeholder="https://studio.example.com"
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium">Location</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Location</label>
                     <input
                       type="text"
                       value={brandProfile.location}
                       onChange={(e) =>
                         setBrandProfile((p) => ({ ...p, location: e.target.value }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-medium">Project Date Label</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Project Date Label</label>
                     <input
                       type="text"
                       value={brandProfile.projectDate}
                       onChange={(e) =>
                         setBrandProfile((p) => ({ ...p, projectDate: e.target.value }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] tabular-nums"
                     />
                   </div>
                   <div className="sm:col-span-2 space-y-1">
-                    <label className="block text-xs font-medium">Creator Bio</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Creator Bio</label>
                     <textarea
                       rows={2}
                       value={brandProfile.creatorBio}
                       onChange={(e) =>
                         setBrandProfile((p) => ({ ...p, creatorBio: e.target.value }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-sm"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                 </div>
@@ -1197,8 +1197,8 @@ export function ProjectWebsiteBuilder({
               <div className="space-y-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-lg font-bold">Sections Manager</h2>
-                    <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                    <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">Sections Manager</h2>
+                    <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                       Drag-and-drop or use arrow controls to reorder sections, toggle visibility, duplicate, or customize copy inline.
                     </p>
                   </div>
@@ -1206,21 +1206,21 @@ export function ProjectWebsiteBuilder({
                     type="button"
                     disabled={saving}
                     onClick={() => handleSaveDraftAll(false)}
-                    className="rounded-lg bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#171918] shrink-0"
+                    className="rounded-lg bg-[#315BDB] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] whitespace-nowrap shrink-0"
                   >
                     Save Sections Order
                   </button>
                 </div>
 
                 {/* Add Section Bar */}
-                <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-3 flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-semibold mr-1">Add Section:</span>
+                <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-3 flex flex-wrap items-center gap-2">
+                  <span className="text-[0.75rem] font-medium leading-[1.35] mr-1">Add Section:</span>
                   {TEMPLATE_BLUEPRINTS[website.template_type].availableSectionTypes.map((st) => (
                     <button
                       key={st.sectionType}
                       type="button"
                       onClick={() => addSectionFromCatalog(st.sectionType)}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2.5 py-1 text-[11px] font-medium hover:border-[#B7D96C]"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-1 text-[0.75rem] font-medium leading-[1.35] hover:border-[#315BDB]"
                     >
                       <Plus className="w-3 h-3" />
                       <span>{st.label}</span>
@@ -1241,13 +1241,13 @@ export function ProjectWebsiteBuilder({
                         onDrop={() => handleDropSection(sec.id)}
                         className={`rounded-xl border p-4 transition-colors ${
                           sec.is_visible
-                            ? 'border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F]'
-                            : 'border-[#DCDDDA] dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] opacity-65'
+                            ? 'border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025]'
+                            : 'border-[#E7E5DF] dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.02] opacity-65'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5 min-w-0">
-                            <GripVertical className="w-4 h-4 text-[#6C706C] cursor-grab shrink-0" />
+                            <GripVertical className="w-4 h-4 text-[#5B5F68] dark:text-[#9397A1] cursor-grab shrink-0" />
                             <button
                               type="button"
                               onClick={() =>
@@ -1255,10 +1255,10 @@ export function ProjectWebsiteBuilder({
                               }
                               className="text-left min-w-0"
                             >
-                              <div className="text-xs font-bold truncate">
+                              <div className="text-[0.9375rem] font-semibold leading-[1.35] truncate tabular-nums">
                                 {idx + 1}. {sec.section_title}
                               </div>
-                              <div className="text-[11px] font-mono text-[#6C706C] dark:text-[#9CA19C]">
+                              <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                                 {sec.section_type}
                               </div>
                             </button>
@@ -1269,7 +1269,7 @@ export function ProjectWebsiteBuilder({
                               type="button"
                               disabled={idx === 0}
                               onClick={() => moveSection(idx, -1)}
-                              className="p-1.5 rounded border border-[#DCDDDA] dark:border-white/15 disabled:opacity-30"
+                              className="p-1.5 rounded border border-[#E7E5DF] dark:border-white/15 disabled:opacity-30"
                               aria-label="Move section up"
                             >
                               <ArrowUp className="w-3.5 h-3.5" />
@@ -1278,7 +1278,7 @@ export function ProjectWebsiteBuilder({
                               type="button"
                               disabled={idx === sections.length - 1}
                               onClick={() => moveSection(idx, 1)}
-                              className="p-1.5 rounded border border-[#DCDDDA] dark:border-white/15 disabled:opacity-30"
+                              className="p-1.5 rounded border border-[#E7E5DF] dark:border-white/15 disabled:opacity-30"
                               aria-label="Move section down"
                             >
                               <ArrowDown className="w-3.5 h-3.5" />
@@ -1292,7 +1292,7 @@ export function ProjectWebsiteBuilder({
                                   )
                                 )
                               }
-                              className="p-1.5 rounded border border-[#DCDDDA] dark:border-white/15"
+                              className="p-1.5 rounded border border-[#E7E5DF] dark:border-white/15"
                               title={sec.is_visible ? 'Hide section' : 'Show section'}
                             >
                               {sec.is_visible ? (
@@ -1304,7 +1304,7 @@ export function ProjectWebsiteBuilder({
                             <button
                               type="button"
                               onClick={() => duplicateSection(sec, idx)}
-                              className="p-1.5 rounded border border-[#DCDDDA] dark:border-white/15"
+                              className="p-1.5 rounded border border-[#E7E5DF] dark:border-white/15"
                               title="Duplicate section"
                             >
                               <Copy className="w-3.5 h-3.5" />
@@ -1328,7 +1328,7 @@ export function ProjectWebsiteBuilder({
                               onClick={() =>
                                 setExpandedSectionId(isExpanded ? null : sec.id)
                               }
-                              className="px-2.5 py-1 rounded bg-[#F7F7F4] dark:bg-[#171918] border border-[#DCDDDA] dark:border-white/15 text-[11px] font-semibold"
+                              className="px-2.5 py-1 rounded bg-[#F6F3ED] dark:bg-[#16181C] border border-[#E7E5DF] dark:border-white/15 text-[0.75rem] font-semibold leading-[1.2]"
                             >
                               {isExpanded ? 'Collapse' : 'Edit'}
                             </button>
@@ -1355,10 +1355,10 @@ export function ProjectWebsiteBuilder({
             {/* 5. DESIGN CUSTOMIZATION */}
             {activePanel === 'design' && (
               <div className="space-y-6">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-lg font-bold">Design & Layout Customization</h2>
-                    <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                    <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">Design & Layout Customization</h2>
+                    <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                       Customize colors, typography pairings, spacing, gallery grids, and hero proportions.
                     </p>
                   </div>
@@ -1369,7 +1369,7 @@ export function ProjectWebsiteBuilder({
                       setThemeSettings(preset.defaultTheme);
                       setLayoutSettings(preset.defaultLayout);
                     }}
-                    className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-1.5 text-xs font-medium"
+                    className="rounded-lg border border-[#E7E5DF] dark:border-white/15 px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap shrink-0"
                   >
                     Reset Template Defaults
                   </button>
@@ -1389,13 +1389,13 @@ export function ProjectWebsiteBuilder({
                     return (
                       <div
                         key={c.key}
-                        className="rounded-xl border border-[#DCDDDA] dark:border-white/10 p-3 space-y-2 bg-[#F7F7F4] dark:bg-[#171918]"
+                        className="rounded-xl border border-[#E7E5DF] dark:border-white/10 p-3 space-y-2 bg-[#F6F3ED] dark:bg-[#16181C]"
                       >
-                        <div className="text-xs font-medium">{c.label}</div>
+                        <div className="text-[0.75rem] font-medium leading-[1.35]">{c.label}</div>
                         <div className="flex items-center gap-2">
                           <input
                             type="color"
-                            value={/^#[0-9A-Fa-f]{6}$/.test(val) ? val : '#171918'}
+                            value={/^#[0-9A-Fa-f]{6}$/.test(val) ? val : '#24262B'}
                             onChange={(e) =>
                               setThemeSettings((prev) => ({ ...prev, [c.key]: e.target.value }))
                             }
@@ -1407,7 +1407,7 @@ export function ProjectWebsiteBuilder({
                             onChange={(e) =>
                               setThemeSettings((prev) => ({ ...prev, [c.key]: e.target.value }))
                             }
-                            className="w-full rounded border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2 py-1 text-xs font-mono"
+                            className="w-full rounded border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2 py-1 text-[0.8125rem] font-normal leading-[1.5] tabular-nums"
                           />
                         </div>
                       </div>
@@ -1416,9 +1416,9 @@ export function ProjectWebsiteBuilder({
                 </div>
 
                 {/* Typography & Layout Controls */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div className="space-y-1">
-                    <label className="block font-medium">Heading Typography</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Heading Typography</label>
                     <select
                       value={themeSettings.headingFont}
                       onChange={(e) =>
@@ -1427,16 +1427,16 @@ export function ProjectWebsiteBuilder({
                           headingFont: e.target.value as WebsiteThemeSettings['headingFont'],
                         }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     >
-                      <option value="luxury_serif">Luxury Editorial Serif (Playfair)</option>
-                      <option value="architectural">Architectural Sans (Manrope)</option>
-                      <option value="modern_sans">Modern Sans (Jakarta)</option>
+                      <option value="luxury_serif">Editorial Weighted (Source Sans 3)</option>
+                      <option value="architectural">Clean Architectural (Source Sans 3)</option>
+                      <option value="modern_sans">Modern Studio (Source Sans 3)</option>
                     </select>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-medium">Body Typography</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Body Typography</label>
                     <select
                       value={themeSettings.bodyFont}
                       onChange={(e) =>
@@ -1445,16 +1445,16 @@ export function ProjectWebsiteBuilder({
                           bodyFont: e.target.value as WebsiteThemeSettings['bodyFont'],
                         }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     >
-                      <option value="modern_sans">Plus Jakarta Sans</option>
-                      <option value="editorial">Manrope Clean</option>
-                      <option value="luxury_serif">Editorial Serif</option>
+                      <option value="modern_sans">Standard Interface (Source Sans 3)</option>
+                      <option value="editorial">Editorial Balanced (Source Sans 3)</option>
+                      <option value="luxury_serif">Classic Clean (Source Sans 3)</option>
                     </select>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-medium">Button Style</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Button Style</label>
                     <select
                       value={themeSettings.buttonStyle}
                       onChange={(e) =>
@@ -1463,7 +1463,7 @@ export function ProjectWebsiteBuilder({
                           buttonStyle: e.target.value as WebsiteThemeSettings['buttonStyle'],
                         }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     >
                       <option value="solid">Solid Fill</option>
                       <option value="outline">Architectural Outline</option>
@@ -1472,7 +1472,7 @@ export function ProjectWebsiteBuilder({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-medium">Content Width</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Content Width</label>
                     <select
                       value={layoutSettings.contentWidth}
                       onChange={(e) =>
@@ -1481,7 +1481,7 @@ export function ProjectWebsiteBuilder({
                           contentWidth: e.target.value as WebsiteLayoutSettings['contentWidth'],
                         }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     >
                       <option value="narrow">Narrow Editorial</option>
                       <option value="standard">Standard Studio</option>
@@ -1490,7 +1490,7 @@ export function ProjectWebsiteBuilder({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-medium">Section Spacing</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Section Spacing</label>
                     <select
                       value={layoutSettings.sectionSpacing}
                       onChange={(e) =>
@@ -1499,7 +1499,7 @@ export function ProjectWebsiteBuilder({
                           sectionSpacing: e.target.value as WebsiteLayoutSettings['sectionSpacing'],
                         }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     >
                       <option value="compact">Compact</option>
                       <option value="balanced">Balanced</option>
@@ -1508,7 +1508,7 @@ export function ProjectWebsiteBuilder({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-medium">Gallery Columns</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Gallery Columns</label>
                     <select
                       value={layoutSettings.columns}
                       onChange={(e) =>
@@ -1517,7 +1517,7 @@ export function ProjectWebsiteBuilder({
                           columns: Number(e.target.value) as WebsiteLayoutSettings['columns'],
                         }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] tabular-nums"
                     >
                       <option value={2}>2 Columns</option>
                       <option value={3}>3 Columns</option>
@@ -1526,7 +1526,7 @@ export function ProjectWebsiteBuilder({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-medium">Gallery Mode</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Gallery Mode</label>
                     <select
                       value={layoutSettings.galleryLayout}
                       onChange={(e) =>
@@ -1535,7 +1535,7 @@ export function ProjectWebsiteBuilder({
                           galleryLayout: e.target.value as WebsiteLayoutSettings['galleryLayout'],
                         }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     >
                       <option value="masonry">Masonry Flow</option>
                       <option value="grid">Uniform Grid</option>
@@ -1543,7 +1543,7 @@ export function ProjectWebsiteBuilder({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-medium">Image Aspect Ratio</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Image Aspect Ratio</label>
                     <select
                       value={layoutSettings.imageAspectRatio}
                       onChange={(e) =>
@@ -1552,7 +1552,7 @@ export function ProjectWebsiteBuilder({
                           imageAspectRatio: e.target.value as WebsiteLayoutSettings['imageAspectRatio'],
                         }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] tabular-nums"
                     >
                       <option value="auto">Original Natural Ratio</option>
                       <option value="16:9">16:9 Widescreen</option>
@@ -1563,7 +1563,7 @@ export function ProjectWebsiteBuilder({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block font-medium">Hero Height</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Hero Height</label>
                     <select
                       value={layoutSettings.heroHeight}
                       onChange={(e) =>
@@ -1572,7 +1572,7 @@ export function ProjectWebsiteBuilder({
                           heroHeight: e.target.value as WebsiteLayoutSettings['heroHeight'],
                         }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     >
                       <option value="compact">Compact Header</option>
                       <option value="tall">Tall Showcase</option>
@@ -1588,17 +1588,17 @@ export function ProjectWebsiteBuilder({
               <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-lg font-bold">
+                    <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">
                       Media Library &amp; Vault File Linker
                     </h2>
-                    <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                    <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                       Attach existing deliverables from your private Supabase Storage vault (<code className="font-mono">creovio-files</code>). Previews use short-lived signed URLs without modifying originals.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={loadVaultFiles}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-1.5 text-xs font-medium shrink-0"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] hover:bg-[#E7E5DF]/40 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Refresh Vault</span>
@@ -1607,11 +1607,11 @@ export function ProjectWebsiteBuilder({
 
                 {/* Linked Media Summary */}
                 <div className="space-y-3">
-                  <div className="text-xs font-semibold">
+                  <div className="text-[0.8125rem] font-semibold leading-[1.35] tabular-nums">
                     Currently Linked to Website ({media.length})
                   </div>
                   {media.length === 0 ? (
-                    <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-4 text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                    <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
                       No vault files attached yet. Select files from your project vault below to assign them to Hero, Gallery, Video, Logo, Mockup, or Handover roles.
                     </div>
                   ) : (
@@ -1619,7 +1619,7 @@ export function ProjectWebsiteBuilder({
                       {media.map((m) => (
                         <div
                           key={m.id}
-                          className="rounded-xl border border-[#DCDDDA] dark:border-white/10 p-3 flex items-center justify-between gap-3"
+                          className="rounded-xl border border-[#E7E5DF] dark:border-white/10 p-3 flex items-center justify-between gap-3"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             {m.file?.preview_url && (m.file.mime_type || '').startsWith('image/') ? (
@@ -1627,10 +1627,10 @@ export function ProjectWebsiteBuilder({
                                 src={m.file.preview_url}
                                 alt={m.file.display_name}
                                 referrerPolicy="no-referrer"
-                                className="w-12 h-10 rounded object-cover border border-[#DCDDDA] dark:border-white/10 shrink-0"
+                                className="w-12 h-10 rounded object-cover border border-[#E7E5DF] dark:border-white/10 shrink-0"
                               />
                             ) : (
-                              <div className="w-12 h-10 rounded bg-[#F7F7F4] dark:bg-[#171918] flex items-center justify-center shrink-0">
+                              <div className="w-12 h-10 rounded bg-[#F6F3ED] dark:bg-[#16181C] flex items-center justify-center shrink-0">
                                 {(m.file?.mime_type || '').startsWith('video/') ? (
                                   <Video className="w-4 h-4 opacity-70" />
                                 ) : (
@@ -1639,10 +1639,10 @@ export function ProjectWebsiteBuilder({
                               </div>
                             )}
                             <div className="min-w-0">
-                              <div className="text-xs font-semibold truncate">
+                              <div className="text-[0.8125rem] font-semibold leading-[1.35] truncate">
                                 {m.file?.display_name || m.file?.original_filename || 'File'}
                               </div>
-                              <div className="text-[11px] font-mono text-[#567617] dark:text-[#B7D96C]">
+                              <div className="text-[0.75rem] font-medium leading-[1.35] text-[#315BDB] dark:text-[#7D9CF4]">
                                 Role: {m.media_role.replace(/_/g, ' ')}
                               </div>
                             </div>
@@ -1650,7 +1650,7 @@ export function ProjectWebsiteBuilder({
                           <button
                             type="button"
                             onClick={() => handleRemoveWebsiteMedia(m.id)}
-                            className="p-1.5 rounded text-red-600 dark:text-red-400 hover:bg-red-500/10"
+                            className="p-1.5 rounded text-[#9A4229] dark:text-[#FAD2C5] hover:bg-[#D77B60]/15 transition-colors"
                             title="Unlink from website"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1662,13 +1662,13 @@ export function ProjectWebsiteBuilder({
                 </div>
 
                 {/* Attachment Target Role Selector */}
-                <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="space-y-1">
-                    <label className="block font-semibold">Attach Role</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Attach Role</label>
                     <select
                       value={selectedRole}
                       onChange={(e) => setSelectedRole(e.target.value as WebsiteMediaRole)}
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2.5 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     >
                       {MEDIA_ROLE_OPTIONS.map((r) => (
                         <option key={r.value} value={r.value}>
@@ -1678,11 +1678,11 @@ export function ProjectWebsiteBuilder({
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="block font-semibold">Target Section (Optional)</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Target Section (Optional)</label>
                     <select
                       value={selectedSectionBind}
                       onChange={(e) => setSelectedSectionBind(e.target.value)}
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2.5 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     >
                       <option value="">Auto-match template slot</option>
                       {sections.map((s) => (
@@ -1693,20 +1693,20 @@ export function ProjectWebsiteBuilder({
                     </select>
                   </div>
                   <div className="space-y-1">
-                    <label className="block font-semibold">Caption (Optional)</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Caption (Optional)</label>
                     <input
                       type="text"
                       value={attachCaption}
                       onChange={(e) => setAttachCaption(e.target.value)}
                       placeholder="Short editorial caption..."
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2.5 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                 </div>
 
                 {/* Vault File Browser */}
                 <div className="space-y-3">
-                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                  <div className="flex flex-wrap items-center gap-3">
                     <div className="relative flex-1 min-w-[200px]">
                       <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
                       <input
@@ -1714,7 +1714,7 @@ export function ProjectWebsiteBuilder({
                         value={mediaSearch}
                         onChange={(e) => setMediaSearch(e.target.value)}
                         placeholder="Search project files..."
-                        className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] pl-8 pr-3 py-2"
+                        className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] pl-8 pr-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                       />
                     </div>
                     <select
@@ -1722,7 +1722,7 @@ export function ProjectWebsiteBuilder({
                       onChange={(e) =>
                         setMediaCategoryFilter(e.target.value as 'all' | CreativeFileCategory)
                       }
-                      className="rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     >
                       <option value="all">All File Types</option>
                       <option value="photography">Photography / Images</option>
@@ -1735,7 +1735,7 @@ export function ProjectWebsiteBuilder({
                     <select
                       value={mediaFolderFilter}
                       onChange={(e) => setMediaFolderFilter(e.target.value)}
-                      className="rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     >
                       <option value="all">All Folders</option>
                       <option value="root">Root Directory</option>
@@ -1748,11 +1748,11 @@ export function ProjectWebsiteBuilder({
                   </div>
 
                   {loadingProjectFiles ? (
-                    <div className="text-xs text-[#6C706C] py-6 text-center">
+                    <div className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] py-6 text-center">
                       Loading project deliverables...
                     </div>
                   ) : filteredVaultFiles.length === 0 ? (
-                    <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 p-6 text-center text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                    <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 p-6 text-center text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
                       No files match your filter inside this project vault yet. Upload deliverables under the Project Files tab first.
                     </div>
                   ) : (
@@ -1760,13 +1760,13 @@ export function ProjectWebsiteBuilder({
                       {filteredVaultFiles.map((file) => (
                         <div
                           key={file.id}
-                          className="rounded-xl border border-[#DCDDDA] dark:border-white/10 p-3 flex items-center justify-between gap-3"
+                          className="rounded-xl border border-[#E7E5DF] dark:border-white/10 p-3 flex items-center justify-between gap-3"
                         >
                           <div className="min-w-0">
-                            <div className="text-xs font-semibold truncate">
+                            <div className="text-[0.8125rem] font-semibold leading-[1.35] truncate">
                               {file.display_name || file.original_filename}
                             </div>
-                            <div className="text-[11px] font-mono text-[#6C706C] dark:text-[#9CA19C]">
+                            <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                               {file.file_extension} · {file.file_category} · V{file.version_number}
                             </div>
                           </div>
@@ -1774,7 +1774,7 @@ export function ProjectWebsiteBuilder({
                             type="button"
                             disabled={saving}
                             onClick={() => handleAttachProjectFile(file.id)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#B7D96C] px-3 py-1.5 text-xs font-semibold text-[#171918] shrink-0"
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#315BDB] hover:bg-[#274BB8] px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] text-white transition-colors whitespace-nowrap shrink-0"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>Attach</span>
@@ -1790,10 +1790,10 @@ export function ProjectWebsiteBuilder({
             {/* 7. SEO & SHARING */}
             {activePanel === 'seo' && (
               <div className="space-y-6">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-lg font-bold">SEO, Slug & Shareable Link</h2>
-                    <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                    <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">SEO, Slug & Shareable Link</h2>
+                    <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                       Configure unique public URL slug, search metadata, and OpenGraph social share cards.
                     </p>
                   </div>
@@ -1801,25 +1801,25 @@ export function ProjectWebsiteBuilder({
                     type="button"
                     disabled={saving}
                     onClick={() => handleSaveDraftAll(false)}
-                    className="rounded-lg bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#171918]"
+                    className="rounded-lg bg-[#315BDB] hover:bg-[#274BB8] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] text-white transition-colors whitespace-nowrap shrink-0"
                   >
                     Save SEO Settings
                   </button>
                 </div>
 
                 {/* Unique Shareable Slug */}
-                <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-4 space-y-3">
-                  <label className="block text-xs font-semibold">Unique Shareable Website Slug</label>
+                <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 space-y-3">
+                  <label className="block text-[0.75rem] font-medium leading-[1.35]">Unique Shareable Website Slug</label>
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                    <div className="flex items-center flex-1 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] overflow-hidden">
-                      <span className="px-3 py-2 text-xs font-mono text-[#6C706C] border-r border-[#DCDDDA] dark:border-white/10 bg-black/[0.02]">
+                    <div className="flex items-center flex-1 rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] overflow-hidden">
+                      <span className="px-3 py-2 text-[0.875rem] font-medium leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] border-r border-[#E7E5DF] dark:border-white/10 bg-black/[0.02]">
                         /p/
                       </span>
                       <input
                         type="text"
                         value={slug}
                         onChange={(e) => handleCheckSlug(e.target.value)}
-                        className="flex-1 px-3 py-2 text-xs font-mono bg-transparent focus:outline-none"
+                        className="flex-1 px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] bg-transparent focus:outline-none"
                       />
                     </div>
                     <button
@@ -1829,23 +1829,23 @@ export function ProjectWebsiteBuilder({
                         setCopiedPublicUrl(true);
                         setTimeout(() => setCopiedPublicUrl(false), 1600);
                       }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-3 py-2 text-xs font-semibold"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-3 py-2 text-[0.875rem] font-semibold leading-[1.2] hover:bg-[#E7E5DF]/40 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0"
                     >
                       <Link2 className="w-3.5 h-3.5" />
                       <span>{copiedPublicUrl ? 'Copied!' : 'Copy Full URL'}</span>
                     </button>
                   </div>
-                  <div className="text-xs">
+                  <div className="text-[0.8125rem] font-normal leading-[1.5]">
                     {slugStatus.checking ? (
-                      <span className="text-[#6C706C]">Checking slug availability...</span>
+                      <span className="text-[#5B5F68] dark:text-[#9397A1]">Checking slug availability...</span>
                     ) : slugStatus.available === false ? (
-                      <span className="text-red-600 dark:text-red-400">{slugStatus.reason}</span>
+                      <span className="text-[#9A4229] dark:text-[#FAD2C5]">{slugStatus.reason}</span>
                     ) : slugStatus.available === true ? (
-                      <span className="text-emerald-700 dark:text-emerald-300">
+                      <span className="text-[#345040] dark:text-[#CBE0D3]">
                         Available: {publicUrl}
                       </span>
                     ) : (
-                      <span className="text-[#6C706C] dark:text-[#9CA19C]">
+                      <span className="text-[#5B5F68] dark:text-[#9397A1]">
                         Preview URL: {publicUrl}
                       </span>
                     )}
@@ -1853,20 +1853,20 @@ export function ProjectWebsiteBuilder({
                 </div>
 
                 {/* SEO Inputs */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <label className="block font-medium">Page Title</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Page Title</label>
                     <input
                       type="text"
                       value={seoSettings.pageTitle}
                       onChange={(e) =>
                         setSeoSettings((p) => ({ ...p, pageTitle: e.target.value }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block font-medium">Canonical URL (Optional)</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Canonical URL (Optional)</label>
                     <input
                       type="url"
                       value={seoSettings.canonicalUrl}
@@ -1874,33 +1874,33 @@ export function ProjectWebsiteBuilder({
                         setSeoSettings((p) => ({ ...p, canonicalUrl: e.target.value }))
                       }
                       placeholder="https://studio.com/work/project"
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                   <div className="sm:col-span-2 space-y-1">
-                    <label className="block font-medium">Meta Description</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Meta Description</label>
                     <textarea
                       rows={2}
                       value={seoSettings.metaDescription}
                       onChange={(e) =>
                         setSeoSettings((p) => ({ ...p, metaDescription: e.target.value }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block font-medium">Social OpenGraph Title</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Social OpenGraph Title</label>
                     <input
                       type="text"
                       value={seoSettings.ogTitle}
                       onChange={(e) =>
                         setSeoSettings((p) => ({ ...p, ogTitle: e.target.value }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block font-medium">Social Share Image (From Attached Media)</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Social Share Image (From Attached Media)</label>
                     <select
                       value={seoSettings.socialImageMediaId || ''}
                       onChange={(e) =>
@@ -1909,7 +1909,7 @@ export function ProjectWebsiteBuilder({
                           socialImageMediaId: e.target.value || null,
                         }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     >
                       <option value="">Use Project Cover / Hero</option>
                       {media
@@ -1926,29 +1926,29 @@ export function ProjectWebsiteBuilder({
                     </select>
                   </div>
                   <div className="sm:col-span-2 space-y-1">
-                    <label className="block font-medium">Social OpenGraph Description</label>
+                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Social OpenGraph Description</label>
                     <textarea
                       rows={2}
                       value={seoSettings.ogDescription}
                       onChange={(e) =>
                         setSeoSettings((p) => ({ ...p, ogDescription: e.target.value }))
                       }
-                      className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2"
+                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                     />
                   </div>
                 </div>
 
                 {/* Live Social Share Card Mockup */}
-                <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 p-4 space-y-2 bg-[#F7F7F4] dark:bg-[#171918]">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#6C706C]">
+                <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 p-4 space-y-2 bg-[#F6F3ED] dark:bg-[#16181C]">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                     Social Link Card Preview
                   </div>
-                  <div className="rounded-lg border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-4 space-y-1 max-w-md">
-                    <div className="text-[11px] font-mono text-[#6C706C] truncate">{publicUrl}</div>
-                    <div className="text-sm font-bold truncate">
+                  <div className="rounded-lg border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-4 space-y-1 max-w-md">
+                    <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] truncate">{publicUrl}</div>
+                    <div className="text-[1rem] font-semibold leading-[1.35] truncate">
                       {seoSettings.ogTitle || seoSettings.pageTitle || websiteTitle}
                     </div>
-                    <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] line-clamp-2">
+                    <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] line-clamp-2">
                       {seoSettings.ogDescription || seoSettings.metaDescription}
                     </p>
                   </div>
@@ -1961,13 +1961,13 @@ export function ProjectWebsiteBuilder({
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="font-display text-lg font-bold">Live Responsive Website Preview</h2>
-                    <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                    <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">Live Responsive Website Preview</h2>
+                    <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                       Inspect desktop, tablet, and mobile layouts with your latest draft edits applied live.
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="inline-flex rounded-lg border border-[#DCDDDA] dark:border-white/15 p-0.5 bg-[#F7F7F4] dark:bg-[#171918]">
+                    <div className="inline-flex rounded-lg border border-[#E7E5DF] dark:border-white/15 p-0.5 bg-[#F6F3ED] dark:bg-[#16181C]">
                       {[
                         { id: 'desktop', label: 'Desktop', icon: Monitor },
                         { id: 'tablet', label: 'Tablet', icon: Tablet },
@@ -1981,10 +1981,10 @@ export function ProjectWebsiteBuilder({
                             onClick={() =>
                               setPreviewDevice(d.id as 'desktop' | 'tablet' | 'mobile')
                             }
-                            className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-xs font-semibold ${
+                            className={`inline-flex items-center gap-1 rounded px-2.5 py-1 text-[0.875rem] font-medium leading-[1.25] transition-colors whitespace-nowrap shrink-0 ${
                               previewDevice === d.id
-                                ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                                : 'text-[#6C706C]'
+                                ? 'bg-[#315BDB] text-white'
+                                : 'text-[#5B5F68] dark:text-[#9397A1] hover:text-[#24262B] dark:hover:text-[#F6F3ED]'
                             }`}
                           >
                             <Icon className="w-3.5 h-3.5" />
@@ -1997,7 +1997,7 @@ export function ProjectWebsiteBuilder({
                     <button
                       type="button"
                       onClick={() => setFullscreenPreviewOpen(true)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-1.5 text-xs font-semibold"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] hover:bg-[#E7E5DF]/40 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0"
                     >
                       <Maximize2 className="w-3.5 h-3.5" />
                       <span>Fullscreen</span>
@@ -2005,9 +2005,9 @@ export function ProjectWebsiteBuilder({
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/15 bg-[#171918]/5 p-4 flex justify-center overflow-x-auto">
+                <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/15 bg-[#16181C]/5 dark:bg-black/25 p-4 flex justify-center overflow-x-auto">
                   <div
-                    className={`border border-[#DCDDDA] dark:border-white/15 rounded-xl overflow-hidden shadow-lg transition-all duration-300 max-h-[680px] overflow-y-auto ${
+                    className={`border border-[#E7E5DF] dark:border-white/15 rounded-xl overflow-hidden shadow-lg transition-all duration-300 max-h-[680px] overflow-y-auto ${
                       previewDevice === 'mobile'
                         ? 'w-[390px]'
                         : previewDevice === 'tablet'
@@ -2025,26 +2025,26 @@ export function ProjectWebsiteBuilder({
             {activePanel === 'publishing' && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="font-display text-lg font-bold">Publishing & Version History</h2>
-                  <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                  <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">Publishing & Version History</h2>
+                  <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                     Publish your project website to a unique public URL, push live updates, or take the presentation offline cleanly.
                   </p>
                 </div>
 
                 {/* Pre-Publish Checklist */}
-                <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-5 space-y-3">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-[#6C706C]">
+                <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-5 space-y-3">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                     Pre-Publish Readiness Checklist
                   </div>
-                  <ul className="space-y-2 text-xs">
+                  <ul className="space-y-2 text-[0.8125rem] font-normal leading-[1.5]">
                     {checklist.map((item) => (
                       <li key={item.label} className="flex items-center gap-2">
                         {item.ok ? (
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                          <CheckCircle2 className="w-4 h-4 text-[#657F70] dark:text-[#CBE0D3] shrink-0" />
                         ) : (
-                          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                          <AlertCircle className="w-4 h-4 text-[#D77B60] dark:text-[#FAD2C5] shrink-0" />
                         )}
-                        <span className={item.ok ? 'font-medium' : 'text-amber-700 dark:text-amber-300'}>
+                        <span className={item.ok ? 'font-medium' : 'text-[#9A4229] dark:text-[#FAD2C5]'}>
                           {item.label}
                         </span>
                       </li>
@@ -2054,7 +2054,7 @@ export function ProjectWebsiteBuilder({
 
                 {/* Release Note + Actions */}
                 <div className="space-y-3">
-                  <label className="block text-xs font-medium">
+                  <label className="block text-[0.75rem] font-medium leading-[1.35]">
                     Publication Note (Optional, recorded in history)
                   </label>
                   <input
@@ -2062,7 +2062,7 @@ export function ProjectWebsiteBuilder({
                     value={publishNotes}
                     onChange={(e) => setPublishNotes(e.target.value)}
                     placeholder="e.g., Added final color-graded stills and updated bio"
-                    className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs"
+                    className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                   />
 
                   <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -2070,7 +2070,7 @@ export function ProjectWebsiteBuilder({
                       type="button"
                       disabled={saving}
                       onClick={() => handleSaveDraftAll(false)}
-                      className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-4 py-2.5 text-xs font-semibold"
+                      className="rounded-lg border border-[#E7E5DF] dark:border-white/15 px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2] hover:bg-[#E7E5DF]/40 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0"
                     >
                       Save Draft
                     </button>
@@ -2079,7 +2079,7 @@ export function ProjectWebsiteBuilder({
                       type="button"
                       disabled={saving || !readyToPublishAll}
                       onClick={handlePublish}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-4 py-2.5 text-xs font-semibold text-[#171918] disabled:opacity-40"
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#315BDB] hover:bg-[#274BB8] px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2] text-white transition-colors disabled:opacity-40 whitespace-nowrap shrink-0"
                     >
                       <Rocket className="w-3.5 h-3.5" />
                       <span>{isPublished ? 'Republish Updates' : 'Publish Website Now'}</span>
@@ -2090,7 +2090,7 @@ export function ProjectWebsiteBuilder({
                         type="button"
                         disabled={saving}
                         onClick={handleUnpublish}
-                        className="rounded-lg border border-red-200 dark:border-red-900/40 bg-red-50 dark:bg-red-950/30 px-4 py-2.5 text-xs font-semibold text-red-700 dark:text-red-300"
+                        className="rounded-lg border border-[#D77B60]/40 bg-[#D77B60]/10 hover:bg-[#D77B60]/20 px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2] text-[#9A4229] dark:text-[#FAD2C5] transition-colors whitespace-nowrap shrink-0"
                       >
                         Unpublish Website
                       </button>
@@ -2099,10 +2099,10 @@ export function ProjectWebsiteBuilder({
                 </div>
 
                 {/* Publication Logs */}
-                <div className="space-y-3 border-t border-[#DCDDDA] dark:border-white/10 pt-5">
-                  <div className="text-xs font-semibold">Publication Activity Logs</div>
+                <div className="space-y-3 border-t border-[#E7E5DF] dark:border-white/10 pt-5">
+                  <div className="text-[1rem] font-semibold leading-[1.35]">Publication Activity Logs</div>
                   {logs.length === 0 ? (
-                    <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                    <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
                       No publication events recorded yet.
                     </p>
                   ) : (
@@ -2110,22 +2110,22 @@ export function ProjectWebsiteBuilder({
                       {logs.map((log) => (
                         <li
                           key={log.id}
-                          className="rounded-lg border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 flex items-center justify-between gap-4 text-xs"
+                          className="rounded-lg border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 flex items-center justify-between gap-4 text-[0.8125rem] leading-[1.5]"
                         >
                           <div>
                             <span className="font-semibold capitalize">
                               {log.publication_status}
                             </span>{' '}
-                            <span className="font-mono text-[#6C706C]">
+                            <span className="text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                               (v{log.publication_version})
                             </span>
                             {log.notes && (
-                              <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C] mt-0.5">
+                              <div className="text-[0.75rem] font-normal leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] mt-0.5">
                                 {log.notes}
                               </div>
                             )}
                           </div>
-                          <span className="text-[11px] font-mono text-[#6C706C] shrink-0">
+                          <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] shrink-0 tabular-nums">
                             {new Date(log.published_at).toLocaleString()}
                           </span>
                         </li>
@@ -2147,9 +2147,9 @@ export function ProjectWebsiteBuilder({
           aria-modal="true"
           aria-label="Website Fullscreen Preview"
         >
-          <div className="bg-[#171918] text-[#F7F7F4] px-5 py-3 flex items-center justify-between gap-4 border-b border-white/10">
+          <div className="bg-[#16181C] text-[#F6F3ED] px-5 py-3 flex items-center justify-between gap-4 border-b border-white/10">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-mono text-[#B7D96C]">
+              <span className="text-[0.75rem] font-medium leading-[1.35] text-[#7D9CF4]">
                 {previewTemplateModal
                   ? `Template Preview: ${TEMPLATE_BLUEPRINTS[previewTemplateModal].name}`
                   : `Live Draft Preview (${previewDevice})`}
@@ -2165,7 +2165,7 @@ export function ProjectWebsiteBuilder({
                     setPreviewTemplateModal(null);
                     void handleInitializeWebsite(tpl);
                   }}
-                  className="rounded-lg bg-[#B7D96C] px-3 py-1.5 text-xs font-semibold text-[#171918]"
+                  className="rounded-lg bg-[#315BDB] hover:bg-[#274BB8] px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] text-white transition-colors whitespace-nowrap shrink-0"
                 >
                   Use This Template
                 </button>
@@ -2176,14 +2176,14 @@ export function ProjectWebsiteBuilder({
                   setPreviewTemplateModal(null);
                   setFullscreenPreviewOpen(false);
                 }}
-                className="inline-flex items-center gap-1 rounded-lg border border-white/20 px-3 py-1.5 text-xs font-medium hover:bg-white/10"
+                className="inline-flex items-center gap-1 rounded-lg border border-white/20 px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] hover:bg-white/10 transition-colors whitespace-nowrap shrink-0"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Close Preview</span>
               </button>
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto bg-[#F7F7F4]">
+          <div className="flex-1 overflow-y-auto bg-[#F6F3ED]">
             <ProjectWebsiteRenderer
               payload={
                 previewTemplateModal

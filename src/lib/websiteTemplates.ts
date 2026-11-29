@@ -38,56 +38,56 @@ function makeSectionId(prefix: string, index: number): string {
 
 export const TEMPLATE_THEME_PRESETS: Record<WebsiteTemplateType, WebsiteThemeSettings> = {
   photography: {
-    primaryColor: '#171918',
-    secondaryColor: '#4F544F',
-    backgroundColor: '#F7F7F4',
+    primaryColor: '#24262B',
+    secondaryColor: '#5B5F68',
+    backgroundColor: '#F6F3ED',
     surfaceColor: '#FFFFFF',
-    textColor: '#171918',
-    accentColor: '#B7D96C',
+    textColor: '#24262B',
+    accentColor: '#315BDB',
     headingFont: 'luxury_serif',
     bodyFont: 'modern_sans',
     buttonStyle: 'solid',
   },
   videography: {
-    primaryColor: '#F7F7F4',
-    secondaryColor: '#9CA19C',
-    backgroundColor: '#111312',
-    surfaceColor: '#1B1E1C',
-    textColor: '#F7F7F4',
-    accentColor: '#B7D96C',
+    primaryColor: '#F6F3ED',
+    secondaryColor: '#9397A1',
+    backgroundColor: '#16181C',
+    surfaceColor: '#1E2025',
+    textColor: '#F6F3ED',
+    accentColor: '#315BDB',
     headingFont: 'architectural',
     bodyFont: 'modern_sans',
     buttonStyle: 'solid',
   },
   graphic_design: {
-    primaryColor: '#171918',
-    secondaryColor: '#52525B',
-    backgroundColor: '#F7F7F4',
+    primaryColor: '#24262B',
+    secondaryColor: '#5B5F68',
+    backgroundColor: '#F6F3ED',
     surfaceColor: '#FFFFFF',
-    textColor: '#171918',
-    accentColor: '#B7D96C',
+    textColor: '#24262B',
+    accentColor: '#315BDB',
     headingFont: 'architectural',
     bodyFont: 'modern_sans',
     buttonStyle: 'outline',
   },
   brand_identity: {
-    primaryColor: '#171918',
-    secondaryColor: '#6C706C',
-    backgroundColor: '#F4F3EF',
+    primaryColor: '#24262B',
+    secondaryColor: '#5B5F68',
+    backgroundColor: '#F6F3ED',
     surfaceColor: '#FFFFFF',
-    textColor: '#171918',
-    accentColor: '#B7D96C',
+    textColor: '#24262B',
+    accentColor: '#315BDB',
     headingFont: 'luxury_serif',
     bodyFont: 'editorial',
     buttonStyle: 'minimal',
   },
   web_design_dev: {
-    primaryColor: '#171918',
-    secondaryColor: '#4F544F',
-    backgroundColor: '#F7F7F4',
+    primaryColor: '#24262B',
+    secondaryColor: '#5B5F68',
+    backgroundColor: '#F6F3ED',
     surfaceColor: '#FFFFFF',
-    textColor: '#171918',
-    accentColor: '#B7D96C',
+    textColor: '#24262B',
+    accentColor: '#315BDB',
     headingFont: 'architectural',
     bodyFont: 'modern_sans',
     buttonStyle: 'solid',
@@ -703,10 +703,10 @@ export const TEMPLATE_BLUEPRINTS: Record<WebsiteTemplateType, TemplateBlueprint>
           heading: 'Brand Color System',
           subheading: 'Click any HEX swatch to copy exact specification codes.',
           swatches: [
-            { id: 'c1', name: 'Obsidian Ink', hex: '#171918', role: 'primary', usageNote: 'Primary headlines & dark surfaces' },
-            { id: 'c2', name: 'Warm Ivory', hex: '#F7F7F4', role: 'primary', usageNote: 'Editorial paper & canvas background' },
-            { id: 'c3', name: 'Studio Lime', hex: '#B7D96C', role: 'accent', usageNote: 'Selective brand highlight & CTA' },
-            { id: 'c4', name: 'Limestone Gray', hex: '#DCDDDA', role: 'secondary', usageNote: 'Hairline dividers & muted borders' },
+            { id: 'c1', name: 'Studio Ink', hex: '#24262B', role: 'primary', usageNote: 'Primary headlines & dark surfaces' },
+            { id: 'c2', name: 'Warm Canvas', hex: '#F6F3ED', role: 'primary', usageNote: 'Editorial paper & canvas background' },
+            { id: 'c3', name: 'Studio Cobalt', hex: '#315BDB', role: 'accent', usageNote: 'Primary brand action & interactive accent' },
+            { id: 'c4', name: 'Soft Stone', hex: '#E7E5DF', role: 'secondary', usageNote: 'Hairline dividers & muted borders' },
           ] satisfies BrandColorSwatch[],
         },
       },
@@ -716,9 +716,9 @@ export const TEMPLATE_BLUEPRINTS: Record<WebsiteTemplateType, TemplateBlueprint>
         description: 'Display & body typeface hierarchy specimens and tracking specs.',
         defaultContent: {
           heading: 'Typography System',
-          displayFontName: 'Manrope / Cormorant Display',
+          displayFontName: 'Source Sans 3 SemiBold',
           displayFontRole: 'Headlines, brand statements & editorial openers',
-          bodyFontName: 'Plus Jakarta Sans',
+          bodyFontName: 'Source Sans 3',
           bodyFontRole: 'Body copy, guidelines prose & UI captions',
           specimenQuote: 'Precision architecture in every proportion and pause.',
         },
@@ -818,10 +818,10 @@ export const TEMPLATE_BLUEPRINTS: Record<WebsiteTemplateType, TemplateBlueprint>
           heading: 'Color Architecture',
           subheading: 'Primary and secondary color swatches with exact HEX & RGB specs.',
           swatches: [
-            { id: 'c1', name: 'Obsidian', hex: '#171918', role: 'primary', usageNote: 'Core brand anchor' },
-            { id: 'c2', name: 'Soft Ivory', hex: '#F7F7F4', role: 'primary', usageNote: 'Primary paper & canvas' },
-            { id: 'c3', name: 'Muted Lime', hex: '#B7D96C', role: 'accent', usageNote: 'Interactive highlight' },
-            { id: 'c4', name: 'Mist Gray', hex: '#DCDDDA', role: 'secondary', usageNote: 'Structural borders' },
+            { id: 'c1', name: 'Studio Ink', hex: '#24262B', role: 'primary', usageNote: 'Core brand anchor' },
+            { id: 'c2', name: 'Warm Canvas', hex: '#F6F3ED', role: 'primary', usageNote: 'Primary paper & canvas' },
+            { id: 'c3', name: 'Studio Cobalt', hex: '#315BDB', role: 'accent', usageNote: 'Interactive highlight' },
+            { id: 'c4', name: 'Soft Stone', hex: '#E7E5DF', role: 'secondary', usageNote: 'Structural borders' },
           ],
         },
         display_settings: { paddingY: 'balanced' },
@@ -834,9 +834,9 @@ export const TEMPLATE_BLUEPRINTS: Record<WebsiteTemplateType, TemplateBlueprint>
         section_title: 'Typography System',
         section_content: {
           heading: 'Brand Typography',
-          displayFontName: 'Manrope Display',
+          displayFontName: 'Source Sans 3 SemiBold',
           displayFontRole: 'Editorial headlines & brand statements',
-          bodyFontName: 'Plus Jakarta Sans',
+          bodyFontName: 'Source Sans 3',
           bodyFontRole: 'Guidelines prose & digital UI',
           specimenQuote: 'Clarity, proportion, and quiet confidence across every medium.',
         },
@@ -966,13 +966,13 @@ export const TEMPLATE_BLUEPRINTS: Record<WebsiteTemplateType, TemplateBlueprint>
         description: 'Color tokens, typography hierarchy, and spacing scale.',
         defaultContent: {
           heading: 'Design System Specifications',
-          displayFont: 'Manrope SemiBold',
-          bodyFont: 'Plus Jakarta Sans',
+          displayFont: 'Source Sans 3 SemiBold',
+          bodyFont: 'Source Sans 3',
           tokens: [
-            { id: 't1', name: 'Background Canvas', hex: '#F7F7F4', role: 'primary' },
-            { id: 't2', name: 'Primary Ink', hex: '#171918', role: 'primary' },
-            { id: 't3', name: 'Interactive Accent', hex: '#B7D96C', role: 'accent' },
-            { id: 't4', name: 'Border Hairline', hex: '#DCDDDA', role: 'secondary' },
+            { id: 't1', name: 'Warm Canvas', hex: '#F6F3ED', role: 'primary' },
+            { id: 't2', name: 'Studio Ink', hex: '#24262B', role: 'primary' },
+            { id: 't3', name: 'Studio Cobalt', hex: '#315BDB', role: 'accent' },
+            { id: 't4', name: 'Soft Stone', hex: '#E7E5DF', role: 'secondary' },
           ],
         },
       },
@@ -1082,13 +1082,13 @@ export const TEMPLATE_BLUEPRINTS: Record<WebsiteTemplateType, TemplateBlueprint>
         section_title: 'Design System, Typography & Colors',
         section_content: {
           heading: 'Design System & Tokens',
-          displayFont: 'Manrope',
-          bodyFont: 'Plus Jakarta Sans',
+          displayFont: 'Source Sans 3 SemiBold',
+          bodyFont: 'Source Sans 3',
           tokens: [
-            { id: 't1', name: 'Canvas', hex: '#F7F7F4', role: 'primary' },
-            { id: 't2', name: 'Obsidian', hex: '#171918', role: 'primary' },
-            { id: 't3', name: 'Lime Accent', hex: '#B7D96C', role: 'accent' },
-            { id: 't4', name: 'Mist Border', hex: '#DCDDDA', role: 'secondary' },
+            { id: 't1', name: 'Warm Canvas', hex: '#F6F3ED', role: 'primary' },
+            { id: 't2', name: 'Studio Ink', hex: '#24262B', role: 'primary' },
+            { id: 't3', name: 'Studio Cobalt', hex: '#315BDB', role: 'accent' },
+            { id: 't4', name: 'Soft Stone', hex: '#E7E5DF', role: 'secondary' },
           ],
         },
         display_settings: { paddingY: 'balanced' },
@@ -1165,24 +1165,15 @@ export function resolveTemplateTypeFromCategory(category?: TemplateCategory | nu
 
 export function hexToRgbString(hex: string): string {
   const clean = hex.replace('#', '').trim();
-  if (!/^[0-9A-Fa-f]{6}$/.test(clean)) return '23, 25, 24';
+  if (!/^[0-9A-Fa-f]{6}$/.test(clean)) return '36, 38, 43';
   const r = parseInt(clean.slice(0, 2), 16);
   const g = parseInt(clean.slice(2, 4), 16);
   const b = parseInt(clean.slice(4, 6), 16);
   return `${r}, ${g}, ${b}`;
 }
 
-export function getFontFamilyCss(preset: WebsiteThemeSettings['headingFont']): string {
-  switch (preset) {
-    case 'luxury_serif':
-      return '"Playfair Display", Georgia, serif';
-    case 'editorial':
-      return '"Manrope", "Plus Jakarta Sans", sans-serif';
-    case 'architectural':
-      return '"Manrope", system-ui, sans-serif';
-    default:
-      return '"Plus Jakarta Sans", system-ui, sans-serif';
-  }
+export function getFontFamilyCss(_preset: WebsiteThemeSettings['headingFont']): string {
+  return '"Source Sans 3", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
 }
 
 /**

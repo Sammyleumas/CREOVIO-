@@ -49,7 +49,7 @@ function OptionalBrandEmblem3D({ accentColor }: { accentColor: string }) {
       const group = new THREE.Group();
       const ringGeo = new THREE.TorusKnotGeometry(0.95, 0.24, 120, 24);
       const ringMat = new THREE.MeshStandardMaterial({
-        color: '#171918',
+        color: '#24262B',
         metalness: 0.72,
         roughness: 0.24,
       });
@@ -58,7 +58,7 @@ function OptionalBrandEmblem3D({ accentColor }: { accentColor: string }) {
 
       const coreGeo = new THREE.OctahedronGeometry(0.45, 0);
       const coreMat = new THREE.MeshStandardMaterial({
-        color: accentColor || '#B7D96C',
+        color: accentColor || '#315BDB',
         metalness: 0.45,
         roughness: 0.35,
       });
@@ -71,7 +71,7 @@ function OptionalBrandEmblem3D({ accentColor }: { accentColor: string }) {
       keyLight.position.set(3, 4, 5);
       scene.add(keyLight);
 
-      const fillLight = new THREE.DirectionalLight(accentColor || '#B7D96C', 1.1);
+      const fillLight = new THREE.DirectionalLight(accentColor || '#315BDB', 1.1);
       fillLight.position.set(-4, -2, 3);
       scene.add(fillLight);
 
@@ -116,7 +116,7 @@ function OptionalBrandEmblem3D({ accentColor }: { accentColor: string }) {
     return (
       <div className="h-64 rounded-2xl border border-current/15 flex flex-col items-center justify-center p-6 text-center">
         <Box className="w-8 h-8 opacity-50 mb-2" />
-        <span className="text-xs opacity-65">3D Brand Emblem Specimen</span>
+        <span className="text-[0.8125rem] font-normal leading-[1.5] opacity-65">3D Brand Emblem Specimen</span>
       </div>
     );
   }
@@ -159,10 +159,10 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
         <div
           className={`mx-auto ${containerClass} px-6 py-4 flex items-center justify-between gap-4`}
         >
-          <span className="text-xs font-semibold uppercase tracking-[0.22em]">
+          <span className="text-[0.875rem] font-medium leading-[1.25]">
             {brand_profile.studioName || studio.name}
           </span>
-          <span className="text-xs font-mono opacity-65">Brand Guidelines Book</span>
+          <span className="text-[0.75rem] font-medium leading-[1.35] opacity-65">Brand Guidelines Book</span>
         </div>
       </header>
 
@@ -186,19 +186,18 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                     className={`mx-auto ${containerClass} px-6 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center`}
                   >
                     <div className="lg:col-span-7 space-y-5">
-                      <div className="text-xs uppercase tracking-[0.22em] opacity-60 font-mono">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">
                         {String(content.kicker || 'Brand Identity Presentation')}
                       </div>
                       <h1
-                        style={themeFx.headingStyle}
-                        className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.04]"
+                        className="font-editorial text-balance text-[2.25rem] sm:text-[2.75rem] font-normal leading-[1.15] tracking-[-0.01em]"
                       >
                         {String(content.headline || payload.website_title)}
                       </h1>
-                      <p className="text-sm sm:text-base opacity-75 leading-relaxed max-w-xl">
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-75 max-w-xl">
                         {String(content.lead || payload.website_description)}
                       </p>
-                      <div className="pt-2 flex flex-wrap gap-6 text-xs opacity-70 font-mono">
+                      <div className="pt-2 flex flex-wrap gap-6 text-[0.75rem] font-medium leading-[1.35] opacity-70 tabular-nums">
                         <span>Client: {project.client_name || brand_profile.studioName}</span>
                         <span>Date: {brand_profile.projectDate || '2026'}</span>
                       </div>
@@ -229,8 +228,8 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                     className={`mx-auto ${containerClass} px-6 grid grid-cols-1 lg:grid-cols-12 gap-8`}
                   >
                     <div className="lg:col-span-5 space-y-2">
-                      <div className="text-xs uppercase tracking-[0.18em] opacity-60">01 / Strategy</div>
-                      <h2 style={themeFx.headingStyle} className="text-2xl sm:text-3xl font-semibold">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60 tabular-nums">01 / Strategy</div>
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Brand Introduction & Story')}
                       </h2>
                     </div>
@@ -238,12 +237,12 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                       {Boolean(content.introduction) && (
                         <p
                           style={themeFx.headingStyle}
-                          className="text-lg sm:text-xl leading-relaxed opacity-90"
+                          className="text-[1rem] font-semibold leading-[1.35] opacity-90"
                         >
                           {String(content.introduction)}
                         </p>
                       )}
-                      <p className="text-sm opacity-75 leading-relaxed whitespace-pre-line">
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-75 whitespace-pre-line">
                         {String(content.story || payload.website_description)}
                       </p>
                     </div>
@@ -259,21 +258,21 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                   caption: String(content.primaryCaption || 'Primary Signature Wordmark'),
                   mediaItem: primaryLogos[0],
                   darkSurface: false,
-                  fallbackSymbol: (brand_profile.studioName || project.title).slice(0, 12).toUpperCase(),
+                  fallbackSymbol: (brand_profile.studioName || project.title).slice(0, 12),
                 },
                 {
                   label: 'Secondary Variation',
                   caption: String(content.secondaryCaption || 'Stacked Monochrome Lockup'),
                   mediaItem: secondaryLogos[0],
                   darkSurface: true,
-                  fallbackSymbol: (project.title || 'STUDIO').toUpperCase(),
+                  fallbackSymbol: project.title || 'Studio',
                 },
                 {
                   label: 'Brand Mark / Monogram',
                   caption: String(content.markCaption || 'Standalone Emblem & Seal'),
                   mediaItem: brandMarks[0],
                   darkSurface: false,
-                  fallbackSymbol: (project.title || 'CR').slice(0, 2).toUpperCase(),
+                  fallbackSymbol: (project.title || 'CR').slice(0, 2),
                 },
               ];
 
@@ -281,8 +280,8 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-8`}>
                     <div className="space-y-1">
-                      <div className="text-xs uppercase tracking-[0.18em] opacity-60">02 / Identity Marks</div>
-                      <h2 style={themeFx.headingStyle} className="text-2xl sm:text-3xl font-semibold">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60 tabular-nums">02 / Identity Marks</div>
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Logo System')}
                       </h2>
                     </div>
@@ -297,7 +296,7 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                           <div
                             className={`aspect-[4/3] flex items-center justify-center p-8 ${
                               slot.darkSurface
-                                ? 'bg-[#171918] text-[#F7F7F4]'
+                                ? 'bg-[#24262B] text-[#F6F3ED]'
                                 : 'bg-black/[0.03]'
                             }`}
                           >
@@ -315,17 +314,17 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                                     ? undefined
                                     : { fontFamily: themeFx.headingStyle.fontFamily }
                                 }
-                                className="text-2xl font-bold tracking-[0.22em] text-center"
+                                className="text-[1.3125rem] font-semibold leading-[1.3] text-center"
                               >
                                 {slot.fallbackSymbol}
                               </div>
                             )}
                           </div>
                           <div className="p-5 space-y-1 border-t border-current/10">
-                            <div className="text-xs font-semibold uppercase tracking-[0.14em]">
+                            <div className="text-[1rem] font-semibold leading-[1.35]">
                               {slot.label}
                             </div>
-                            <p className="text-xs opacity-70">{slot.caption}</p>
+                            <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-70">{slot.caption}</p>
                           </div>
                         </div>
                       ))}
@@ -342,11 +341,11 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                     className={`mx-auto ${containerClass} px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center`}
                   >
                     <div className="lg:col-span-6 space-y-4">
-                      <div className="text-xs uppercase tracking-[0.18em] opacity-60">03 / Proportions</div>
-                      <h2 style={themeFx.headingStyle} className="text-2xl sm:text-3xl font-semibold">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60 tabular-nums">03 / Proportions</div>
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Logo Construction & Clear Space')}
                       </h2>
-                      <p className="text-sm opacity-80 leading-relaxed">
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-80">
                         {String(
                           content.clearSpaceRule ||
                             'Preserve 1x emblem height on all four sides of the logo mark.'
@@ -354,18 +353,18 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                       </p>
                       <div className="grid grid-cols-2 gap-4 pt-2">
                         <div style={themeFx.surfaceStyle} className="rounded-xl border border-current/10 p-4">
-                          <div className="text-[11px] uppercase tracking-[0.12em] opacity-60">
+                          <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">
                             Digital Minimum
                           </div>
-                          <div className="text-sm font-mono font-semibold mt-1">
+                          <div className="text-[0.9375rem] font-semibold leading-[1.5] mt-1 tabular-nums">
                             {String(content.minDigitalPx || '96 px')}
                           </div>
                         </div>
                         <div style={themeFx.surfaceStyle} className="rounded-xl border border-current/10 p-4">
-                          <div className="text-[11px] uppercase tracking-[0.12em] opacity-60">
+                          <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">
                             Print Minimum
                           </div>
-                          <div className="text-sm font-mono font-semibold mt-1">
+                          <div className="text-[0.9375rem] font-semibold leading-[1.5] mt-1 tabular-nums">
                             {String(content.minPrintMm || '24 mm')}
                           </div>
                         </div>
@@ -385,10 +384,10 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                           <line x1="20" y1="125" x2="340" y2="125" stroke="currentColor" strokeOpacity="0.18" />
                           <line x1="65" y1="20" x2="65" y2="160" stroke="currentColor" strokeOpacity="0.18" />
                           <line x1="295" y1="20" x2="295" y2="160" stroke="currentColor" strokeOpacity="0.18" />
-                          <text x="42" y="94" fill="currentColor" opacity="0.6" fontSize="11" fontFamily="monospace">
+                          <text x="42" y="94" fill="currentColor" opacity="0.6" fontSize="12" fontFamily="Source Sans 3, sans-serif">
                             1x
                           </text>
-                          <text x="172" y="42" fill="currentColor" opacity="0.6" fontSize="11" fontFamily="monospace">
+                          <text x="172" y="42" fill="currentColor" opacity="0.6" fontSize="12" fontFamily="Source Sans 3, sans-serif">
                             1x
                           </text>
                           <text
@@ -397,10 +396,10 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                             textAnchor="middle"
                             fill="currentColor"
                             fontSize="20"
-                            fontWeight="700"
-                            letterSpacing="6"
+                            fontWeight="600"
+                            fontFamily="Source Sans 3, sans-serif"
                           >
-                            {(project.title || 'BRAND').slice(0, 10).toUpperCase()}
+                            {(project.title || 'Brand').slice(0, 12)}
                           </text>
                         </svg>
                       </div>
@@ -418,12 +417,12 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-8`}>
                     <div className="space-y-1">
-                      <div className="text-xs uppercase tracking-[0.18em] opacity-60">04 / Color System</div>
-                      <h2 style={themeFx.headingStyle} className="text-2xl sm:text-3xl font-semibold">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60 tabular-nums">04 / Color System</div>
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Color Architecture')}
                       </h2>
                       {Boolean(content.subheading) && (
-                        <p className="text-xs sm:text-sm opacity-70">{String(content.subheading)}</p>
+                        <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-70">{String(content.subheading)}</p>
                       )}
                     </div>
 
@@ -440,17 +439,17 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                           />
                           <div className="p-4 space-y-2">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-sm font-semibold">{swatch.name}</span>
-                              <span className="text-[10px] uppercase tracking-[0.14em] opacity-60 font-mono">
+                              <span className="text-[1rem] font-semibold leading-[1.35]">{swatch.name}</span>
+                              <span className="text-[0.75rem] font-medium leading-[1.35] opacity-60 capitalize">
                                 {swatch.role}
                               </span>
                             </div>
-                            <div className="flex items-center justify-between text-xs font-mono opacity-80">
+                            <div className="flex items-center justify-between text-[0.75rem] font-medium leading-[1.35] opacity-80 tabular-nums">
                               <span>{swatch.hex.toUpperCase()}</span>
                               <button
                                 type="button"
                                 onClick={() => handleCopyHex(swatch.hex.toUpperCase())}
-                                className="inline-flex items-center gap-1 opacity-75 hover:opacity-100"
+                                className="inline-flex items-center gap-1 opacity-75 hover:opacity-100 text-[0.75rem] font-semibold leading-[1.2]"
                                 title="Copy HEX code"
                               >
                                 {copiedHex === swatch.hex.toUpperCase() ? (
@@ -466,11 +465,11 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                                 )}
                               </button>
                             </div>
-                            <div className="text-[11px] font-mono opacity-65">
+                            <div className="text-[0.75rem] font-medium leading-[1.35] opacity-65 tabular-nums">
                               RGB ({hexToRgbString(swatch.hex)})
                             </div>
                             {swatch.usageNote && (
-                              <div className="text-[11px] opacity-70 pt-1">{swatch.usageNote}</div>
+                              <div className="text-[0.8125rem] font-normal leading-[1.5] opacity-70 pt-1">{swatch.usageNote}</div>
                             )}
                           </div>
                         </div>
@@ -486,36 +485,35 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-8`}>
                     <div className="space-y-1">
-                      <div className="text-xs uppercase tracking-[0.18em] opacity-60">05 / Typography</div>
-                      <h2 style={themeFx.headingStyle} className="text-2xl sm:text-3xl font-semibold">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60 tabular-nums">05 / Typography</div>
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Brand Typography')}
                       </h2>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div style={themeFx.surfaceStyle} className="rounded-2xl border border-current/10 p-6 space-y-4">
-                        <div className="text-xs uppercase tracking-[0.14em] opacity-60">Display Typeface</div>
-                        <div style={themeFx.headingStyle} className="text-4xl font-semibold tracking-tight">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">Display Typeface</div>
+                        <div style={themeFx.headingStyle} className="text-[1.875rem] font-semibold leading-[1.2] tracking-[-0.01em]">
                           Aa Bb Cc Dd
                         </div>
-                        <div className="text-sm font-semibold">{String(content.displayFontName || 'Display Serif')}</div>
-                        <p className="text-xs opacity-70">{String(content.displayFontRole || '')}</p>
+                        <div className="text-[1rem] font-semibold leading-[1.35]">{String(content.displayFontName || 'Source Sans 3')}</div>
+                        <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-70">{String(content.displayFontRole || '')}</p>
                       </div>
 
                       <div style={themeFx.surfaceStyle} className="rounded-2xl border border-current/10 p-6 space-y-4">
-                        <div className="text-xs uppercase tracking-[0.14em] opacity-60">Body & UI Typeface</div>
-                        <div className="text-2xl font-medium">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">Body & UI Typeface</div>
+                        <div className="text-[1.3125rem] font-semibold leading-[1.3] tabular-nums">
                           The quick brown fox jumps — 0123456789
                         </div>
-                        <div className="text-sm font-semibold">{String(content.bodyFontName || 'Plus Jakarta Sans')}</div>
-                        <p className="text-xs opacity-70">{String(content.bodyFontRole || '')}</p>
+                        <div className="text-[1rem] font-semibold leading-[1.35]">{String(content.bodyFontName || 'Source Sans 3')}</div>
+                        <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-70">{String(content.bodyFontRole || '')}</p>
                       </div>
                     </div>
 
                     {Boolean(content.specimenQuote) && (
                       <blockquote
-                        style={themeFx.headingStyle}
-                        className="text-xl sm:text-2xl italic opacity-85 border-l-2 border-current/30 pl-5 py-1"
+                        className="font-editorial text-[1.125rem] font-normal leading-[1.6] italic opacity-90 border-y border-current/15 py-5"
                       >
                         &ldquo;{String(content.specimenQuote)}&rdquo;
                       </blockquote>
@@ -548,8 +546,8 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-8`}>
                     <div className="space-y-1">
-                      <div className="text-xs uppercase tracking-[0.18em] opacity-60">06 / Applications</div>
-                      <h2 style={themeFx.headingStyle} className="text-2xl sm:text-3xl font-semibold">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60 tabular-nums">06 / Applications</div>
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Brand Applications & Mockups')}
                       </h2>
                     </div>
@@ -568,8 +566,8 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                             className="w-full h-full object-cover"
                           />
                           <div className="p-5 space-y-1.5">
-                            <div className="text-sm font-semibold">{card.title}</div>
-                            <p className="text-xs opacity-70 leading-relaxed">{card.note}</p>
+                            <div className="text-[1rem] font-semibold leading-[1.35]">{card.title}</div>
+                            <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-70">{card.note}</p>
                           </div>
                         </div>
                       ))}
@@ -584,11 +582,11 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
                     <div className="space-y-1">
-                      <div className="text-xs uppercase tracking-[0.18em] opacity-60">07 / Documentation</div>
-                      <h2 style={themeFx.headingStyle} className="text-2xl sm:text-3xl font-semibold">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60 tabular-nums">07 / Documentation</div>
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Brand Guidelines Document & Vector Suite')}
                       </h2>
-                      <p className="text-sm opacity-75">{String(content.summary || '')}</p>
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-75">{String(content.summary || '')}</p>
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -602,10 +600,10 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                             <div className="flex items-center gap-3 min-w-0">
                               <FileText className="w-5 h-5 shrink-0 opacity-75" />
                               <div className="min-w-0">
-                                <div className="text-sm font-semibold truncate">
+                                <div className="text-[1rem] font-semibold leading-[1.35] truncate">
                                   {doc.file?.display_name || doc.file?.original_filename}
                                 </div>
-                                <div className="text-xs font-mono opacity-60">
+                                <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60 tabular-nums">
                                   {doc.file?.file_extension} · {formatBytesCompact(doc.file?.file_size_bytes)}
                                 </div>
                               </div>
@@ -615,7 +613,7 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                                 href={doc.file.preview_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-xs font-semibold underline shrink-0"
+                                className="inline-flex items-center gap-1 text-[0.875rem] font-semibold leading-[1.2] underline shrink-0"
                               >
                                 <span>Inspect</span>
                                 <ExternalLink className="w-3 h-3" />
@@ -626,7 +624,7 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                       ) : (
                         <div
                           style={themeFx.surfaceStyle}
-                          className="rounded-xl border border-current/10 p-5 text-xs opacity-75 md:col-span-2"
+                          className="rounded-xl border border-current/10 p-5 text-[0.8125rem] font-normal leading-[1.5] opacity-75 md:col-span-2"
                         >
                           Supported vector &amp; guideline master specifications: SVG, PNG, PDF, PSD, AI (attach your Brand Guidelines PDF in Media Library to link a live preview).
                         </div>
@@ -646,20 +644,20 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                     className="rounded-2xl border border-current/10 p-8 sm:p-10 flex flex-col md:flex-row md:items-center justify-between gap-6"
                   >
                     <div className="space-y-1.5 max-w-xl">
-                      <div className="text-xs uppercase tracking-[0.18em] opacity-60">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">
                         {brand_profile.studioName || studio.name}
                       </div>
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-semibold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Identity System Complete')}
                       </h2>
-                      <p className="text-sm opacity-75">{String(content.body || brand_profile.creatorBio)}</p>
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-75">{String(content.body || brand_profile.creatorBio)}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 shrink-0">
                       {(brand_profile.contactEmail || studio.contact_email) && (
                         <a
                           href={`mailto:${brand_profile.contactEmail || studio.contact_email}`}
                           style={themeFx.buttonStyle}
-                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold"
+                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2]"
                         >
                           <Mail className="w-3.5 h-3.5" />
                           <span>Contact Brand Studio</span>
@@ -670,7 +668,7 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                           href={contactHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-xs font-medium"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2]"
                         >
                           <span>Studio Website</span>
                           <ExternalLink className="w-3.5 h-3.5" />

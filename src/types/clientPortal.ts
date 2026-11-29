@@ -1,5 +1,6 @@
 import type { ProjectStatus, TemplateCategory } from './database';
 import type { PublicWebsitePayload } from './websiteBuilder';
+import type { EffectiveDownloadEvaluation } from './delivery';
 
 export type DeliverableVisibilityStatus = 'preview_only' | 'downloadable' | 'hidden';
 export type InvitationStatus = 'pending' | 'accepted' | 'expired' | 'revoked' | 'declined';
@@ -196,6 +197,13 @@ export interface ClientDeliverableItem {
   preview_url: string | null;
   poster_url: string | null;
   created_at: string;
+  download_evaluation?: EffectiveDownloadEvaluation | null;
+}
+
+export interface ClientProjectDeliverySummary {
+  zipDownloadEnabled: boolean;
+  defaultExpiration: string | null;
+  deliveryInstructions: string | null;
 }
 
 export interface ClientProjectExperiencePayload {
@@ -225,6 +233,7 @@ export interface ClientProjectExperiencePayload {
   };
   website: PublicWebsitePayload | null;
   deliverables: ClientDeliverableItem[];
+  deliverySummary?: ClientProjectDeliverySummary;
   accessType: string;
 }
 
@@ -260,5 +269,6 @@ export interface GuestAccessVerifyPayload {
   project?: ClientProjectExperiencePayload['project'];
   website?: PublicWebsitePayload | null;
   deliverables?: ClientDeliverableItem[];
+  deliverySummary?: ClientProjectDeliverySummary;
   error?: string;
 }

@@ -1,9 +1,15 @@
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from 'crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createSignedDownloadUrl, headStorageObject, isSupabaseStorageConfigured } from './supabaseStorage.ts';
+import { createSignedDownloadUrl, isSupabaseStorageConfigured } from './supabaseStorage.ts';
 import { hashIpAddress } from './fileSecurity.ts';
 import { hydrateWebsiteMedia } from './websiteRoutes.ts';
+import {
+  authorizeAndSignSingleDownload,
+  loadProjectDownloadContext,
+  resolveEffectiveFileDownloadPolicy,
+} from './deliveryService.ts';
+import { registerGuestSessionProofValidator } from './deliveryRoutes.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -236,8 +242,20 @@ async function ensureClientProfileRow(
 
 async function hydrateClientDeliverables(
   client: SupabaseClient,
-  projectId: string
-): Promise<Array<Record<string, unknown>>> {
+  projectId: string,
+  options?: {
+    workspaceId?: string;
+    clientUserId?: string | null;
+    guestExpiresAt?: string | null;
+  }
+): Promise<{
+  deliverables: Array<Record<string, unknown>>;
+  deliverySummary: {
+    zipDownloadEnabled: boolean;
+    defaultExpiration: string | null;
+    deliveryInstructions: string | null;
+  };
+}> {
   const { data: visRows } = await client
     .from('project_client_visible_files')
     .select('file_id, visibility_status, created_at')
@@ -245,16 +263,40 @@ async function hydrateClientDeliverables(
     .in('visibility_status', ['preview_only', 'downloadable'])
     .order('created_at', { ascending: false });
 
-  if (!visRows || visRows.length === 0) return [];
+  let workspaceId = options?.workspaceId ?? '';
+  if (!workspaceId) {
+    const { data: pRow } = await client
+      .from('projects')
+      .select('workspace_id')
+      .eq('id', projectId)
+      .maybeSingle();
+    workspaceId = String(pRow?.workspace_id || '');
+  }
+
+  if (!visRows || visRows.length === 0) {
+    const emptyCtx = workspaceId
+      ? await loadProjectDownloadContext(client, projectId, workspaceId, [])
+      : null;
+    return {
+      deliverables: [],
+      deliverySummary: {
+        zipDownloadEnabled: Boolean(
+          emptyCtx?.projectSettings.zip_download_enabled && emptyCtx?.projectSettings.downloads_enabled
+        ),
+        defaultExpiration: emptyCtx?.projectSettings.default_expiration ?? null,
+        deliveryInstructions: emptyCtx?.projectSettings.delivery_instructions ?? null,
+      },
+    };
+  }
 
   const fileIds = visRows.map((r) => String(r.file_id));
   const visMap = new Map(visRows.map((r) => [String(r.file_id), String(r.visibility_status)]));
 
-  const [{ data: files }, { data: derivatives }] = await Promise.all([
+  const [{ data: files }, { data: derivatives }, deliveryCtx] = await Promise.all([
     client
       .from('project_files')
       .select(
-        'id, original_filename, display_name, file_extension, mime_type, file_size_bytes, version_number, file_category, sha256_checksum, storage_status, storage_key, created_at, deleted_at, metadata_json'
+        'id, workspace_id, original_filename, display_name, file_extension, mime_type, file_size_bytes, version_number, file_category, sha256_checksum, storage_status, storage_key, created_at, deleted_at, metadata_json'
       )
       .in('id', fileIds)
       .eq('project_id', projectId)
@@ -265,6 +307,9 @@ async function hydrateClientDeliverables(
       .select('original_file_id, derivative_type, storage_key, mime_type, processing_status')
       .in('original_file_id', fileIds)
       .eq('processing_status', 'ready'),
+    workspaceId
+      ? loadProjectDownloadContext(client, projectId, workspaceId, fileIds)
+      : Promise.resolve(null),
   ]);
 
   const derivMap = new Map<string, Array<Record<string, unknown>>>();
@@ -332,6 +377,29 @@ async function hydrateClientDeliverables(
         posterUrl = sp.url;
       }
 
+      const fid = String(f.id);
+      const versionNumber = Number(f.version_number ?? 1);
+      const visStatus = (visMap.get(fid) || 'preview_only') as 'preview_only' | 'downloadable';
+
+      const evaluation = deliveryCtx
+        ? resolveEffectiveFileDownloadPolicy({
+            file: {
+              id: fid,
+              version_number: versionNumber,
+              storage_status: String(f.storage_status || ''),
+              storage_key: (f.storage_key as string | null) ?? null,
+              deleted_at: (f.deleted_at as string | null) ?? null,
+            },
+            visibilityStatus: visStatus,
+            projectSettings: deliveryCtx.projectSettings,
+            fileSettings: deliveryCtx.fileSettingsMap.get(fid) ?? null,
+            approval: deliveryCtx.approvalMap.get(`${fid}:${versionNumber}`) ?? null,
+            entitlements: deliveryCtx.entitlements,
+            clientUserId: options?.clientUserId ?? null,
+            guestExpiresAt: options?.guestExpiresAt ?? null,
+          })
+        : null;
+
       return {
         id: f.id,
         original_filename: f.original_filename,
@@ -339,18 +407,28 @@ async function hydrateClientDeliverables(
         file_extension: f.file_extension,
         mime_type: f.mime_type,
         file_size_bytes: Number(f.file_size_bytes ?? 0),
-        version_number: Number(f.version_number ?? 1),
+        version_number: versionNumber,
         file_category: f.file_category,
         sha256_checksum: f.sha256_checksum,
-        visibility_status: visMap.get(String(f.id)) || 'preview_only',
+        visibility_status: visStatus,
         preview_url: previewUrl,
         poster_url: posterUrl,
         created_at: f.created_at,
+        download_evaluation: evaluation,
       };
     })
   );
 
-  return hydrated;
+  return {
+    deliverables: hydrated,
+    deliverySummary: {
+      zipDownloadEnabled: Boolean(
+        deliveryCtx?.projectSettings.zip_download_enabled && deliveryCtx?.projectSettings.downloads_enabled
+      ),
+      defaultExpiration: deliveryCtx?.projectSettings.default_expiration ?? null,
+      deliveryInstructions: deliveryCtx?.projectSettings.delivery_instructions ?? null,
+    },
+  };
 }
 
 async function loadPublishedWebsitePayload(
@@ -422,6 +500,7 @@ export function createClientPortalRouter({
   requireSupabaseUser,
 }: ClientPortalRouterDeps) {
   const router = Router();
+  registerGuestSessionProofValidator(verifyGuestSessionProof);
 
   function readPrivilegedOrUserClient(req: ClientPortalAuthRequest): SupabaseClient | null {
     return getSupabaseAdmin() ?? getSupabaseForRequest(req);
@@ -1202,6 +1281,40 @@ export function createClientPortalRouter({
           return;
         }
 
+        // Synchronize file_download_settings cleanly when toggled via Client Access UI
+        await Promise.all(
+          validRows.map((row: { file_id: string; visibility_status: string }) => {
+            if (row.visibility_status === 'preview_only') {
+              return client.from('file_download_settings').upsert(
+                {
+                  file_id: row.file_id,
+                  project_id: projectId,
+                  workspace_id: accessCtx.workspace.id,
+                  override_project_default: true,
+                  downloads_enabled: false,
+                  permission_mode: 'disabled',
+                  approval_required: false,
+                  payment_required: false,
+                  updated_by: req.authUser!.id,
+                },
+                { onConflict: 'file_id' }
+              );
+            }
+            if (row.visibility_status === 'downloadable') {
+              return client
+                .from('file_download_settings')
+                .update({
+                  downloads_enabled: true,
+                  override_project_default: false,
+                  updated_by: req.authUser!.id,
+                })
+                .eq('file_id', row.file_id)
+                .eq('permission_mode', 'disabled');
+            }
+            return Promise.resolve();
+          })
+        );
+
         const releasedCount = validRows.filter(
           (r: { visibility_status: string }) => r.visibility_status !== 'hidden'
         ).length;
@@ -1486,7 +1599,7 @@ export function createClientPortalRouter({
         return;
       }
 
-      const [{ data: project }, { data: studio }, website, deliverables] = await Promise.all([
+      const [{ data: project }, { data: studio }, website, deliverablesBundle] = await Promise.all([
         reader
           .from('projects')
           .select(
@@ -1501,7 +1614,10 @@ export function createClientPortalRouter({
           .eq('id', grant.workspace_id)
           .maybeSingle(),
         loadPublishedWebsitePayload(reader, projectId),
-        hydrateClientDeliverables(reader, projectId),
+        hydrateClientDeliverables(reader, projectId, {
+          workspaceId: String(grant.workspace_id),
+          clientUserId: req.authUser.id,
+        }),
       ]);
 
       if (!project || !studio) {
@@ -1543,13 +1659,14 @@ export function createClientPortalRouter({
           accent_color: studio.accent_color || '#B7D96C',
         },
         website,
-        deliverables,
+        deliverables: deliverablesBundle.deliverables,
+        deliverySummary: deliverablesBundle.deliverySummary,
         accessType: grant.access_type,
       });
     }
   );
 
-  // Client Deliverable Download (Enforces active access + visibility_status === 'downloadable' + Phase 3 Zero-Loss SHA-256 original file)
+  // Client Deliverable Download (Enforces Phase 7 Policy Engine, Precedence, Version Approval, Payment Entitlement & Zero-Loss Integrity)
   router.get(
     '/client/projects/:projectId/files/:fileId/download',
     requireSupabaseUser,
@@ -1571,19 +1688,13 @@ export function createClientPortalRouter({
         return;
       }
 
-      const [{ data: grant }, { data: visRow }, { data: file }] = await Promise.all([
+      const [{ data: grant }, { data: file }] = await Promise.all([
         reader
           .from('project_client_access')
           .select('id, workspace_id')
           .eq('project_id', projectId)
           .eq('client_user_id', req.authUser.id)
           .eq('access_status', 'active')
-          .maybeSingle(),
-        reader
-          .from('project_client_visible_files')
-          .select('visibility_status')
-          .eq('project_id', projectId)
-          .eq('file_id', fileId)
           .maybeSingle(),
         reader
           .from('project_files')
@@ -1599,59 +1710,44 @@ export function createClientPortalRouter({
         res.status(403).json({ error: 'Access denied.' });
         return;
       }
-      if (!visRow || visRow.visibility_status === 'hidden') {
-        res.status(404).json({ error: 'Deliverable is not available in this client portal.' });
-        return;
-      }
-      if (visRow.visibility_status !== 'downloadable') {
-        res.status(403).json({
-          error: 'This deliverable is currently preview-only. Original downloads have not been enabled by the creator.',
-        });
-        return;
-      }
       if (!file || !file.storage_key) {
         res.status(404).json({ error: 'Original file not found.' });
         return;
       }
 
-      const head = await headStorageObject(reader, String(file.storage_key));
-      if (!head.exists) {
-        res.status(404).json({ error: 'Original file binary missing in private storage bucket.' });
+      const authz = await authorizeAndSignSingleDownload(reader, {
+        projectId,
+        workspaceId: String(grant.workspace_id),
+        file: file as Record<string, unknown>,
+        clientUserId: req.authUser.id,
+        requesterLabel: req.authUser.email || 'Authenticated Client',
+        ipHash: hashIpAddress(req.ip),
+        userAgentSummary: String(req.headers['user-agent'] || '').slice(0, 180),
+      });
+
+      if (!authz.allowed) {
+        res.status(authz.httpStatus).json({ error: authz.error });
         return;
       }
 
-      const signed = await createSignedDownloadUrl(reader, {
-        storagePath: String(file.storage_key),
-        originalFilename: String(file.original_filename),
-        forceAttachment: true,
-        expiresInSeconds: 300,
+      await reader.from('client_access_logs').insert({
+        project_id: projectId,
+        workspace_id: grant.workspace_id,
+        client_user_id: req.authUser.id,
+        access_action: 'client_original_downloaded',
+        metadata_json: {
+          fileId: file.id,
+          filename: authz.originalFilename,
+          versionNumber: authz.versionNumber,
+        },
       });
 
-      await Promise.all([
-        reader.from('file_download_logs').insert({
-          file_id: file.id,
-          project_id: projectId,
-          workspace_id: file.workspace_id,
-          user_id: req.authUser.id,
-          download_type: 'original',
-          ip_hash: hashIpAddress(req.ip),
-          user_agent_summary: String(req.headers['user-agent'] || '').slice(0, 180),
-        }),
-        reader.from('client_access_logs').insert({
-          project_id: projectId,
-          workspace_id: grant.workspace_id,
-          client_user_id: req.authUser.id,
-          access_action: 'client_original_downloaded',
-          metadata_json: { fileId: file.id, filename: file.original_filename },
-        }),
-      ]);
-
       res.json({
-        url: signed.url,
-        expiresAt: signed.expiresAt,
-        originalFilename: file.original_filename,
-        fileSizeBytes: file.file_size_bytes,
-        sha256Checksum: file.sha256_checksum,
+        url: authz.url,
+        expiresAt: authz.expiresAt,
+        originalFilename: authz.originalFilename,
+        fileSizeBytes: authz.fileSizeBytes,
+        sha256Checksum: authz.sha256Checksum,
       });
     }
   );
@@ -2408,7 +2504,11 @@ export function createClientPortalRouter({
     }
 
     const sessionProof = signGuestSessionProof(String(guest.id), tokenHash, 3600);
-    const deliverables = await hydrateClientDeliverables(admin, String(guest.project_id));
+    const deliverablesBundle = await hydrateClientDeliverables(admin, String(guest.project_id), {
+      workspaceId: String(guest.workspace_id),
+      clientUserId: null,
+      guestExpiresAt: (guest.expires_at as string | null) ?? null,
+    });
 
     await admin.from('client_access_logs').insert({
       project_id: guest.project_id,
@@ -2448,11 +2548,12 @@ export function createClientPortalRouter({
         updated_at: project.updated_at,
       },
       website,
-      deliverables,
+      deliverables: deliverablesBundle.deliverables,
+      deliverySummary: deliverablesBundle.deliverySummary,
     });
   });
 
-  // Guest Original File Download (enforces valid session proof, unpublished block, non-revoked/non-expired, and visibility_status === 'downloadable')
+  // Guest Original File Download (enforces Phase 7 Policy Engine, guest session proof, unpublished block, non-revoked/non-expired)
   router.get('/guest-access/:token/files/:fileId/download', async (req: Request, res: Response) => {
     const rawToken = String(req.params.token || '').trim();
     const fileId = String(req.params.fileId || '').trim();
@@ -2491,22 +2592,16 @@ export function createClientPortalRouter({
       }
     }
 
-    const [{ data: project }, { data: website }, { data: visRow }, { data: file }] = await Promise.all([
+    const [{ data: project }, { data: website }, { data: file }] = await Promise.all([
       admin
         .from('projects')
-        .select('id, status, is_published')
+        .select('id, workspace_id, status, is_published')
         .eq('id', guest.project_id)
         .maybeSingle(),
       admin
         .from('project_websites')
         .select('website_status')
         .eq('project_id', guest.project_id)
-        .maybeSingle(),
-      admin
-        .from('project_client_visible_files')
-        .select('visibility_status')
-        .eq('project_id', guest.project_id)
-        .eq('file_id', fileId)
         .maybeSingle(),
       admin
         .from('project_files')
@@ -2524,43 +2619,46 @@ export function createClientPortalRouter({
       return;
     }
 
-    if (!visRow || visRow.visibility_status !== 'downloadable' || !file || !file.storage_key) {
-      res.status(403).json({ error: 'This deliverable is not authorized for guest download.' });
+    if (!file || !file.storage_key) {
+      res.status(404).json({ error: 'Original deliverable not found.' });
       return;
     }
 
-    const signed = await createSignedDownloadUrl(admin, {
-      storagePath: String(file.storage_key),
-      originalFilename: String(file.original_filename),
-      forceAttachment: true,
-      expiresInSeconds: 300,
+    const authz = await authorizeAndSignSingleDownload(admin, {
+      projectId: String(guest.project_id),
+      workspaceId: String(guest.workspace_id),
+      file: file as Record<string, unknown>,
+      clientUserId: null,
+      guestAccessId: String(guest.id),
+      guestExpiresAt: (guest.expires_at as string | null) ?? null,
+      requesterLabel: `Guest (${String(guest.label || 'Guest Link')})`,
+      ipHash: hashIpAddress(req.ip),
+      userAgentSummary: String(req.headers['user-agent'] || '').slice(0, 180),
     });
 
-    await Promise.all([
-      admin.from('file_download_logs').insert({
-        file_id: file.id,
-        project_id: guest.project_id,
-        workspace_id: file.workspace_id,
-        user_id: null,
-        download_type: 'original',
-        ip_hash: hashIpAddress(req.ip),
-        user_agent_summary: String(req.headers['user-agent'] || '').slice(0, 180),
-      }),
-      admin.from('client_access_logs').insert({
-        project_id: guest.project_id,
-        workspace_id: guest.workspace_id,
-        guest_access_id: guest.id,
-        access_action: 'guest_original_downloaded',
-        metadata_json: { fileId: file.id, filename: file.original_filename },
-      }),
-    ]);
+    if (!authz.allowed) {
+      res.status(authz.httpStatus).json({ error: authz.error });
+      return;
+    }
+
+    await admin.from('client_access_logs').insert({
+      project_id: guest.project_id,
+      workspace_id: guest.workspace_id,
+      guest_access_id: guest.id,
+      access_action: 'guest_original_downloaded',
+      metadata_json: {
+        fileId: file.id,
+        filename: authz.originalFilename,
+        versionNumber: authz.versionNumber,
+      },
+    });
 
     res.json({
-      url: signed.url,
-      expiresAt: signed.expiresAt,
-      originalFilename: file.original_filename,
-      fileSizeBytes: file.file_size_bytes,
-      sha256Checksum: file.sha256_checksum,
+      url: authz.url,
+      expiresAt: authz.expiresAt,
+      originalFilename: authz.originalFilename,
+      fileSizeBytes: authz.fileSizeBytes,
+      sha256Checksum: authz.sha256Checksum,
     });
   });
 

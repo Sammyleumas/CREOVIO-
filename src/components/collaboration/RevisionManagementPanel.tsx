@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
-  AlertCircle,
-  CheckCircle2,
   ChevronDown,
   ChevronUp,
   Download,
@@ -27,6 +25,7 @@ import {
   uploadCollaborationAttachment,
   type RevisionPolicySummary,
 } from '../../lib/collaborationApi';
+import { Button, NotificationBanner, StatusIndicator } from '../ui';
 import { formatDateShort, formatRelativeTime } from '../workspace/helpers';
 
 interface RevisionManagementPanelProps {
@@ -251,56 +250,60 @@ export function RevisionManagementPanel({
   return (
     <div className="space-y-6">
       {/* Allowance & Controls Header */}
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs text-[#6C706C] dark:text-[#9CA19C]">
-            <RotateCcw className="w-3.5 h-3.5 text-[#567617] dark:text-[#B7D96C]" />
+          <div className="flex items-center gap-2 text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+            <RotateCcw className="w-3.5 h-3.5 text-[#315BDB] dark:text-[#7D9CF4]" />
             <span>Project Revision Allowance</span>
           </div>
           {policy ? (
             <div className="flex flex-wrap items-baseline gap-3">
-              <span className="font-mono text-lg font-bold tabular-nums">
+              <span className="text-[1.3125rem] font-semibold leading-[1.3] tabular-nums text-[#24262B] dark:text-[#F6F3ED]">
                 {policy.revisionsUsed} of {policy.totalRevisionLimit} rounds used
               </span>
-              <span className="text-xs text-[#4F544F] dark:text-[#B8BCB8] font-mono tabular-nums">
+              <span className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE] tabular-nums">
                 &middot; {policy.revisionsRemaining} remaining
               </span>
               {policy.requireRevisionAcknowledgment && (
-                <span className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                   &middot; Creator acknowledgment required
                 </span>
               )}
             </div>
           ) : (
-            <div className="text-sm font-semibold">Loading revision allowance...</div>
+            <div className="text-[0.9375rem] font-normal leading-[1.5]">
+              Loading revision allowance...
+            </div>
           )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           {canManage && (
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="md"
               onClick={() => setPolicyOpen((p) => !p)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2 text-xs font-semibold hover:bg-black/5 dark:hover:bg-white/5"
+              icon={<Settings2 className="w-3.5 h-3.5" />}
             >
-              <Settings2 className="w-3.5 h-3.5" />
-              <span>Revision Policy</span>
-            </button>
+              Revision Policy
+            </Button>
           )}
-          <button
+          <Button
             type="button"
+            variant="primary"
+            size="md"
             disabled={limitReached}
             onClick={() => setCreateOpen((p) => !p)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-45"
+            icon={<Plus className="w-3.5 h-3.5" />}
           >
-            <Plus className="w-3.5 h-3.5" />
-            <span>{limitReached ? 'Revision Limit Reached' : 'Request Revision'}</span>
-          </button>
+            {limitReached ? 'Revision Limit Reached' : 'Request Revision'}
+          </Button>
         </div>
       </div>
 
       {limitReached && policy && (
-        <div className="rounded-xl border border-amber-300 dark:border-amber-700/60 bg-amber-50 dark:bg-amber-950/30 p-4 text-xs text-amber-900 dark:text-amber-200">
+        <div className="rounded-xl border border-[#D77B60]/45 bg-[#D77B60]/12 dark:bg-[#D77B60]/18 p-4 text-[0.8125rem] leading-[1.5] text-[#7F301B] dark:text-[#FAD2C5] tabular-nums">
           All {policy.totalRevisionLimit} included revision rounds have been used on this project.{' '}
           {policy.allowAdditionalRevisions
             ? 'Send a message to the studio creator if you need additional revision rounds granted.'
@@ -309,29 +312,28 @@ export function RevisionManagementPanel({
       )}
 
       {errorMsg && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-3.5 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
-        </div>
+        <NotificationBanner tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
       )}
 
       {infoMsg && (
-        <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-3.5 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{infoMsg}</span>
-        </div>
+        <NotificationBanner tone="success" message={infoMsg} onDismiss={() => setInfoMsg(null)} />
       )}
 
       {/* Creator Policy Settings Form */}
       {policyOpen && canManage && (
         <form
           onSubmit={handleSavePolicy}
-          className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 space-y-4 text-xs"
+          className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-5 space-y-4"
         >
-          <h4 className="font-display text-sm font-bold">Configure Project Revision Allowance</h4>
+          <h4 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+            Configure Project Revision Allowance
+          </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label htmlFor="rev-base-limit" className="block font-medium">
+              <label
+                htmlFor="rev-base-limit"
+                className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]"
+              >
                 Included Revision Rounds
               </label>
               <input
@@ -341,12 +343,15 @@ export function RevisionManagementPanel({
                 max={100}
                 value={limitInput}
                 onChange={(e) => setLimitInput(Math.max(0, Number(e.target.value) || 0))}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 font-mono"
+                className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] tabular-nums focus:outline-none focus:border-[#315BDB]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="rev-extra-granted" className="block font-medium">
+              <label
+                htmlFor="rev-extra-granted"
+                className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]"
+              >
                 Additional Rounds Granted
               </label>
               <input
@@ -356,46 +361,38 @@ export function RevisionManagementPanel({
                 max={50}
                 value={extraRoundsInput}
                 onChange={(e) => setExtraRoundsInput(Math.max(0, Number(e.target.value) || 0))}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 font-mono"
+                className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] tabular-nums focus:outline-none focus:border-[#315BDB]"
               />
             </div>
 
-            <label className="flex items-center gap-2.5 cursor-pointer">
+            <label className="flex items-center gap-2.5 cursor-pointer text-[0.8125rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED]">
               <input
                 type="checkbox"
                 checked={requireAckInput}
                 onChange={(e) => setRequireAckInput(e.target.checked)}
-                className="accent-[#B7D96C]"
+                className="accent-[#315BDB]"
               />
               <span>Require creator acknowledgment before submitting revisions</span>
             </label>
 
-            <label className="flex items-center gap-2.5 cursor-pointer">
+            <label className="flex items-center gap-2.5 cursor-pointer text-[0.8125rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED]">
               <input
                 type="checkbox"
                 checked={allowAdditionalInput}
                 onChange={(e) => setAllowAdditionalInput(e.target.checked)}
-                className="accent-[#B7D96C]"
+                className="accent-[#315BDB]"
               />
               <span>Allow granting additional revision rounds later</span>
             </label>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
-              type="submit"
-              disabled={busy}
-              className="rounded-lg bg-[#B7D96C] px-4 py-2 font-semibold text-[#171918]"
-            >
+            <Button type="submit" variant="primary" size="md" disabled={busy}>
               Save Policy
-            </button>
-            <button
-              type="button"
-              onClick={() => setPolicyOpen(false)}
-              className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3.5 py-2"
-            >
+            </Button>
+            <Button type="button" variant="outline" size="md" onClick={() => setPolicyOpen(false)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -404,12 +401,17 @@ export function RevisionManagementPanel({
       {createOpen && !limitReached && (
         <form
           onSubmit={handleCreateRevision}
-          className="rounded-2xl border border-[#B7D96C] bg-white dark:bg-[#1E211F] p-5 sm:p-6 space-y-4 text-xs"
+          className="rounded-2xl border border-[#315BDB]/50 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-5 sm:p-6 space-y-4"
         >
-          <h4 className="font-display text-base font-bold">Submit New Revision Request</h4>
+          <h4 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+            Submit New Revision Request
+          </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2 space-y-1.5">
-              <label htmlFor="rev-title" className="block font-medium">
+              <label
+                htmlFor="rev-title"
+                className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]"
+              >
                 Revision Title
               </label>
               <input
@@ -420,19 +422,22 @@ export function RevisionManagementPanel({
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Warm up skin tones on hero look & tighten 0:18 cut"
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm"
+                className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal leading-[1.5] focus:outline-none focus:border-[#315BDB]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="rev-file" className="block font-medium">
+              <label
+                htmlFor="rev-file"
+                className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]"
+              >
                 Related Deliverable (Optional)
               </label>
               <select
                 id="rev-file"
                 value={relatedFileId}
                 onChange={(e) => setRelatedFileId(e.target.value)}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2.5"
+                className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2.5 text-[0.9375rem] font-normal leading-[1.5] focus:outline-none focus:border-[#315BDB]"
               >
                 <option value="">General project revision</option>
                 {deliverables.map((d) => (
@@ -444,14 +449,17 @@ export function RevisionManagementPanel({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="rev-priority" className="block font-medium">
+              <label
+                htmlFor="rev-priority"
+                className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]"
+              >
                 Priority
               </label>
               <select
                 id="rev-priority"
                 value={priority}
                 onChange={(e) => setPriority(e.target.value as RevisionPriority)}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2.5"
+                className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2.5 text-[0.9375rem] font-normal leading-[1.5] focus:outline-none focus:border-[#315BDB]"
               >
                 <option value="low">Low</option>
                 <option value="normal">Normal</option>
@@ -461,7 +469,10 @@ export function RevisionManagementPanel({
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">
-              <label htmlFor="rev-desc" className="block font-medium">
+              <label
+                htmlFor="rev-desc"
+                className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]"
+              >
                 Detailed Revision Instructions
               </label>
               <textarea
@@ -472,14 +483,14 @@ export function RevisionManagementPanel({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Specify exact changes, references, or feedback items..."
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm"
+                className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal leading-[1.5] focus:outline-none focus:border-[#315BDB]"
               />
             </div>
 
             <div className="sm:col-span-2 flex flex-wrap items-center gap-3">
-              <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 cursor-pointer hover:border-[#B7D96C]">
+              <label className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.875rem] font-semibold leading-[1.2] cursor-pointer hover:border-[#315BDB] studio-transition">
                 {uploadingAtt ? (
-                  <Upload className="w-3.5 h-3.5 animate-pulse text-[#B7D96C]" />
+                  <Upload className="w-3.5 h-3.5 text-[#315BDB] dark:text-[#7D9CF4]" />
                 ) : (
                   <Paperclip className="w-3.5 h-3.5" />
                 )}
@@ -501,33 +512,27 @@ export function RevisionManagementPanel({
           </div>
 
           <div className="flex items-center gap-2 pt-2">
-            <button
-              type="submit"
-              disabled={busy || uploadingAtt}
-              className="rounded-lg bg-[#B7D96C] px-4 py-2.5 font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-40"
-            >
+            <Button type="submit" variant="primary" size="md" disabled={busy || uploadingAtt}>
               {busy ? 'Submitting...' : 'Submit Revision Request'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCreateOpen(false)}
-              className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3.5 py-2.5"
-            >
+            </Button>
+            <Button type="button" variant="outline" size="md" onClick={() => setCreateOpen(false)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}
 
       {/* Revisions List */}
       {loading ? (
-        <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-10 text-center text-xs text-[#6C706C]">
+        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-10 text-center text-[0.8125rem] leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
           Loading revision requests...
         </div>
       ) : revisions.length === 0 ? (
-        <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-10 text-center space-y-2">
-          <p className="font-display text-sm font-bold">No revision requests yet</p>
-          <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] max-w-md mx-auto">
+        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-10 text-center space-y-2">
+          <p className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+            No revision requests yet
+          </p>
+          <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] max-w-md mx-auto">
             Formal revision rounds track scope usage, assignment, updated deliverables, and immutable status explanations.
           </p>
         </div>
@@ -537,40 +542,49 @@ export function RevisionManagementPanel({
             const historyExpanded = Boolean(expandedHistoryIds[rev.id]);
             const status = rev.revision_status;
             const isEditingStatus = activeTransitionId === rev.id;
+            const statusTone =
+              status === 'completed'
+                ? 'sage'
+                : status === 'changes_requested' || status === 'requested'
+                  ? 'clay'
+                  : status === 'cancelled'
+                    ? 'neutral'
+                    : 'cobalt';
 
             return (
               <div
                 key={rev.id}
-                className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 space-y-4"
+                className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-5 space-y-4"
               >
                 <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                      <span className="font-mono font-bold text-[#567617] dark:text-[#B7D96C] tabular-nums">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2.5 text-[0.75rem] font-medium leading-[1.35]">
+                      <span className="font-semibold text-[#315BDB] dark:text-[#B8CBFF] tabular-nums">
                         Round #{rev.round_number}
                       </span>
-                      <span className="text-[#6C706C] dark:text-[#9CA19C]">&middot;</span>
-                      <span className="font-semibold text-[#171918] dark:text-[#F7F7F4]">
-                        {STATUS_LABELS[status]}
+                      <StatusIndicator label={STATUS_LABELS[status]} tone={statusTone} />
+                      <span className="text-[#5B5F68] dark:text-[#9397A1]">&middot;</span>
+                      <span className="text-[#24262B] dark:text-[#F6F3ED]">
+                        Priority: {PRIORITY_LABELS[rev.priority]}
                       </span>
-                      <span className="text-[#6C706C] dark:text-[#9CA19C]">&middot;</span>
-                      <span>Priority: {PRIORITY_LABELS[rev.priority]}</span>
-                      <span className="text-[#6C706C] dark:text-[#9CA19C]">&middot;</span>
-                      <span className="text-[#6C706C] dark:text-[#9CA19C]">
+                      <span className="text-[#5B5F68] dark:text-[#9397A1]">&middot;</span>
+                      <span className="text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                         Requested by {rev.requested_by_name} ({formatRelativeTime(rev.created_at)})
                       </span>
                     </div>
 
-                    <h4 className="font-display text-base font-bold">{rev.title}</h4>
-                    <p className="text-xs sm:text-sm text-[#4F544F] dark:text-[#B8BCB8] whitespace-pre-line leading-relaxed">
+                    <h4 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+                      {rev.title}
+                    </h4>
+                    <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE] whitespace-pre-line">
                       {rev.description}
                     </p>
 
-                    <div className="flex flex-wrap items-center gap-4 text-xs text-[#6C706C] dark:text-[#9CA19C] pt-1">
+                    <div className="flex flex-wrap items-center gap-4 text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] pt-1">
                       {rev.related_file_name && (
                         <span>
                           Deliverable:{' '}
-                          <strong className="text-[#171918] dark:text-[#F7F7F4]">
+                          <strong className="font-semibold text-[#24262B] dark:text-[#F6F3ED] tabular-nums">
                             {rev.related_file_name}
                             {rev.related_version_number ? ` (v${rev.related_version_number})` : ''}
                           </strong>
@@ -579,7 +593,7 @@ export function RevisionManagementPanel({
                       {rev.assigned_to_name && (
                         <span>
                           Assigned to:{' '}
-                          <strong className="text-[#171918] dark:text-[#F7F7F4]">
+                          <strong className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">
                             {rev.assigned_to_name}
                           </strong>
                         </span>
@@ -593,7 +607,7 @@ export function RevisionManagementPanel({
                               rev.attachment_filename!
                             )
                           }
-                          className="inline-flex items-center gap-1 font-semibold text-[#171918] dark:text-[#B7D96C] hover:underline"
+                          className="inline-flex items-center gap-1 text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#B8CBFF] hover:underline"
                         >
                           <Download className="w-3.5 h-3.5" />
                           <span>{rev.attachment_filename}</span>
@@ -603,10 +617,12 @@ export function RevisionManagementPanel({
                   </div>
 
                   {/* Role-specific Actions */}
-                  <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     {canManage && status !== 'completed' && status !== 'cancelled' && (
-                      <button
+                      <Button
                         type="button"
+                        variant={isEditingStatus ? 'outline' : 'primary'}
+                        size="sm"
                         onClick={() => {
                           setActiveTransitionId(isEditingStatus ? null : rev.id);
                           setTransitionStatus(
@@ -619,44 +635,47 @@ export function RevisionManagementPanel({
                           setTransitionAssignee(rev.assigned_to || '');
                           setTransitionFileId(rev.related_file_id || '');
                         }}
-                        className="rounded-lg bg-[#B7D96C] px-3.5 py-2 font-semibold text-[#171918] hover:bg-[#A6CA5A]"
                       >
                         {isEditingStatus ? 'Close Update' : 'Update Progress'}
-                      </button>
+                      </Button>
                     )}
 
                     {actorRole === 'client' && status === 'submitted_for_review' && (
                       <>
-                        <button
+                        <Button
                           type="button"
+                          variant="primary"
+                          size="sm"
                           disabled={busy}
                           onClick={() => {
                             setActiveTransitionId(rev.id);
                             setTransitionStatus('completed');
                             setTransitionExplanation('Approved revised deliverable.');
                           }}
-                          className="rounded-lg bg-[#B7D96C] px-3.5 py-2 font-semibold text-[#171918]"
                         >
                           Accept &amp; Complete
-                        </button>
-                        <button
+                        </Button>
+                        <Button
                           type="button"
+                          variant="outline"
+                          size="sm"
                           disabled={busy}
                           onClick={() => {
                             setActiveTransitionId(rev.id);
                             setTransitionStatus('changes_requested');
                             setTransitionExplanation('');
                           }}
-                          className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-2 font-semibold"
                         >
                           Request Follow-up Changes
-                        </button>
+                        </Button>
                       </>
                     )}
 
                     {actorRole === 'client' && status === 'requested' && (
-                      <button
+                      <Button
                         type="button"
+                        variant="outline"
+                        size="sm"
                         disabled={busy}
                         onClick={async () => {
                           setBusy(true);
@@ -671,10 +690,10 @@ export function RevisionManagementPanel({
                             setBusy(false);
                           }
                         }}
-                        className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-2 font-medium text-red-700 dark:text-red-300"
+                        className="text-red-700 dark:text-red-300"
                       >
                         Cancel Request
-                      </button>
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -683,17 +702,19 @@ export function RevisionManagementPanel({
                 {isEditingStatus && (
                   <form
                     onSubmit={(e) => void handleTransitionSubmit(e, rev.id)}
-                    className="rounded-xl border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] p-4 space-y-3 text-xs"
+                    className="rounded-xl border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] p-4 space-y-3"
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="space-y-1">
-                        <label className="block font-medium">Next Status</label>
+                        <label className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
+                          Next Status
+                        </label>
                         <select
                           value={transitionStatus}
                           onChange={(e) =>
                             setTransitionStatus(e.target.value as Phase6RevisionStatus)
                           }
-                          className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2.5 py-2 font-semibold"
+                          className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                         >
                           {canManage ? (
                             <>
@@ -715,11 +736,13 @@ export function RevisionManagementPanel({
                       {canManage && (
                         <>
                           <div className="space-y-1">
-                            <label className="block font-medium">Assign Team Member</label>
+                            <label className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
+                              Assign Team Member
+                            </label>
                             <select
                               value={transitionAssignee}
                               onChange={(e) => setTransitionAssignee(e.target.value)}
-                              className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2.5 py-2"
+                              className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                             >
                               <option value="">Unassigned</option>
                               {teamParticipants.map((m) => (
@@ -731,11 +754,13 @@ export function RevisionManagementPanel({
                           </div>
 
                           <div className="space-y-1">
-                            <label className="block font-medium">Link Revised Deliverable</label>
+                            <label className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
+                              Link Revised Deliverable
+                            </label>
                             <select
                               value={transitionFileId}
                               onChange={(e) => setTransitionFileId(e.target.value)}
-                              className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2.5 py-2"
+                              className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                             >
                               <option value="">Keep current deliverable</option>
                               {deliverables.map((d) => (
@@ -750,38 +775,42 @@ export function RevisionManagementPanel({
                     </div>
 
                     <div className="space-y-1">
-                      <label className="block font-medium">Status Note / Explanation</label>
+                      <label className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
+                        Status Note / Explanation
+                      </label>
                       <input
                         type="text"
                         required
                         value={transitionExplanation}
                         onChange={(e) => setTransitionExplanation(e.target.value)}
                         placeholder="Explain what was updated or why status changed..."
-                        className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-3 py-2"
+                        className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5]"
                       />
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <button
+                      <Button
                         type="submit"
+                        variant="primary"
+                        size="sm"
                         disabled={busy || !transitionExplanation.trim()}
-                        className="rounded-lg bg-[#B7D96C] px-3.5 py-2 font-semibold text-[#171918] disabled:opacity-40"
                       >
                         Save Transition
-                      </button>
-                      <button
+                      </Button>
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="sm"
                         onClick={() => setActiveTransitionId(null)}
-                        className="px-3 py-2 font-medium"
                       >
                         Cancel
-                      </button>
+                      </Button>
                     </div>
                   </form>
                 )}
 
                 {/* Revision History Accordion */}
-                <div className="pt-2 border-t border-[#DCDDDA]/60 dark:border-white/10">
+                <div className="pt-2 border-t border-[#E7E5DF]/80 dark:border-white/10">
                   <button
                     type="button"
                     onClick={() =>
@@ -790,7 +819,7 @@ export function RevisionManagementPanel({
                         [rev.id]: !prev[rev.id],
                       }))
                     }
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#4F544F] dark:text-[#B8BCB8] hover:text-[#171918] dark:hover:text-white"
+                    className="inline-flex items-center gap-1.5 text-[0.875rem] font-semibold leading-[1.2] text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-[#F6F3ED] tabular-nums"
                   >
                     {historyExpanded ? (
                       <ChevronUp className="w-3.5 h-3.5" />
@@ -801,21 +830,21 @@ export function RevisionManagementPanel({
                   </button>
 
                   {historyExpanded && (
-                    <div className="mt-3 space-y-2 pl-3 border-l-2 border-[#DCDDDA] dark:border-white/15">
+                    <div className="mt-3 rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED]/60 dark:bg-[#16181C]/60 p-3.5 space-y-2.5">
                       {(rev.history ?? []).map((h) => (
-                        <div key={h.id} className="text-xs space-y-0.5">
+                        <div key={h.id} className="text-[0.8125rem] leading-[1.5] space-y-0.5">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold capitalize">
+                            <span className="font-semibold capitalize text-[#24262B] dark:text-[#F6F3ED]">
                               {h.previous_status
                                 ? `${h.previous_status.replace(/_/g, ' ')} -> `
                                 : ''}
                               {h.new_status.replace(/_/g, ' ')}
                             </span>
-                            <span className="font-mono text-[11px] text-[#6C706C] tabular-nums">
+                            <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                               {formatDateShort(h.created_at)}
                             </span>
                           </div>
-                          <div className="text-[#4F544F] dark:text-[#B8BCB8]">
+                          <div className="text-[#5B5F68] dark:text-[#C5C8CE]">
                             {h.changed_by_name}
                             {h.explanation ? `: ${h.explanation}` : ''}
                           </div>

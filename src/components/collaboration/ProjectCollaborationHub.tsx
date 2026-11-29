@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
-  AlertCircle,
   CheckCircle2,
   Crosshair,
   GitCompare,
@@ -21,6 +20,7 @@ import {
   useProjectCollaborationRealtime,
   type CollaborationRealtimeTable,
 } from '../../hooks/useProjectCollaborationRealtime';
+import { NotificationBanner, StatusIndicator } from '../ui';
 import { ProjectMessagesPanel } from './ProjectMessagesPanel';
 import { FileReviewStudioPanel } from './FileReviewStudioPanel';
 import { RevisionManagementPanel } from './RevisionManagementPanel';
@@ -244,59 +244,70 @@ export function ProjectCollaborationHub({
   return (
     <div className="space-y-6">
       {/* Compact Collaboration Telemetry Bar */}
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 grid grid-cols-2 sm:grid-cols-5 gap-4">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-5 grid grid-cols-2 sm:grid-cols-5 gap-4">
         <div>
-          <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">Unread Messages</div>
-          <div className="font-mono text-xl font-bold tabular-nums mt-0.5">
+          <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+            Unread Messages
+          </div>
+          <div className="text-[1.3125rem] font-semibold leading-[1.3] tabular-nums mt-0.5 text-[#24262B] dark:text-[#F6F3ED]">
             {summary?.unreadMessages ?? 0}
           </div>
         </div>
         <div>
-          <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">Open Feedback</div>
-          <div className="font-mono text-xl font-bold tabular-nums mt-0.5">
+          <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+            Open Feedback
+          </div>
+          <div className="text-[1.3125rem] font-semibold leading-[1.3] tabular-nums mt-0.5 text-[#24262B] dark:text-[#F6F3ED]">
             {openFeedbackTotal}
           </div>
         </div>
         <div>
-          <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">Revisions Remaining</div>
-          <div className="font-mono text-xl font-bold tabular-nums mt-0.5">
+          <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+            Revisions Remaining
+          </div>
+          <div className="text-[1.3125rem] font-semibold leading-[1.3] tabular-nums mt-0.5 text-[#24262B] dark:text-[#F6F3ED]">
             {summary ? `${summary.revisionsRemaining}` : '—'}
           </div>
         </div>
         <div>
-          <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">Awaiting Approval</div>
-          <div className="font-mono text-xl font-bold tabular-nums mt-0.5">
+          <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+            Awaiting Approval
+          </div>
+          <div className="text-[1.3125rem] font-semibold leading-[1.3] tabular-nums mt-0.5 text-[#24262B] dark:text-[#F6F3ED]">
             {summary?.awaitingApprovals ?? 0}
           </div>
         </div>
         <div>
-          <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">Sync Channel</div>
-          <div className="flex items-center gap-1.5 text-xs font-semibold mt-1.5">
-            <span
-              className={`w-2 h-2 rounded-full ${
+          <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+            Sync Channel
+          </div>
+          <div className="mt-1.5">
+            <StatusIndicator
+              label={
                 connectionState === 'connected'
-                  ? 'bg-emerald-500'
+                  ? 'Live Sync'
                   : connectionState === 'reconnecting'
-                    ? 'bg-amber-500'
-                    : 'bg-zinc-400'
-              }`}
+                    ? 'Reconnecting'
+                    : 'Standard Sync'
+              }
+              tone={
+                connectionState === 'connected'
+                  ? 'sage'
+                  : connectionState === 'reconnecting'
+                    ? 'clay'
+                    : 'neutral'
+              }
             />
-            <span className="capitalize">
-              {connectionState === 'connected' ? 'Live Sync' : connectionState}
-            </span>
           </div>
         </div>
       </div>
 
       {errorMsg && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
-        </div>
+        <NotificationBanner tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
       )}
 
       {!hideSubTabs && (
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#DCDDDA] dark:border-white/10">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#E7E5DF] dark:border-white/10">
           {visibleTabs.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -305,16 +316,16 @@ export function ProjectCollaborationHub({
                 key={item.id}
                 type="button"
                 onClick={() => handleSelectTab(item.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2.5 text-[0.875rem] font-medium leading-[1.25] border-b-2 studio-transition whitespace-nowrap shrink-0 ${
                   active
-                    ? 'border-[#171918] dark:border-[#B7D96C] text-[#171918] dark:text-[#B7D96C]'
-                    : 'border-transparent text-[#6C706C] dark:text-[#9CA19C] hover:text-[#171918] dark:hover:text-white'
+                    ? 'border-[#315BDB] dark:border-[#7D9CF4] text-[#315BDB] dark:text-[#B8CBFF] font-semibold'
+                    : 'border-transparent text-[#5B5F68] dark:text-[#9397A1] hover:text-[#24262B] dark:hover:text-[#F6F3ED]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
                 <span>{item.label}</span>
                 {typeof item.count === 'number' && item.count > 0 && (
-                  <span className="font-mono text-[11px] tabular-nums opacity-85">
+                  <span className="text-[0.75rem] font-medium tabular-nums opacity-85">
                     ({item.count})
                   </span>
                 )}
@@ -325,7 +336,7 @@ export function ProjectCollaborationHub({
       )}
 
       {loading && !summary ? (
-        <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-10 text-center text-xs text-[#6C706C] dark:text-[#9CA19C]">
+        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-10 text-center text-[0.8125rem] leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
           Connecting project collaboration workspace...
         </div>
       ) : (

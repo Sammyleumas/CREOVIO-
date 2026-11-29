@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent } from 'react';
 import {
-  AlertCircle,
   Check,
-  CheckCircle2,
   Clock,
   Crosshair,
   Edit2,
@@ -44,6 +42,7 @@ import {
   updateImageAnnotation,
   updateVideoComment,
 } from '../../lib/collaborationApi';
+import { Button, NotificationBanner } from '../ui';
 import { formatFileSize, formatRelativeTime } from '../workspace/helpers';
 
 export type FileReviewSubMode = 'comments' | 'annotations' | 'video' | 'versions';
@@ -414,9 +413,11 @@ export function FileReviewStudioPanel({
 
   if (deliverables.length === 0) {
     return (
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-10 text-center space-y-2">
-        <p className="font-display text-base font-bold">No deliverables available for review</p>
-        <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] max-w-md mx-auto">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-10 text-center space-y-2">
+        <p className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+          No deliverables available for review
+        </p>
+        <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] max-w-md mx-auto">
           {canManage
             ? 'Upload original deliverables in the Deliverables & Vault Files tab to start collecting comments, pinned image annotations, and video timestamp notes.'
             : 'Once the studio shares deliverable files with your portal, you can leave comments, pinned image feedback, and timestamp notes here.'}
@@ -431,11 +432,11 @@ export function FileReviewStudioPanel({
   return (
     <div className="space-y-5">
       {/* Deliverable Selector & Mode Switcher */}
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex-1 min-w-[220px] max-w-md space-y-1">
           <label
             htmlFor="review-deliverable-select"
-            className="block text-[11px] font-medium text-[#6C706C] dark:text-[#9CA19C]"
+            className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]"
           >
             Selected Deliverable
           </label>
@@ -443,7 +444,7 @@ export function FileReviewStudioPanel({
             id="review-deliverable-select"
             value={selectedFileId}
             onChange={(e) => setSelectedFileId(e.target.value)}
-            className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs font-semibold focus:outline-none"
+            className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED] tabular-nums focus:outline-none focus:border-[#315BDB]"
           >
             {deliverables.map((d) => (
               <option key={d.id} value={d.id}>
@@ -467,10 +468,10 @@ export function FileReviewStudioPanel({
                 key={tab.id}
                 type="button"
                 onClick={() => setMode(tab.id as FileReviewSubMode)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[0.875rem] font-semibold leading-[1.2] tabular-nums whitespace-nowrap studio-transition ${
                   active
-                    ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                    : 'border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] hover:bg-black/5 dark:hover:bg-white/5'
+                    ? 'bg-[#315BDB] text-white'
+                    : 'border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] text-[#5B5F68] dark:text-[#C5C8CE] hover:bg-[#24262B]/5 dark:hover:bg-white/5'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -482,37 +483,32 @@ export function FileReviewStudioPanel({
       </div>
 
       {errorMsg && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-3.5 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
-        </div>
+        <NotificationBanner tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />
       )}
 
       {infoMsg && (
-        <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-3.5 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{infoMsg}</span>
-        </div>
+        <NotificationBanner tone="success" message={infoMsg} onDismiss={() => setInfoMsg(null)} />
       )}
 
       {/* MODE 1: FILE COMMENTS + PREVIEW */}
       {mode === 'comments' && activeFile && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-6 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-[#171918] text-[#F7F7F4] overflow-hidden flex flex-col">
-            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between text-xs">
+          <div className="lg:col-span-6 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-[#16181C] text-[#F6F3ED] overflow-hidden flex flex-col">
+            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between text-[0.8125rem] leading-[1.5]">
               <span className="font-semibold truncate">{activeFile.display_name}</span>
-              <span className="font-mono text-[#B7D96C] shrink-0 tabular-nums">
+              <span className="text-[0.75rem] font-medium text-[#7D9CF4] shrink-0 tabular-nums">
                 Version {activeFile.version_number}
               </span>
             </div>
             <div className="flex-1 min-h-[280px] flex items-center justify-center p-4">
               {loadingPreview ? (
-                <span className="text-xs text-[#9CA19C]">Loading signed preview...</span>
+                <span className="text-[0.8125rem] text-[#9397A1]">Loading signed preview...</span>
               ) : previewable && previewUrl ? (
                 isImageFile ? (
                   <img
                     src={previewUrl}
                     alt={activeFile.display_name}
+                    referrerPolicy="no-referrer"
                     className="max-h-[420px] object-contain rounded"
                   />
                 ) : isVideoFile ? (
@@ -524,12 +520,12 @@ export function FileReviewStudioPanel({
                     className="w-full h-[400px] rounded bg-white"
                   />
                 ) : (
-                  <span className="text-xs text-[#9CA19C]">Preview ready.</span>
+                  <span className="text-[0.8125rem] text-[#9397A1]">Preview ready.</span>
                 )
               ) : (
                 <div className="text-center space-y-2 max-w-xs">
-                  <Eye className="w-6 h-6 text-[#9CA19C] mx-auto" />
-                  <p className="text-xs text-[#DCDDDA]">
+                  <Eye className="w-6 h-6 text-[#9397A1] mx-auto" />
+                  <p className="text-[0.8125rem] leading-[1.5] text-[#C5C8CE] tabular-nums">
                     Inline preview unavailable for .{activeExt.toUpperCase()} master format. Comments still attach directly to Version {activeFile.version_number}.
                   </p>
                 </div>
@@ -537,14 +533,14 @@ export function FileReviewStudioPanel({
             </div>
           </div>
 
-          <div className="lg:col-span-6 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 flex flex-col justify-between gap-4">
+          <div className="lg:col-span-6 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-5 flex flex-col justify-between gap-4">
             <div className="space-y-4 max-h-[420px] overflow-y-auto pr-1">
-              <h4 className="font-display text-sm font-bold">
+              <h4 className="text-[1rem] font-semibold leading-[1.35] tabular-nums text-[#24262B] dark:text-[#F6F3ED]">
                 Threaded Deliverable Feedback ({comments.length})
               </h4>
 
               {topLevelComments.length === 0 ? (
-                <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+                <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                   No file comments yet. Leave feedback tied directly to {activeFile.display_name} (v{activeFile.version_number}).
                 </p>
               ) : (
@@ -558,24 +554,26 @@ export function FileReviewStudioPanel({
                     return (
                       <div
                         key={comment.id}
-                        className={`rounded-xl border p-3.5 space-y-2 text-xs ${
+                        className={`rounded-xl border p-3.5 space-y-2 ${
                           comment.comment_status === 'resolved'
-                            ? 'border-[#DCDDDA]/70 dark:border-white/5 bg-[#F7F7F4]/60 dark:bg-[#171918]/50 opacity-75'
-                            : 'border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918]'
+                            ? 'border-[#E7E5DF]/70 dark:border-white/5 bg-[#F6F3ED]/60 dark:bg-[#16181C]/50 opacity-75'
+                            : 'border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-semibold">{comment.author_name}</span>
-                            <span className="font-mono text-[11px] text-[#567617] dark:text-[#B7D96C] tabular-nums">
+                            <span className="text-[0.8125rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+                              {comment.author_name}
+                            </span>
+                            <span className="text-[0.75rem] font-medium leading-[1.35] text-[#315BDB] dark:text-[#B8CBFF] tabular-nums">
                               v{comment.version_number}
                             </span>
                             {isVersionMismatch && (
-                              <span className="text-[10px] text-amber-700 dark:text-amber-300">
+                              <span className="text-[0.75rem] font-medium leading-[1.35] text-[#9A4229] dark:text-[#F5B5A2]">
                                 (Earlier version)
                               </span>
                             )}
-                            <span className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                            <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                               {formatRelativeTime(comment.created_at)}
                             </span>
                           </div>
@@ -584,7 +582,7 @@ export function FileReviewStudioPanel({
                               <button
                                 type="button"
                                 onClick={() => void handleToggleCommentStatus(comment)}
-                                className="text-[11px] font-semibold hover:underline"
+                                className="text-[0.75rem] font-semibold hover:underline text-[#315BDB] dark:text-[#B8CBFF]"
                               >
                                 {comment.comment_status === 'resolved' ? 'Reopen' : 'Resolve'}
                               </button>
@@ -621,39 +619,41 @@ export function FileReviewStudioPanel({
                               rows={2}
                               value={editingCommentText}
                               onChange={(e) => setEditingCommentText(e.target.value)}
-                              className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] p-2 text-xs"
+                              className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] p-2 text-[0.9375rem] font-normal leading-[1.5]"
                             />
                             <div className="flex gap-2">
-                              <button
+                              <Button
                                 type="button"
+                                variant="primary"
+                                size="sm"
                                 onClick={() => void handleSaveCommentEdit(comment.id)}
-                                className="rounded bg-[#B7D96C] px-2.5 py-1 text-[11px] font-semibold text-[#171918]"
                               >
                                 Save
-                              </button>
-                              <button
+                              </Button>
+                              <Button
                                 type="button"
+                                variant="ghost"
+                                size="sm"
                                 onClick={() => setEditingCommentId(null)}
-                                className="text-[11px] font-medium"
                               >
                                 Cancel
-                              </button>
+                              </Button>
                             </div>
                           </div>
                         ) : (
-                          <p className="text-[#171918] dark:text-[#F7F7F4] whitespace-pre-line leading-relaxed">
+                          <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#24262B] dark:text-[#F6F3ED] whitespace-pre-line">
                             {comment.comment_content}
                           </p>
                         )}
 
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span className="capitalize font-medium text-[#6C706C] dark:text-[#9CA19C]">
+                        <div className="flex items-center justify-between text-[0.75rem] font-medium leading-[1.35]">
+                          <span className="capitalize text-[#5B5F68] dark:text-[#9397A1]">
                             Status: {comment.comment_status}
                           </span>
                           <button
                             type="button"
                             onClick={() => setReplyParentId(comment.id)}
-                            className="inline-flex items-center gap-1 font-semibold hover:underline"
+                            className="inline-flex items-center gap-1 font-semibold hover:underline text-[#315BDB] dark:text-[#B8CBFF]"
                           >
                             <Reply className="w-3 h-3" />
                             <span>Reply</span>
@@ -661,16 +661,18 @@ export function FileReviewStudioPanel({
                         </div>
 
                         {replies.length > 0 && (
-                          <div className="pl-3 mt-2 border-l-2 border-[#DCDDDA] dark:border-white/15 space-y-2">
+                          <div className="mt-2 pt-2.5 border-t border-[#E7E5DF] dark:border-white/10 space-y-2">
                             {replies.map((rep) => (
-                              <div key={rep.id} className="space-y-0.5">
-                                <div className="flex items-center justify-between text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
-                                  <span className="font-semibold text-[#171918] dark:text-[#F7F7F4]">
+                              <div key={rep.id} className="space-y-0.5 pl-2">
+                                <div className="flex items-center justify-between text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+                                  <span className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">
                                     {rep.author_name}
                                   </span>
-                                  <span>{formatRelativeTime(rep.created_at)}</span>
+                                  <span className="tabular-nums">
+                                    {formatRelativeTime(rep.created_at)}
+                                  </span>
                                 </div>
-                                <p className="text-[#4F544F] dark:text-[#DCDDDA]">
+                                <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE]">
                                   {rep.comment_content}
                                 </p>
                               </div>
@@ -686,10 +688,10 @@ export function FileReviewStudioPanel({
 
             <form
               onSubmit={handleCreateComment}
-              className="pt-3 border-t border-[#DCDDDA] dark:border-white/10 space-y-2"
+              className="pt-3 border-t border-[#E7E5DF] dark:border-white/10 space-y-2"
             >
               {replyParentId && (
-                <div className="flex items-center justify-between text-[11px] text-[#567617] dark:text-[#B7D96C]">
+                <div className="flex items-center justify-between text-[0.75rem] font-medium leading-[1.35] text-[#315BDB] dark:text-[#B8CBFF]">
                   <span>Replying to thread comment</span>
                   <button
                     type="button"
@@ -706,15 +708,16 @@ export function FileReviewStudioPanel({
                   value={newCommentText}
                   onChange={(e) => setNewCommentText(e.target.value)}
                   placeholder={`Comment on ${activeFile.display_name} (v${activeFile.version_number})...`}
-                  className="flex-1 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs focus:outline-none"
+                  className="flex-1 rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] focus:outline-none focus:border-[#315BDB]"
                 />
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="md"
                   disabled={busy || !newCommentText.trim()}
-                  className="rounded-lg bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-40"
                 >
                   Post
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -724,16 +727,16 @@ export function FileReviewStudioPanel({
       {/* MODE 2: INTERACTIVE IMAGE ANNOTATIONS */}
       {mode === 'annotations' && activeFile && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-[#171918] text-[#F7F7F4] overflow-hidden flex flex-col">
-            <div className="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="lg:col-span-7 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-[#16181C] text-[#F6F3ED] overflow-hidden flex flex-col">
+            <div className="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setAnnotateMode((p) => !p)}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 font-semibold ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap studio-transition ${
                     annotateMode
-                      ? 'bg-[#B7D96C] text-[#171918]'
-                      : 'border border-white/20 text-[#F7F7F4]'
+                      ? 'bg-[#315BDB] text-white'
+                      : 'border border-white/20 text-[#F6F3ED]'
                   }`}
                 >
                   <Pin className="w-3.5 h-3.5" />
@@ -741,7 +744,7 @@ export function FileReviewStudioPanel({
                 </button>
               </div>
 
-              <div className="flex items-center gap-1.5 font-mono">
+              <div className="flex items-center gap-1.5 text-[0.75rem] font-medium">
                 <button
                   type="button"
                   onClick={() => setZoom((z) => (z === 2 ? 1.5 : 1))}
@@ -764,14 +767,16 @@ export function FileReviewStudioPanel({
 
             <div className="flex-1 overflow-auto p-4 flex items-center justify-center min-h-[340px]">
               {!isImageFile ? (
-                <div className="text-center space-y-2 text-xs text-[#DCDDDA] max-w-sm">
-                  <Crosshair className="w-6 h-6 mx-auto text-[#9CA19C]" />
+                <div className="text-center space-y-2 text-[0.8125rem] leading-[1.5] text-[#C5C8CE] max-w-sm">
+                  <Crosshair className="w-6 h-6 mx-auto text-[#9397A1]" />
                   <p>
                     Interactive coordinate pins require an image deliverable (JPG, PNG, WebP). Select an image deliverable above or switch to Comments / Video Notes.
                   </p>
                 </div>
               ) : loadingPreview ? (
-                <span className="text-xs text-[#9CA19C]">Loading signed image canvas...</span>
+                <span className="text-[0.8125rem] text-[#9397A1]">
+                  Loading signed image canvas...
+                </span>
               ) : previewUrl ? (
                 <div
                   className={`relative inline-block select-none ${
@@ -786,6 +791,7 @@ export function FileReviewStudioPanel({
                   <img
                     src={previewUrl}
                     alt={activeFile.display_name}
+                    referrerPolicy="no-referrer"
                     draggable={false}
                     className="w-full h-auto block rounded"
                   />
@@ -806,12 +812,12 @@ export function FileReviewStudioPanel({
                           top: `${ann.coordinate_y * 100}%`,
                         }}
                         title={`#${ann.marker_number} (v${ann.version_number}): ${ann.annotation_content}`}
-                        className={`absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full font-mono text-[11px] font-bold flex items-center justify-center border-2 shadow-lg transition-transform ${
+                        className={`absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full text-[0.75rem] font-semibold tabular-nums flex items-center justify-center border-2 shadow-lg transition-transform ${
                           ann.annotation_status === 'resolved'
-                            ? 'bg-emerald-600 text-white border-white opacity-75'
+                            ? 'bg-[#657F70] text-white border-white opacity-80'
                             : isStaleVersion
-                              ? 'bg-amber-400 text-[#171918] border-[#171918]'
-                              : 'bg-[#B7D96C] text-[#171918] border-[#171918]'
+                              ? 'bg-[#D77B60] text-white border-[#16181C]'
+                              : 'bg-[#315BDB] text-white border-white'
                         } ${isSelected ? 'scale-125 ring-4 ring-white/40 z-20' : 'z-10'}`}
                       >
                         {ann.marker_number}
@@ -825,36 +831,38 @@ export function FileReviewStudioPanel({
                         left: `${pendingPin.x * 100}%`,
                         top: `${pendingPin.y * 100}%`,
                       }}
-                      className="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white text-[#171918] border-2 border-[#B7D96C] font-mono text-[11px] font-bold flex items-center justify-center animate-pulse z-20"
+                      className="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-white text-[#24262B] border-2 border-[#315BDB] ring-4 ring-[#315BDB]/30 text-[0.75rem] font-semibold flex items-center justify-center z-20"
                     >
                       +
                     </div>
                   )}
                 </div>
               ) : (
-                <span className="text-xs text-[#9CA19C]">Signed image preview unavailable.</span>
+                <span className="text-[0.8125rem] text-[#9397A1]">
+                  Signed image preview unavailable.
+                </span>
               )}
             </div>
           </div>
 
-          <div className="lg:col-span-5 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 space-y-4 max-h-[540px] overflow-y-auto">
-            <h4 className="font-display text-sm font-bold">
+          <div className="lg:col-span-5 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-5 space-y-4 max-h-[540px] overflow-y-auto">
+            <h4 className="text-[1rem] font-semibold leading-[1.35] tabular-nums text-[#24262B] dark:text-[#F6F3ED]">
               Visual Annotations ({annotations.length})
             </h4>
 
             {pendingPin && (
               <form
                 onSubmit={handleCreateAnnotation}
-                className="rounded-xl border border-[#B7D96C] bg-[#F7F7F4] dark:bg-[#171918] p-3.5 space-y-2.5"
+                className="rounded-xl border border-[#315BDB]/50 bg-[#F6F3ED] dark:bg-[#16181C] p-3.5 space-y-2.5"
               >
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span>
+                <div className="flex items-center justify-between text-[0.75rem] font-medium leading-[1.35] tabular-nums">
+                  <span className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">
                     New Pin at ({(pendingPin.x * 100).toFixed(1)}%, {(pendingPin.y * 100).toFixed(1)}%)
                   </span>
                   <button
                     type="button"
                     onClick={() => setPendingPin(null)}
-                    className="text-[11px] underline"
+                    className="text-[0.75rem] font-semibold underline"
                   >
                     Cancel
                   </button>
@@ -865,20 +873,21 @@ export function FileReviewStudioPanel({
                   value={pendingPinText}
                   onChange={(e) => setPendingPinText(e.target.value)}
                   placeholder="Describe the change or feedback at this coordinate..."
-                  className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] p-2.5 text-xs"
+                  className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] p-2.5 text-[0.9375rem] font-normal leading-[1.5] focus:outline-none focus:border-[#315BDB]"
                 />
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="sm"
                   disabled={busy || !pendingPinText.trim()}
-                  className="rounded-lg bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-40"
                 >
                   Save Annotation Pin
-                </button>
+                </Button>
               </form>
             )}
 
             {annotations.length === 0 ? (
-              <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+              <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
                 Tap or click anywhere on the image canvas while Pin Mode is active to attach visual feedback at an exact normalized coordinate.
               </p>
             ) : (
@@ -890,23 +899,25 @@ export function FileReviewStudioPanel({
                     <div
                       key={ann.id}
                       onClick={() => setSelectedAnnotationId(ann.id)}
-                      className={`rounded-xl border p-3.5 space-y-2 text-xs cursor-pointer transition-colors ${
+                      className={`rounded-xl border p-3.5 space-y-2 cursor-pointer studio-transition ${
                         isSelected
-                          ? 'border-[#171918] dark:border-[#B7D96C] bg-[#F7F7F4] dark:bg-[#171918]'
-                          : 'border-[#DCDDDA] dark:border-white/10 hover:border-[#B7D96C]/70'
+                          ? 'border-[#315BDB] bg-[#DCE5F8]/30 dark:bg-[#315BDB]/15'
+                          : 'border-[#E7E5DF] dark:border-white/10 hover:border-[#315BDB]/50'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-mono font-bold text-[#567617] dark:text-[#B7D96C]">
+                          <span className="text-[0.75rem] font-semibold text-[#315BDB] dark:text-[#B8CBFF] tabular-nums">
                             #{ann.marker_number}
                           </span>
-                          <span className="font-semibold">{ann.author_name}</span>
-                          <span className="font-mono text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                          <span className="text-[0.8125rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+                            {ann.author_name}
+                          </span>
+                          <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                             v{ann.version_number}
                           </span>
                           {isEarlier && (
-                            <span className="text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                            <span className="text-[0.75rem] font-medium leading-[1.35] text-[#9A4229] dark:text-[#F5B5A2]">
                               (Earlier version pin)
                             </span>
                           )}
@@ -918,25 +929,29 @@ export function FileReviewStudioPanel({
                               ev.stopPropagation();
                               void handleToggleAnnotationStatus(ann);
                             }}
-                            className="text-[11px] font-semibold hover:underline"
+                            className="text-[0.75rem] font-semibold hover:underline text-[#315BDB] dark:text-[#B8CBFF]"
                           >
                             {ann.annotation_status === 'resolved' ? 'Reopen' : 'Resolve'}
                           </button>
                         )}
                       </div>
 
-                      <p className="leading-relaxed">{ann.annotation_content}</p>
-                      <div className="font-mono text-[10px] text-[#6C706C] dark:text-[#9CA19C] tabular-nums">
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#24262B] dark:text-[#F6F3ED]">
+                        {ann.annotation_content}
+                      </p>
+                      <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                         Coord: ({ann.coordinate_x.toFixed(3)}, {ann.coordinate_y.toFixed(3)}) &middot;{' '}
                         {ann.annotation_status}
                       </div>
 
                       {(ann.replies?.length ?? 0) > 0 && (
-                        <div className="pl-3 border-l-2 border-[#DCDDDA] dark:border-white/15 space-y-1.5 pt-1">
+                        <div className="pt-2 border-t border-[#E7E5DF] dark:border-white/10 space-y-1.5">
                           {ann.replies!.map((rep) => (
-                            <div key={rep.id} className="text-[11px]">
-                              <span className="font-semibold">{rep.author_name}: </span>
-                              <span className="text-[#4F544F] dark:text-[#DCDDDA]">
+                            <div key={rep.id} className="text-[0.8125rem] leading-[1.5] pl-2">
+                              <span className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">
+                                {rep.author_name}:{' '}
+                              </span>
+                              <span className="text-[#5B5F68] dark:text-[#C5C8CE]">
                                 {rep.reply_content}
                               </span>
                             </div>
@@ -955,15 +970,16 @@ export function FileReviewStudioPanel({
                             value={annotationReplyText}
                             onChange={(e) => setAnnotationReplyText(e.target.value)}
                             placeholder="Reply to this pin..."
-                            className="flex-1 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-2.5 py-1.5 text-xs"
+                            className="flex-1 rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-1.5 text-[0.9375rem] font-normal leading-[1.5]"
                           />
-                          <button
+                          <Button
                             type="submit"
+                            variant="primary"
+                            size="sm"
                             disabled={busy || !annotationReplyText.trim()}
-                            className="rounded-lg bg-[#B7D96C] px-3 py-1.5 text-xs font-semibold text-[#171918]"
                           >
                             Reply
-                          </button>
+                          </Button>
                         </form>
                       )}
                     </div>
@@ -978,24 +994,26 @@ export function FileReviewStudioPanel({
       {/* MODE 3: VIDEO TIMESTAMP FEEDBACK */}
       {mode === 'video' && activeFile && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-7 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-[#171918] text-[#F7F7F4] overflow-hidden flex flex-col">
-            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between text-xs">
+          <div className="lg:col-span-7 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-[#16181C] text-[#F6F3ED] overflow-hidden flex flex-col">
+            <div className="px-4 py-3 border-b border-white/10 flex items-center justify-between text-[0.8125rem] leading-[1.5]">
               <span className="font-semibold truncate">{activeFile.display_name}</span>
-              <span className="font-mono text-[#B7D96C] tabular-nums">
+              <span className="text-[0.75rem] font-medium text-[#7D9CF4] tabular-nums">
                 Playhead: {formatPlaybackTimestamp(currentVideoSeconds)}
               </span>
             </div>
 
             <div className="p-4 flex-1 flex items-center justify-center min-h-[300px]">
               {!isVideoFile ? (
-                <div className="text-center space-y-2 text-xs text-[#DCDDDA] max-w-sm">
-                  <Video className="w-6 h-6 mx-auto text-[#9CA19C]" />
+                <div className="text-center space-y-2 text-[0.8125rem] leading-[1.5] text-[#C5C8CE] max-w-sm">
+                  <Video className="w-6 h-6 mx-auto text-[#9397A1]" />
                   <p>
                     Select a browser-playable video deliverable (MP4, WebM, MOV, M4V) to capture exact playback timestamps.
                   </p>
                 </div>
               ) : loadingPreview ? (
-                <span className="text-xs text-[#9CA19C]">Loading signed video stream...</span>
+                <span className="text-[0.8125rem] text-[#9397A1]">
+                  Loading signed video stream...
+                </span>
               ) : previewUrl ? (
                 <video
                   ref={videoRef}
@@ -1005,16 +1023,18 @@ export function FileReviewStudioPanel({
                   className="w-full max-h-[420px] rounded bg-black"
                 />
               ) : (
-                <span className="text-xs text-[#9CA19C]">Signed video preview unavailable.</span>
+                <span className="text-[0.8125rem] text-[#9397A1]">
+                  Signed video preview unavailable.
+                </span>
               )}
             </div>
 
             {isVideoFile && (
               <form
                 onSubmit={handleCreateVideoComment}
-                className="p-4 border-t border-white/10 bg-[#252925] flex flex-col sm:flex-row gap-2.5"
+                className="p-4 border-t border-white/10 bg-[#1E2025] flex flex-col sm:flex-row gap-2.5"
               >
-                <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#171918] border border-white/15 px-3 py-2 font-mono text-xs text-[#B7D96C] shrink-0 tabular-nums">
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#16181C] border border-white/15 px-3 py-2 text-[0.75rem] font-medium leading-[1.35] text-[#7D9CF4] shrink-0 tabular-nums">
                   <Clock className="w-3.5 h-3.5" />
                   <span>At {formatPlaybackTimestamp(currentVideoSeconds)}</span>
                 </div>
@@ -1023,26 +1043,27 @@ export function FileReviewStudioPanel({
                   value={videoNoteText}
                   onChange={(e) => setVideoNoteText(e.target.value)}
                   placeholder="Describe edit or sound cue at this exact timestamp..."
-                  className="flex-1 rounded-lg border border-white/15 bg-[#171918] px-3 py-2 text-xs text-[#F7F7F4] focus:outline-none"
+                  className="flex-1 rounded-lg border border-white/15 bg-[#16181C] px-3 py-2 text-[0.9375rem] font-normal leading-[1.5] text-[#F6F3ED] focus:outline-none focus:border-[#315BDB]"
                 />
-                <button
+                <Button
                   type="submit"
+                  variant="primary"
+                  size="md"
                   disabled={busy || !videoNoteText.trim()}
-                  className="rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-40 shrink-0"
                 >
                   Save Note
-                </button>
+                </Button>
               </form>
             )}
           </div>
 
-          <div className="lg:col-span-5 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 space-y-4 max-h-[540px] overflow-y-auto">
-            <h4 className="font-display text-sm font-bold">
+          <div className="lg:col-span-5 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-5 space-y-4 max-h-[540px] overflow-y-auto">
+            <h4 className="text-[1rem] font-semibold leading-[1.35] tabular-nums text-[#24262B] dark:text-[#F6F3ED]">
               Timestamped Feedback ({videoComments.length})
             </h4>
 
             {videoComments.length === 0 ? (
-              <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
+              <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
                 Play or scrub the video player and enter a note to pin feedback at that exact second.
               </p>
             ) : (
@@ -1050,24 +1071,24 @@ export function FileReviewStudioPanel({
                 {videoComments.map((vc) => (
                   <div
                     key={vc.id}
-                    className={`rounded-xl border p-3.5 space-y-2 text-xs ${
+                    className={`rounded-xl border p-3.5 space-y-2 ${
                       vc.comment_status === 'resolved'
-                        ? 'border-[#DCDDDA]/60 dark:border-white/5 opacity-70'
-                        : 'border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918]'
+                        ? 'border-[#E7E5DF]/60 dark:border-white/5 opacity-70'
+                        : 'border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => handleJumpToTimestamp(vc.timestamp_seconds)}
-                        className="inline-flex items-center gap-1.5 rounded bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918] px-2.5 py-1 font-mono text-[11px] font-bold tabular-nums hover:opacity-90"
+                        className="inline-flex items-center gap-1.5 rounded bg-[#315BDB] text-white px-2.5 py-1 text-[0.75rem] font-semibold leading-[1.2] tabular-nums hover:bg-[#274BB8] studio-transition"
                       >
                         <Play className="w-3 h-3" />
                         <span>{formatPlaybackTimestamp(vc.timestamp_seconds)}</span>
                       </button>
 
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
+                        <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                           v{vc.version_number}
                         </span>
                         {(vc.author_id === currentUserId || canManage) && (
@@ -1087,7 +1108,7 @@ export function FileReviewStudioPanel({
                               await loadFileCollaborationData();
                               onDataChanged?.();
                             }}
-                            className="text-[11px] font-semibold hover:underline"
+                            className="text-[0.75rem] font-semibold hover:underline text-[#315BDB] dark:text-[#B8CBFF]"
                           >
                             {vc.comment_status === 'resolved' ? 'Reopen' : 'Resolve'}
                           </button>
@@ -1095,8 +1116,10 @@ export function FileReviewStudioPanel({
                       </div>
                     </div>
 
-                    <div className="font-semibold">{vc.author_name}</div>
-                    <p className="text-[#4F544F] dark:text-[#DCDDDA] leading-relaxed">
+                    <div className="text-[0.8125rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+                      {vc.author_name}
+                    </div>
+                    <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
                       {vc.comment_content}
                     </p>
                   </div>
@@ -1111,65 +1134,68 @@ export function FileReviewStudioPanel({
       {mode === 'versions' && activeFile && (
         <div className="space-y-6">
           {/* Version History Table */}
-          <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] overflow-hidden">
-            <div className="px-5 py-4 border-b border-[#DCDDDA] dark:border-white/10 flex items-center justify-between gap-4">
+          <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] overflow-hidden">
+            <div className="px-5 py-4 border-b border-[#E7E5DF] dark:border-white/10 flex items-center justify-between gap-4">
               <div>
-                <h4 className="font-display text-sm font-bold flex items-center gap-2">
-                  <Layers className="w-4 h-4" />
+                <h4 className="text-[1rem] font-semibold leading-[1.35] flex items-center gap-2 text-[#24262B] dark:text-[#F6F3ED]">
+                  <Layers className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
                   <span>Immutable Version History &mdash; {activeFile.display_name}</span>
                 </h4>
-                <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] mt-0.5">
-                  Every uploaded version preserves its own SHA-256 original binary in Supabase Storage. Restoring switches the active deliverable pointer without overwriting prior versions.
+                <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-0.5">
+                  Every uploaded version preserves its own SHA-256 original binary in private vault storage. Restoring switches the active deliverable pointer without overwriting prior versions.
                 </p>
               </div>
             </div>
 
-            <div className="divide-y divide-[#DCDDDA] dark:divide-white/10">
+            <div className="divide-y divide-[#E7E5DF] dark:divide-white/10">
               {versions.map((ver) => (
                 <div
                   key={ver.id}
-                  className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[0.8125rem] leading-[1.5]"
                 >
                   <div className="space-y-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono font-bold text-sm tabular-nums">
+                      <span className="text-[0.9375rem] font-semibold leading-[1.4] tabular-nums text-[#24262B] dark:text-[#F6F3ED]">
                         Version {ver.version_number}
                       </span>
                       {ver.is_latest_version && (
-                        <span className="inline-flex items-center gap-1 font-semibold text-[#567617] dark:text-[#B7D96C]">
+                        <span className="inline-flex items-center gap-1 text-[0.75rem] font-medium leading-[1.35] text-[#345040] dark:text-[#CBE0D3]">
                           <Check className="w-3.5 h-3.5" />
                           Active Latest
                         </span>
                       )}
-                      <span className="text-[#6C706C] dark:text-[#9CA19C]">
+                      <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                         &middot; Uploaded by {ver.uploader_name} &middot;{' '}
                         {formatRelativeTime(ver.created_at)}
                       </span>
                     </div>
-                    <div className="font-mono text-[11px] text-[#6C706C] dark:text-[#9CA19C] truncate tabular-nums">
+                    <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] truncate tabular-nums">
                       {ver.original_filename} &middot; {formatFileSize(ver.file_size_bytes)} &middot;
-                      SHA-256: {ver.sha256_checksum.slice(0, 16)}...
+                      SHA-256:{' '}
+                      <code className="font-mono">{ver.sha256_checksum.slice(0, 16)}...</code>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => setSelectedFileId(ver.id)}
-                      className="rounded-lg border border-[#DCDDDA] dark:border-white/15 px-3 py-1.5 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5"
                     >
                       Inspect Feedback
-                    </button>
+                    </Button>
                     {canManage && !ver.is_latest_version && (
-                      <button
+                      <Button
                         type="button"
+                        variant="primary"
+                        size="sm"
                         disabled={busy}
                         onClick={() => void handleRestoreVersion(ver.id, ver.version_number)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#B7D96C] px-3 py-1.5 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-40"
+                        icon={<RotateCcw className="w-3.5 h-3.5" />}
                       >
-                        <RotateCcw className="w-3.5 h-3.5" />
-                        <span>Restore as Active</span>
-                      </button>
+                        Restore as Active
+                      </Button>
                     )}
                   </div>
                 </div>
@@ -1179,19 +1205,21 @@ export function FileReviewStudioPanel({
 
           {/* Version Comparison Studio */}
           {versions.length >= 2 && (
-            <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-5 space-y-4">
+            <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] p-5 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-2">
-                  <GitCompare className="w-4 h-4 text-[#567617] dark:text-[#B7D96C]" />
-                  <h4 className="font-display text-sm font-bold">Version Comparison</h4>
+                  <GitCompare className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
+                  <h4 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+                    Version Comparison
+                  </h4>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 text-xs">
+                <div className="flex flex-wrap items-center gap-3">
                   <select
                     value={compareLeftId}
                     onChange={(e) => setCompareLeftId(e.target.value)}
                     aria-label="Baseline version"
-                    className="rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-2.5 py-1.5 font-semibold"
+                    className="rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-2.5 py-1.5 text-[0.875rem] font-medium leading-[1.25] tabular-nums"
                   >
                     {versions.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -1204,7 +1232,7 @@ export function FileReviewStudioPanel({
                     value={compareRightId}
                     onChange={(e) => setCompareRightId(e.target.value)}
                     aria-label="Target version"
-                    className="rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-2.5 py-1.5 font-semibold"
+                    className="rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-2.5 py-1.5 text-[0.875rem] font-medium leading-[1.25] tabular-nums"
                   >
                     {versions.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -1214,14 +1242,14 @@ export function FileReviewStudioPanel({
                   </select>
 
                   {supportsImageCompare && (
-                    <div className="inline-flex rounded-lg border border-[#DCDDDA] dark:border-white/15 overflow-hidden">
+                    <div className="inline-flex rounded-lg border border-[#E7E5DF] dark:border-white/15 overflow-hidden">
                       <button
                         type="button"
                         onClick={() => setCompareStyle('side_by_side')}
-                        className={`px-3 py-1.5 font-semibold ${
+                        className={`px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap ${
                           compareStyle === 'side_by_side'
-                            ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                            : ''
+                            ? 'bg-[#315BDB] text-white'
+                            : 'text-[#5B5F68] dark:text-[#C5C8CE]'
                         }`}
                       >
                         Side-by-Side
@@ -1229,10 +1257,10 @@ export function FileReviewStudioPanel({
                       <button
                         type="button"
                         onClick={() => setCompareStyle('slider')}
-                        className={`px-3 py-1.5 font-semibold ${
+                        className={`px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap ${
                           compareStyle === 'slider'
-                            ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                            : ''
+                            ? 'bg-[#315BDB] text-white'
+                            : 'text-[#5B5F68] dark:text-[#C5C8CE]'
                         }`}
                       >
                         Before / After Slider
@@ -1245,33 +1273,36 @@ export function FileReviewStudioPanel({
               {supportsImageCompare && compareLeftUrl && compareRightUrl ? (
                 compareStyle === 'side_by_side' ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#171918] p-3 space-y-2">
-                      <div className="text-xs font-mono text-[#DCDDDA]">
+                    <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#16181C] p-3 space-y-2">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] text-[#C5C8CE] tabular-nums">
                         Before (v{versions.find((v) => v.id === compareLeftId)?.version_number})
                       </div>
                       <img
                         src={compareLeftUrl}
                         alt="Before version"
+                        referrerPolicy="no-referrer"
                         className="w-full max-h-[360px] object-contain rounded"
                       />
                     </div>
-                    <div className="rounded-xl border border-[#B7D96C] bg-[#171918] p-3 space-y-2">
-                      <div className="text-xs font-mono text-[#B7D96C]">
+                    <div className="rounded-xl border border-[#315BDB] bg-[#16181C] p-3 space-y-2">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] text-[#B8CBFF] tabular-nums">
                         After (v{versions.find((v) => v.id === compareRightId)?.version_number})
                       </div>
                       <img
                         src={compareRightUrl}
                         alt="After version"
+                        referrerPolicy="no-referrer"
                         className="w-full max-h-[360px] object-contain rounded"
                       />
                     </div>
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    <div className="relative w-full max-w-3xl mx-auto rounded-xl overflow-hidden bg-[#171918] border border-[#DCDDDA] dark:border-white/15">
+                    <div className="relative w-full max-w-3xl mx-auto rounded-xl overflow-hidden bg-[#16181C] border border-[#E7E5DF] dark:border-white/15">
                       <img
                         src={compareRightUrl}
                         alt="After version"
+                        referrerPolicy="no-referrer"
                         className="w-full max-h-[440px] object-contain block"
                       />
                       <div
@@ -1281,15 +1312,16 @@ export function FileReviewStudioPanel({
                         <img
                           src={compareLeftUrl}
                           alt="Before version"
+                          referrerPolicy="no-referrer"
                           className="w-full h-full max-h-[440px] object-contain block"
                         />
                       </div>
                       <div
-                        className="absolute top-0 bottom-0 w-0.5 bg-[#B7D96C] pointer-events-none"
+                        className="absolute top-0 bottom-0 w-0.5 bg-[#315BDB] pointer-events-none"
                         style={{ left: `${sliderPercent}%` }}
                       />
                     </div>
-                    <div className="max-w-md mx-auto flex items-center gap-3 text-xs font-mono">
+                    <div className="max-w-md mx-auto flex items-center gap-3 text-[0.75rem] font-medium leading-[1.35] tabular-nums">
                       <span>Before</span>
                       <input
                         type="range"
@@ -1298,31 +1330,31 @@ export function FileReviewStudioPanel({
                         value={sliderPercent}
                         onChange={(e) => setSliderPercent(Number(e.target.value))}
                         aria-label="Before after slider split"
-                        className="flex-1 accent-[#B7D96C]"
+                        className="flex-1 accent-[#315BDB]"
                       />
                       <span>After ({sliderPercent}%)</span>
                     </div>
                   </div>
                 )
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-[0.8125rem] leading-[1.5]">
                   {[compareLeftId, compareRightId].map((cid, idx) => {
                     const v = versions.find((item) => item.id === cid);
                     if (!v) return null;
                     return (
                       <div
                         key={`${cid}-${idx}`}
-                        className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] p-4 space-y-1.5"
+                        className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 space-y-1.5"
                       >
-                        <div className="font-mono font-bold">
+                        <div className="text-[1rem] font-semibold leading-[1.35] tabular-nums text-[#24262B] dark:text-[#F6F3ED]">
                           {idx === 0 ? 'Baseline' : 'Comparison'}: Version {v.version_number}
                         </div>
                         <div>Filename: {v.original_filename}</div>
-                        <div className="font-mono tabular-nums">
+                        <div className="tabular-nums">
                           Size: {formatFileSize(v.file_size_bytes)}
                         </div>
-                        <div className="font-mono text-[11px] break-all text-[#6C706C] dark:text-[#9CA19C]">
-                          SHA-256: {v.sha256_checksum}
+                        <div className="text-[0.75rem] font-medium leading-[1.35] break-all text-[#5B5F68] dark:text-[#9397A1]">
+                          SHA-256: <code className="font-mono">{v.sha256_checksum}</code>
                         </div>
                       </div>
                     );

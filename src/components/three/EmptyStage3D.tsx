@@ -67,7 +67,7 @@ export function EmptyStage3D({ variant = 'studio', height = 168 }: EmptyStage3DP
     key.position.set(3, 4, 3);
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0xb7d96c, 1.4);
+    const rim = new THREE.DirectionalLight(0x315bdb, 1.6);
     rim.position.set(-3, -1, -2);
     scene.add(rim);
 
@@ -75,21 +75,21 @@ export function EmptyStage3D({ variant = 'studio', height = 168 }: EmptyStage3DP
     const materials: THREE.Material[] = [];
 
     const steel = new THREE.MeshPhysicalMaterial({
-      color: 0x9ca19c,
+      color: 0xa6abb5,
       roughness: 0.2,
       metalness: 0.9,
       clearcoat: 0.3,
     });
     const obsidian = new THREE.MeshStandardMaterial({
-      color: 0x171918,
+      color: 0x24262b,
       roughness: 0.36,
       metalness: 0.5,
     });
     const lime = new THREE.MeshPhysicalMaterial({
-      color: 0xb7d96c,
+      color: 0x315bdb,
       roughness: 0.22,
       metalness: 0.65,
-      clearcoat: 0.8,
+      clearcoat: 0.85,
     });
     materials.push(steel, obsidian, lime);
 

@@ -118,6 +118,17 @@ export function getGridColsClass(cols: WebsiteLayoutSettings['columns']): string
   }
 }
 
+export function getContrastInkColor(hex: string): string {
+  const clean = hex.replace('#', '').trim();
+  if (!/^[0-9A-Fa-f]{6}$/.test(clean)) return '#FFFFFF';
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const toLinear = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const luminance = 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+  return luminance > 0.56 ? '#24262B' : '#FFFFFF';
+}
+
 export function buildThemeSurfaceProps(theme: WebsiteThemeSettings) {
   return {
     rootStyle: {
@@ -148,7 +159,7 @@ export function buildThemeSurfaceProps(theme: WebsiteThemeSettings) {
             }
           : {
               backgroundColor: theme.accentColor,
-              color: '#171918',
+              color: getContrastInkColor(theme.accentColor),
             },
   };
 }
@@ -179,7 +190,7 @@ export function SafeMediaImage({
         className={`flex flex-col items-center justify-center gap-2 bg-black/5 dark:bg-white/5 text-current/60 p-6 text-center ${aspectClass}`}
       >
         <ImageOff className="w-6 h-6 opacity-50" />
-        <span className="text-xs font-medium">{labelFallback || alt || 'Media preview'}</span>
+        <span className="text-[0.75rem] font-medium leading-[1.35]">{labelFallback || alt || 'Media preview'}</span>
       </div>
     );
   }
@@ -247,17 +258,17 @@ export function FullscreenLightbox({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-[#111312]/95 text-[#F7F7F4] flex flex-col justify-between p-4 sm:p-6"
+      className="fixed inset-0 z-50 bg-[#16181C]/95 text-[#F6F3ED] flex flex-col justify-between p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Fullscreen media viewer"
     >
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <div className="text-xs text-[#9CA19C] font-mono tabular-nums">
+          <div className="text-[0.75rem] font-medium leading-[1.35] text-[#9397A1] tabular-nums">
             {activeIndex + 1} / {items.length}
           </div>
-          <div className="text-sm font-medium truncate">{current.title}</div>
+          <div className="text-[1rem] font-semibold leading-[1.35] truncate">{current.title}</div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
@@ -265,10 +276,10 @@ export function FullscreenLightbox({
             <button
               type="button"
               onClick={() => onToggleFavorite(current.id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap shrink-0 transition-colors ${
                 isFav
-                  ? 'border-[#B7D96C] bg-[#B7D96C] text-[#171918]'
-                  : 'border-white/20 bg-white/5 text-[#F7F7F4] hover:bg-white/10'
+                  ? 'border-[#315BDB] bg-[#315BDB] text-white'
+                  : 'border-white/20 bg-white/5 text-[#F6F3ED] hover:bg-white/10'
               }`}
             >
               <Heart className="w-3.5 h-3.5" />
@@ -318,7 +329,7 @@ export function FullscreenLightbox({
       </div>
 
       {current.caption && (
-        <div className="text-center text-xs sm:text-sm text-[#DCDDDA] max-w-2xl mx-auto">
+        <div className="text-center text-[0.8125rem] font-normal leading-[1.5] text-[#C5C8CE] max-w-2xl mx-auto">
           {current.caption}
         </div>
       )}

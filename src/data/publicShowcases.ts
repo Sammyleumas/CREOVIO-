@@ -72,8 +72,8 @@ export const PUBLIC_SHOWCASES: Record<string, PublicProjectPayload> = {
       name: 'Vance Architectural Studio',
       professionLabel: 'Architectural & Fashion Photography',
       contactEmail: 'hello@vancestudio.example',
-      primaryColor: '#171918',
-      accentColor: '#B7D96C',
+      primaryColor: '#24262B',
+      accentColor: '#315BDB',
     },
     project: {
       id: 'showcase-lumina-01',
@@ -157,8 +157,8 @@ export const PUBLIC_SHOWCASES: Record<string, PublicProjectPayload> = {
       name: 'StudioNova Identity Lab',
       professionLabel: 'Brand Identity & Print Systems',
       contactEmail: 'brand@studionova.example',
-      primaryColor: '#171918',
-      accentColor: '#B7D96C',
+      primaryColor: '#24262B',
+      accentColor: '#315BDB',
     },
     project: {
       id: 'showcase-nova-01',
@@ -229,8 +229,8 @@ export const PUBLIC_SHOWCASES: Record<string, PublicProjectPayload> = {
       name: 'Northlight Film Collective',
       professionLabel: 'Commercial Videography & Color',
       contactEmail: 'post@northlight.example',
-      primaryColor: '#171918',
-      accentColor: '#B7D96C',
+      primaryColor: '#24262B',
+      accentColor: '#315BDB',
     },
     project: {
       id: 'showcase-cinema-01',

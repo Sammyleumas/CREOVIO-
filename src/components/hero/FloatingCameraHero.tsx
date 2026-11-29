@@ -46,16 +46,16 @@ export function FloatingCameraHero({ theme }: FloatingCameraHeroProps) {
       ref={stageRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="relative w-full h-full min-h-[340px] sm:min-h-[420px] lg:min-h-[500px] flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] select-none"
+      className="relative w-full h-full min-h-[340px] sm:min-h-[420px] lg:min-h-[500px] flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] select-none shadow-[0_12px_32px_rgba(36,38,43,0.06)]"
     >
       {/* Subtle studio ambient glow matching theme */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 opacity-60 dark:opacity-80"
+        className="pointer-events-none absolute inset-0 opacity-75 dark:opacity-85"
         style={{
           background: isDark
-            ? 'radial-gradient(circle at 52% 46%, rgba(183, 217, 108, 0.14), transparent 62%)'
-            : 'radial-gradient(circle at 52% 46%, rgba(183, 217, 108, 0.22), transparent 64%)',
+            ? 'radial-gradient(circle at 52% 46%, rgba(49, 91, 219, 0.22), transparent 64%)'
+            : 'radial-gradient(circle at 52% 46%, rgba(220, 229, 248, 0.72), transparent 66%)',
         }}
       />
 
@@ -68,9 +68,9 @@ export function FloatingCameraHero({ theme }: FloatingCameraHeroProps) {
       >
         <div className="animate-float-camera w-full max-w-[600px] flex items-center justify-center">
           {failed ? (
-            <div className="w-full aspect-video rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#252925] flex flex-col items-center justify-center gap-3 p-8 text-center">
-              <Camera className="w-10 h-10 text-[#171918] dark:text-[#B7D96C]" />
-              <p className="text-sm font-medium text-[#4F544F] dark:text-[#DCDDDA]">
+            <div className="w-full aspect-video rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#24262B] flex flex-col items-center justify-center gap-3 p-8 text-center">
+              <Camera className="w-10 h-10 text-[#315BDB] dark:text-[#B8CBFF]" />
+              <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE]">
                 Full-Frame Cinema Camera Stage
               </p>
             </div>
@@ -89,7 +89,7 @@ export function FloatingCameraHero({ theme }: FloatingCameraHeroProps) {
       {/* Ground contact shadow breathing synchronously with float animation */}
       <div
         aria-hidden="true"
-        className="animate-float-shadow pointer-events-none absolute bottom-6 h-5 w-56 sm:w-72 rounded-full blur-md bg-black/25 dark:bg-black/65"
+        className="animate-float-shadow pointer-events-none absolute bottom-6 h-5 w-56 sm:w-72 rounded-full blur-md bg-[#24262B]/20 dark:bg-black/65"
       />
     </div>
   );

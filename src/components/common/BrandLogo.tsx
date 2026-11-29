@@ -17,7 +17,7 @@ export function BrandLogo({ size = 'md', surface = 'auto', className = '' }: Bra
 
   if (failed) {
     return (
-      <span className={`font-display text-lg font-bold tracking-tight ${className}`}>
+      <span className={`text-[1.125rem] font-semibold tracking-tight ${className}`}>
         CREOVIO
       </span>
     );
@@ -26,7 +26,7 @@ export function BrandLogo({ size = 'md', surface = 'auto', className = '' }: Bra
   const lightModeFrame =
     surface === 'dark'
       ? ''
-      : 'rounded-lg bg-[#171918] px-2.5 py-1 dark:bg-transparent dark:px-0 dark:py-0';
+      : 'rounded-lg bg-[#24262B] px-2.5 py-1 dark:bg-transparent dark:px-0 dark:py-0';
 
   return (
     <span className={`inline-flex items-center shrink-0 ${lightModeFrame} ${className}`}>

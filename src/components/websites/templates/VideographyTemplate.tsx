@@ -94,11 +94,11 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
         >
           <div className="flex items-center gap-3 min-w-0">
             <Clapperboard className="w-4 h-4 shrink-0 opacity-80" />
-            <span className="text-xs font-semibold uppercase tracking-[0.18em] truncate">
+            <span className="text-[0.875rem] font-medium leading-[1.25] truncate">
               {brand_profile.studioName || studio.name}
             </span>
           </div>
-          <span className="text-xs font-mono opacity-65">
+          <span className="text-[0.75rem] font-medium leading-[1.35] opacity-65 tabular-nums">
             {brand_profile.projectDate || 'Screening Room'}
           </span>
         </div>
@@ -115,7 +115,7 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
               return (
                 <section
                   key={section.id}
-                  className="relative overflow-hidden border-b border-current/10 bg-[#0D0F0E] text-[#F7F7F4]"
+                  className="relative overflow-hidden border-b border-current/10 bg-[#16181C] text-[#F6F3ED]"
                 >
                   <img
                     src={heroPosterUrl}
@@ -123,23 +123,23 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                     referrerPolicy="no-referrer"
                     className="absolute inset-0 w-full h-full object-cover opacity-35"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0D0F0E] via-[#0D0F0E]/65 to-[#0D0F0E]/45" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#16181C] via-[#16181C]/65 to-[#16181C]/45" />
 
                   <div className={`relative z-10 mx-auto ${containerClass} px-6 py-16 sm:py-24`}>
                     <div className="max-w-3xl space-y-5">
-                      <div className="flex flex-wrap items-center gap-4 text-xs uppercase tracking-[0.18em] text-[#DCDDDA] font-mono">
+                      <div className="flex flex-wrap items-center gap-4 text-[0.75rem] font-medium leading-[1.35] text-[#C5C8CE] tabular-nums">
                         <span>{String(content.kicker || 'Film Screening Room')}</span>
                         {Boolean(content.runtime) && <span>{String(content.runtime)}</span>}
                         {Boolean(content.aspectSpec) && <span>{String(content.aspectSpec)}</span>}
                       </div>
                       <h1
                         style={{ fontFamily: themeFx.headingStyle.fontFamily }}
-                        className="text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08]"
+                        className="text-balance text-[1.875rem] sm:text-[2.25rem] font-semibold leading-[1.2] tracking-[-0.01em]"
                       >
                         {String(content.headline || payload.website_title)}
                       </h1>
                       {Boolean(content.lead || payload.website_description) && (
-                        <p className="text-sm sm:text-base text-[#DCDDDA] leading-relaxed max-w-2xl">
+                        <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#C5C8CE] max-w-2xl">
                           {String(content.lead || payload.website_description)}
                         </p>
                       )}
@@ -147,7 +147,7 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                         <a
                           href="#screening-stage"
                           style={themeFx.buttonStyle}
-                          className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-xs font-semibold"
+                          className="inline-flex items-center gap-2 rounded-lg px-5 py-2.5 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap"
                         >
                           <Play className="w-3.5 h-3.5" />
                           <span>Watch Screening Cut</span>
@@ -178,10 +178,10 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
                       <div className="space-y-1">
-                        <h2 style={themeFx.headingStyle} className="text-2xl font-semibold">
+                        <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                           {String(content.heading || 'Featured Screening')}
                         </h2>
-                        <p className="text-xs sm:text-sm opacity-75">
+                        <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">
                           {String(
                             content.description ||
                               'Browser screening player preserves master cinema binaries untouched.'
@@ -189,7 +189,7 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                         </p>
                       </div>
                       {selectedVideo?.file && (
-                        <div className="text-xs font-mono opacity-70">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] opacity-70 tabular-nums">
                           {selectedVideo.file.file_extension} ·{' '}
                           {formatBytesCompact(selectedVideo.file.file_size_bytes)}
                         </div>
@@ -213,27 +213,27 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                           Your browser cannot play this video stream inline.
                         </video>
                       ) : selectedVideo ? (
-                        <div className="aspect-video flex flex-col items-center justify-center p-8 text-center text-[#F7F7F4] space-y-3 bg-[#151716]">
+                        <div className="aspect-video flex flex-col items-center justify-center p-8 text-center text-[#F6F3ED] space-y-3 bg-[#1E2025]">
                           <VideoOff className="w-8 h-8 opacity-65" />
-                          <div className="text-base font-semibold">{activeTitle}</div>
-                          <p className="text-xs text-[#9CA19C] max-w-md leading-relaxed">
+                          <div className="text-[1rem] font-semibold leading-[1.35]">{activeTitle}</div>
+                          <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#9397A1] max-w-md tabular-nums">
                             This original master ({selectedVideo.file?.file_extension || 'cinema codec'},{' '}
                             {formatBytesCompact(selectedVideo.file?.file_size_bytes)}) is stored bit-identical
                             in private archival storage and requires a browser-ready MP4/WebM preview proxy for inline playback.
                           </p>
                         </div>
                       ) : (
-                        <div className="relative aspect-video bg-[#151716]">
+                        <div className="relative aspect-video bg-[#1E2025]">
                           <img
                             src={heroPosterUrl}
                             alt="Screening frame placeholder"
                             referrerPolicy="no-referrer"
                             className="w-full h-full object-cover opacity-55"
                           />
-                          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-[#F7F7F4]">
+                          <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-[#F6F3ED]">
                             <Film className="w-8 h-8 mb-2 opacity-80" />
-                            <div className="text-sm font-semibold">Screening Player Ready</div>
-                            <p className="text-xs text-[#DCDDDA] mt-1 max-w-md">
+                            <div className="text-[1rem] font-semibold leading-[1.35]">Screening Player Ready</div>
+                            <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#C5C8CE] mt-1 max-w-md">
                               Attach an MP4 or WebM video deliverable in the Media Library to activate inline cinema screening.
                             </p>
                           </div>
@@ -251,18 +251,18 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
                     <div className="space-y-1">
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-semibold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Reel Collection & Cutdowns')}
                       </h2>
                       {Boolean(content.subheading) && (
-                        <p className="text-xs sm:text-sm opacity-75">{String(content.subheading)}</p>
+                        <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">{String(content.subheading)}</p>
                       )}
                     </div>
 
                     {videoItems.length === 0 ? (
                       <div
                         style={themeFx.surfaceStyle}
-                        className="rounded-xl border border-current/10 p-6 text-xs opacity-75"
+                        className="rounded-xl border border-current/10 p-6 text-[0.8125rem] font-normal leading-[1.5] opacity-75"
                       >
                         No video cuts linked yet. Attach project video deliverables inside the Media Library tab.
                       </div>
@@ -293,14 +293,14 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                                 </span>
                               </div>
                               <div className="p-4 space-y-1">
-                                <div className="text-xs font-semibold truncate">
+                                <div className="text-[1rem] font-semibold leading-[1.35] truncate">
                                   {vid.file?.display_name || vid.file?.original_filename || `Cut ${idx + 1}`}
                                 </div>
-                                <div className="text-[11px] opacity-65 font-mono">
+                                <div className="text-[0.75rem] font-medium leading-[1.35] opacity-65 tabular-nums">
                                   {vid.file?.file_extension} · {formatBytesCompact(vid.file?.file_size_bytes)}
                                 </div>
                                 {vid.caption && (
-                                  <div className="text-xs opacity-75 line-clamp-2 pt-1">
+                                  <div className="text-[0.8125rem] font-normal leading-[1.5] opacity-75 line-clamp-2 pt-1">
                                     {vid.caption}
                                   </div>
                                 )}
@@ -325,7 +325,7 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
-                    <h2 style={themeFx.headingStyle} className="text-2xl font-semibold">
+                    <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                       {String(content.heading || 'Production Information')}
                     </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
@@ -335,8 +335,8 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                           style={themeFx.surfaceStyle}
                           className="rounded-xl border border-current/10 p-5 space-y-1.5"
                         >
-                          <div className="text-xs uppercase tracking-[0.14em] opacity-60">{c.role}</div>
-                          <div className="text-sm font-medium">{c.value}</div>
+                          <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">{c.role}</div>
+                          <div className="text-[0.9375rem] font-normal leading-[1.6] tabular-nums">{c.value}</div>
                         </div>
                       ))}
                     </div>
@@ -351,11 +351,11 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
                     <div className="space-y-1">
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-semibold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Behind the Scenes')}
                       </h2>
                       {Boolean(content.subheading) && (
-                        <p className="text-xs sm:text-sm opacity-75">{String(content.subheading)}</p>
+                        <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">{String(content.subheading)}</p>
                       )}
                     </div>
                     <div className={`grid ${colsClass} gap-5`}>
@@ -378,9 +378,9 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                             </span>
                           </div>
                           <div className="p-3.5">
-                            <div className="text-xs font-medium truncate">{item.title}</div>
+                            <div className="text-[1rem] font-semibold leading-[1.35] truncate">{item.title}</div>
                             {item.caption && (
-                              <div className="text-[11px] opacity-65 truncate mt-0.5">{item.caption}</div>
+                              <div className="text-[0.8125rem] font-normal leading-[1.5] opacity-65 truncate mt-0.5">{item.caption}</div>
                             )}
                           </div>
                         </button>
@@ -401,13 +401,13 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                     className="rounded-2xl border border-current/10 p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
                   >
                     <div className="space-y-2 max-w-xl">
-                      <div className="text-xs uppercase tracking-[0.16em] opacity-60">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">
                         {brand_profile.studioName || studio.name}
                       </div>
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-semibold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Produced by Studio')}
                       </h2>
-                      <p className="text-sm opacity-75 leading-relaxed">
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-75">
                         {String(content.body || brand_profile.creatorBio)}
                       </p>
                     </div>
@@ -416,7 +416,7 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                         <a
                           href={`mailto:${brand_profile.contactEmail || studio.contact_email}`}
                           style={themeFx.buttonStyle}
-                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold"
+                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2]"
                         >
                           <Mail className="w-3.5 h-3.5" />
                           <span>Contact Producer</span>
@@ -427,7 +427,7 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                           href={contactHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-xs font-medium"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2]"
                         >
                           <span>Studio Reel</span>
                           <ExternalLink className="w-3.5 h-3.5" />

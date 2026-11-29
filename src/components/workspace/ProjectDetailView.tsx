@@ -1,11 +1,9 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
-  AlertCircle,
   Archive,
   ArchiveRestore,
   ArrowLeft,
   Calendar,
-  CheckCircle2,
   Copy,
   Edit3,
   FileText,
@@ -42,12 +40,22 @@ import { ProjectFilesManager } from './ProjectFilesManager';
 import { ProjectClientAccessPanel } from './ProjectClientAccessPanel';
 import { ProjectWebsiteBuilder } from '../websites/ProjectWebsiteBuilder';
 import { ProjectCollaborationHub } from '../collaboration/ProjectCollaborationHub';
+import { ProjectDeliverySettingsPanel } from '../delivery/ProjectDeliverySettingsPanel';
+import {
+  Button,
+  Card,
+  ErrorState,
+  NotificationBanner,
+  StatusIndicator,
+  getProjectStatusTone,
+  getStatusIcon,
+} from '../ui';
 import {
   CURATED_COVER_PRESETS,
+  computeProjectProgress,
   formatDateShort,
   formatRelativeTime,
   getCategoryLabel,
-  getStatusDotColor,
   getStatusLabel,
   getVisibilityLabel,
 } from './helpers';
@@ -70,7 +78,7 @@ interface ProjectDetailViewProps {
   onDeleted: (projectId: string) => void;
   onStorageChanged?: () => void;
   onOpenSetupGuide?: () => void;
-  initialDetailTab?: 'files' | 'collaboration' | 'client_access' | 'overview';
+  initialDetailTab?: 'files' | 'collaboration' | 'delivery' | 'client_access' | 'overview';
 }
 
 export function ProjectDetailView({
@@ -100,13 +108,14 @@ export function ProjectDetailView({
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
   const [builderOpen, setBuilderOpen] = useState(false);
-  const [detailTab, setDetailTab] = useState<'files' | 'collaboration' | 'client_access' | 'overview'>(
-    initialDetailTab
-  );
+  const [detailTab, setDetailTab] = useState<
+    'files' | 'collaboration' | 'delivery' | 'client_access' | 'overview'
+  >(initialDetailTab);
 
   useEffect(() => {
     setDetailTab(initialDetailTab);
   }, [projectId, initialDetailTab]);
+
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
@@ -286,9 +295,9 @@ export function ProjectDetailView({
 
   if (loading && !project) {
     return (
-      <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-12 text-center text-sm text-[#6C706C] dark:text-[#9CA19C]">
+      <Card padding="lg" tone="white" className="text-center text-[0.9375rem] text-[#5B5F68] dark:text-[#9397A1]">
         Loading project details...
-      </div>
+      </Card>
     );
   }
 
@@ -298,14 +307,12 @@ export function ProjectDetailView({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
+          className="inline-flex items-center gap-1.5 text-[0.875rem] font-medium leading-[1.25] hover:text-[#315BDB]"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Projects</span>
         </button>
-        <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-6 text-sm text-red-800 dark:text-red-200">
-          {errorMsg || 'Project could not be loaded.'}
-        </div>
+        <ErrorState title="Project unavailable" message={errorMsg || 'Project could not be loaded.'} />
       </div>
     );
   }
@@ -313,6 +320,7 @@ export function ProjectDetailView({
   const assignedMembersList = teamMembers.filter((m) =>
     (project.assigned_member_ids || []).includes(m.id)
   );
+  const progressPct = computeProjectProgress(project.status);
 
   if (builderOpen) {
     return (
@@ -329,6 +337,17 @@ export function ProjectDetailView({
     );
   }
 
+  const tabs: Array<{
+    id: 'files' | 'collaboration' | 'delivery' | 'client_access' | 'overview';
+    label: string;
+  }> = [
+    { id: 'files', label: 'Files & Vault' },
+    { id: 'collaboration', label: 'Feedback & Messages' },
+    { id: 'delivery', label: 'Deliverables & Rules' },
+    { id: 'client_access', label: 'Client Access' },
+    { id: 'overview', label: 'Brief, Terms & Activity' },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Top Action Bar */}
@@ -336,114 +355,95 @@ export function ProjectDetailView({
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4F544F] dark:text-[#DCDDDA] hover:text-[#171918] dark:hover:text-white self-start"
+          className="inline-flex items-center gap-1.5 text-[0.875rem] font-medium leading-[1.25] text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#315BDB] dark:hover:text-[#7D9CF4] self-start studio-transition"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Projects</span>
         </button>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             disabled={busy}
+            icon={<Globe className="w-3.5 h-3.5" />}
             onClick={() => setBuilderOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-3.5 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A]"
           >
-            <Globe className="w-3.5 h-3.5" />
-            <span>Build Project Website</span>
-          </button>
+            Build Project Website
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             disabled={busy}
+            icon={editing ? <X className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
             onClick={() => {
               syncForm(project);
               setEditing((prev) => !prev);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-3.5 py-2 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5"
           >
-            {editing ? <X className="w-3.5 h-3.5" /> : <Edit3 className="w-3.5 h-3.5" />}
-            <span>{editing ? 'Cancel Edit' : 'Edit Project'}</span>
-          </button>
+            {editing ? 'Cancel Edit' : 'Edit Project'}
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             disabled={busy}
+            icon={<Copy className="w-3.5 h-3.5" />}
             onClick={handleDuplicate}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-3.5 py-2 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5"
           >
-            <Copy className="w-3.5 h-3.5" />
-            <span>Duplicate</span>
-          </button>
+            Duplicate
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="outline"
+            size="sm"
             disabled={busy}
+            icon={
+              project.status === 'archived' ? (
+                <ArchiveRestore className="w-3.5 h-3.5" />
+              ) : (
+                <Archive className="w-3.5 h-3.5" />
+              )
+            }
             onClick={() =>
               handleStatusChange(project.status === 'archived' ? 'draft' : 'archived')
             }
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#1E211F] px-3.5 py-2 text-xs font-medium hover:bg-black/5 dark:hover:bg-white/5"
           >
-            {project.status === 'archived' ? (
-              <>
-                <ArchiveRestore className="w-3.5 h-3.5" />
-                <span>Restore</span>
-              </>
-            ) : (
-              <>
-                <Archive className="w-3.5 h-3.5" />
-                <span>Archive</span>
-              </>
-            )}
-          </button>
+            {project.status === 'archived' ? 'Restore' : 'Archive'}
+          </Button>
 
-          <button
-            type="button"
+          <Button
+            variant="danger"
+            size="sm"
             disabled={busy}
+            icon={<Trash2 className="w-3.5 h-3.5" />}
             onClick={() => setConfirmDeleteOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 px-3.5 py-2 text-xs font-medium text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/40"
           >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Delete</span>
-          </button>
+            Delete
+          </Button>
         </div>
       </div>
 
-      {errorMsg && (
-        <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/40 p-4 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {infoMsg && (
-        <div className="rounded-xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50 dark:bg-emerald-950/40 p-4 text-xs text-emerald-900 dark:text-emerald-200 flex items-start gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-          <span>{infoMsg}</span>
-        </div>
-      )}
+      {errorMsg && <NotificationBanner tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />}
+      {infoMsg && <NotificationBanner tone="success" message={infoMsg} onDismiss={() => setInfoMsg(null)} />}
 
       {/* Edit Mode Form */}
       {editing ? (
         <form
           onSubmit={handleSaveEdit}
-          className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-6"
+          className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 space-y-6"
         >
-          <div className="flex items-center justify-between border-b border-[#DCDDDA] dark:border-white/10 pb-4">
-            <h2 className="font-display text-lg font-bold">Edit Project Details</h2>
-            <button
-              type="submit"
-              disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] disabled:opacity-50"
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span>{busy ? 'Saving...' : 'Save Changes'}</span>
-            </button>
+          <div className="flex items-center justify-between border-b border-[#E7E5DF] dark:border-white/10 pb-4">
+            <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">Edit Project Details</h2>
+            <Button type="submit" variant="primary" size="sm" loading={busy} icon={<Save className="w-3.5 h-3.5" />}>
+              {busy ? 'Saving...' : 'Save Changes'}
+            </Button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2 space-y-1.5">
-              <label htmlFor="edit-proj-title" className="block text-xs font-medium">
+              <label htmlFor="edit-proj-title" className="block text-[0.75rem] font-medium leading-[1.35]">
                 Project Title
               </label>
               <input
@@ -452,12 +452,12 @@ export function ProjectDetailView({
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] focus:outline-none focus:border-[#315BDB]"
               />
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">
-              <label htmlFor="edit-proj-desc" className="block text-xs font-medium">
+              <label htmlFor="edit-proj-desc" className="block text-[0.75rem] font-medium leading-[1.35]">
                 Description
               </label>
               <textarea
@@ -465,19 +465,19 @@ export function ProjectDetailView({
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] focus:outline-none focus:border-[#315BDB]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="edit-proj-cat" className="block text-xs font-medium">
+              <label htmlFor="edit-proj-cat" className="block text-[0.75rem] font-medium leading-[1.35]">
                 Project Category
               </label>
               <select
                 id="edit-proj-cat"
                 value={category}
                 onChange={(e) => setCategory(e.target.value as TemplateCategory)}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2.5 text-sm focus:outline-none"
+                className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2.5 text-[0.9375rem] focus:outline-none"
               >
                 {PROJECT_CATEGORIES.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -488,14 +488,14 @@ export function ProjectDetailView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="edit-proj-client" className="block text-xs font-medium">
+              <label htmlFor="edit-proj-client" className="block text-[0.75rem] font-medium leading-[1.35]">
                 Client
               </label>
               <select
                 id="edit-proj-client"
                 value={clientId}
                 onChange={(e) => setClientId(e.target.value)}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2.5 text-sm focus:outline-none"
+                className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2.5 text-[0.9375rem] focus:outline-none"
               >
                 <option value="">Unassigned</option>
                 {clients.map((c) => (
@@ -508,14 +508,14 @@ export function ProjectDetailView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="edit-proj-status" className="block text-xs font-medium">
+              <label htmlFor="edit-proj-status" className="block text-[0.75rem] font-medium leading-[1.35]">
                 Project Status
               </label>
               <select
                 id="edit-proj-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as ProjectStatus)}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2.5 text-sm focus:outline-none"
+                className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2.5 text-[0.9375rem] focus:outline-none"
               >
                 {PROJECT_STATUSES.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -526,14 +526,14 @@ export function ProjectDetailView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="edit-proj-vis" className="block text-xs font-medium">
+              <label htmlFor="edit-proj-vis" className="block text-[0.75rem] font-medium leading-[1.35]">
                 Visibility
               </label>
               <select
                 id="edit-proj-vis"
                 value={visibility}
                 onChange={(e) => setVisibility(e.target.value as ProjectVisibility)}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2.5 text-sm focus:outline-none"
+                className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2.5 text-[0.9375rem] focus:outline-none"
               >
                 {PROJECT_VISIBILITIES.map((v) => (
                   <option key={v.value} value={v.value}>
@@ -544,7 +544,7 @@ export function ProjectDetailView({
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="edit-proj-start" className="block text-xs font-medium">
+              <label htmlFor="edit-proj-start" className="block text-[0.75rem] font-medium leading-[1.35]">
                 Start Date
               </label>
               <input
@@ -552,12 +552,12 @@ export function ProjectDetailView({
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] tabular-nums focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="edit-proj-deadline" className="block text-xs font-medium">
+              <label htmlFor="edit-proj-deadline" className="block text-[0.75rem] font-medium leading-[1.35]">
                 Deadline
               </label>
               <input
@@ -565,12 +565,12 @@ export function ProjectDetailView({
                 type="date"
                 value={deadline}
                 onChange={(e) => setDeadline(e.target.value)}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] tabular-nums focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="edit-proj-rev" className="block text-xs font-medium">
+              <label htmlFor="edit-proj-rev" className="block text-[0.75rem] font-medium leading-[1.35]">
                 Revision Allowance
               </label>
               <input
@@ -580,14 +580,14 @@ export function ProjectDetailView({
                 max={50}
                 value={revisionLimit}
                 onChange={(e) => setRevisionLimit(Math.max(0, Number(e.target.value) || 0))}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] tabular-nums focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <div className="flex items-center justify-between text-xs font-medium">
+              <div className="flex items-center justify-between text-[0.75rem] font-medium leading-[1.35]">
                 <span>Cover Image</span>
-                <label className="cursor-pointer text-[#171918] dark:text-[#B7D96C] hover:underline">
+                <label className="cursor-pointer text-[#315BDB] dark:text-[#7D9CF4] hover:underline">
                   Upload new
                   <input
                     type="file"
@@ -605,18 +605,23 @@ export function ProjectDetailView({
                     onClick={() => setCoverImageUrl(preset.url)}
                     className={`w-12 h-9 rounded border overflow-hidden ${
                       coverImageUrl === preset.url
-                        ? 'border-[#B7D96C] ring-2 ring-[#B7D96C]/40'
-                        : 'border-[#DCDDDA] dark:border-white/15 opacity-70'
+                        ? 'border-[#315BDB] ring-2 ring-[#315BDB]/35'
+                        : 'border-[#E7E5DF] dark:border-white/15 opacity-70'
                     }`}
                   >
-                    <img src={preset.url} alt={preset.label} className="w-full h-full object-cover" />
+                    <img
+                      src={preset.url}
+                      alt={preset.label}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover"
+                    />
                   </button>
                 ))}
               </div>
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">
-              <label htmlFor="edit-proj-brief" className="block text-xs font-medium">
+              <label htmlFor="edit-proj-brief" className="block text-[0.75rem] font-medium leading-[1.35]">
                 Project Brief
               </label>
               <textarea
@@ -624,12 +629,12 @@ export function ProjectDetailView({
                 rows={3}
                 value={brief}
                 onChange={(e) => setBrief(e.target.value)}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] focus:outline-none"
               />
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">
-              <label htmlFor="edit-proj-terms" className="block text-xs font-medium">
+              <label htmlFor="edit-proj-terms" className="block text-[0.75rem] font-medium leading-[1.35]">
                 Project Terms
               </label>
               <textarea
@@ -637,13 +642,13 @@ export function ProjectDetailView({
                 rows={3}
                 value={terms}
                 onChange={(e) => setTerms(e.target.value)}
-                className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3.5 py-2.5 text-sm focus:outline-none"
+                className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] focus:outline-none"
               />
             </div>
 
             {teamMembers.length > 0 && (
               <div className="sm:col-span-2 space-y-2">
-                <div className="text-xs font-medium">Assigned Team Members</div>
+                <div className="text-[0.75rem] font-medium leading-[1.35]">Assigned Team Members</div>
                 <div className="flex flex-wrap gap-2">
                   {teamMembers.map((m) => {
                     const selected = assignedMemberIds.includes(m.id);
@@ -656,10 +661,10 @@ export function ProjectDetailView({
                             prev.includes(m.id) ? prev.filter((id) => id !== m.id) : [...prev, m.id]
                           )
                         }
-                        className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                        className={`rounded-[10px] border px-3 py-1.5 text-[0.75rem] font-medium leading-[1.35] ${
                           selected
-                            ? 'border-[#171918] dark:border-[#B7D96C] bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                            : 'border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918]'
+                            ? 'border-[#315BDB] bg-[#315BDB] text-white'
+                            : 'border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C]'
                         }`}
                       >
                         {m.invited_email} ({m.role})
@@ -674,12 +679,13 @@ export function ProjectDetailView({
       ) : (
         /* Detail Presentation View */
         <div className="space-y-6">
-          <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] overflow-hidden">
+          <Card padding="none" tone="white" className="overflow-hidden">
             {project.cover_image_url && (
-              <div className="h-52 sm:h-64 bg-[#171918] overflow-hidden">
+              <div className="h-52 sm:h-64 bg-[#24262B] overflow-hidden">
                 <img
                   src={project.cover_image_url}
                   alt={project.title}
+                  referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
                 />
               </div>
@@ -687,139 +693,136 @@ export function ProjectDetailView({
 
             <div className="p-6 sm:p-8 space-y-6">
               <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-                <div className="space-y-2 max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-[#6C706C] dark:text-[#9CA19C]">
-                    <span className="font-medium text-[#171918] dark:text-[#B7D96C]">
+                <div className="space-y-2.5 max-w-2xl">
+                  <div className="flex flex-wrap items-center gap-3 text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+                    <span className="text-[#315BDB] dark:text-[#7D9CF4] font-semibold">
                       {getCategoryLabel(project.template_category)}
                     </span>
-                    <span>&middot;</span>
-                    <span className="inline-flex items-center gap-1.5 font-medium text-[#171918] dark:text-[#F7F7F4]">
-                      <span className={`w-2 h-2 rounded-full ${getStatusDotColor(project.status)}`} />
-                      {getStatusLabel(project.status)}
-                    </span>
+                    <span aria-hidden="true">&middot;</span>
+                    <StatusIndicator
+                      label={getStatusLabel(project.status)}
+                      tone={getProjectStatusTone(project.status)}
+                      icon={getStatusIcon(project.status)}
+                    />
                   </div>
-                  <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
+                  <h1 className="text-[1.875rem] font-semibold leading-[1.2] tracking-[-0.01em]">
                     {project.title}
                   </h1>
                   {project.description && (
-                    <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
+                    <p className="text-[0.9375rem] font-normal text-[#5B5F68] dark:text-[#C5C8CE] leading-[1.6]">
                       {project.description}
                     </p>
                   )}
                 </div>
 
-                <div className="space-y-1.5 shrink-0 min-w-[200px]">
-                  <label
-                    htmlFor="detail-status-select"
-                    className="block text-[11px] font-medium text-[#6C706C] dark:text-[#9CA19C]"
-                  >
-                    Workflow Status
-                  </label>
-                  <select
-                    id="detail-status-select"
-                    disabled={busy}
-                    value={project.status}
-                    onChange={(e) => handleStatusChange(e.target.value as ProjectStatus)}
-                    className="w-full rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#171918] px-3 py-2 text-xs font-semibold focus:outline-none"
-                  >
-                    {PROJECT_STATUSES.map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
+                <div className="space-y-3 shrink-0 min-w-[220px]">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="detail-status-select"
+                      className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]"
+                    >
+                      Workflow Status
+                    </label>
+                    <select
+                      id="detail-status-select"
+                      disabled={busy}
+                      value={project.status}
+                      onChange={(e) => handleStatusChange(e.target.value as ProjectStatus)}
+                      className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2 text-[0.875rem] font-medium leading-[1.25] focus:outline-none focus:border-[#315BDB]"
+                    >
+                      {PROJECT_STATUSES.map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between text-[0.75rem] font-medium text-[#5B5F68] dark:text-[#9397A1]">
+                      <span>Delivery Progress</span>
+                      <span className="tabular-nums text-[#24262B] dark:text-[#F6F3ED]">
+                        {progressPct}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-[#E7E5DF] dark:bg-white/10 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#315BDB] studio-transition"
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 pt-4 border-t border-[#DCDDDA] dark:border-white/10 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 pt-4 border-t border-[#E7E5DF] dark:border-white/10">
                 <div>
-                  <div className="text-[#6C706C] dark:text-[#9CA19C] flex items-center gap-1">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] flex items-center gap-1">
                     <Users className="w-3.5 h-3.5" />
                     <span>Client</span>
                   </div>
-                  <div className="font-semibold mt-1">
+                  <div className="text-[0.875rem] font-semibold leading-[1.5] mt-1">
                     {project.client ? project.client.full_name : 'Unassigned'}
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#6C706C] dark:text-[#9CA19C] flex items-center gap-1">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5" />
                     <span>Start Date</span>
                   </div>
-                  <div className="font-semibold mt-1">{formatDateShort(project.start_date)}</div>
+                  <div className="text-[0.875rem] font-semibold leading-[1.5] mt-1 tabular-nums">
+                    {formatDateShort(project.start_date)}
+                  </div>
                 </div>
                 <div>
-                  <div className="text-[#6C706C] dark:text-[#9CA19C] flex items-center gap-1">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5" />
                     <span>Deadline</span>
                   </div>
-                  <div className="font-semibold mt-1">{formatDateShort(project.deadline)}</div>
+                  <div className="text-[0.875rem] font-semibold leading-[1.5] mt-1 tabular-nums">
+                    {formatDateShort(project.deadline)}
+                  </div>
                 </div>
                 <div>
-                  <div className="text-[#6C706C] dark:text-[#9CA19C] flex items-center gap-1">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] flex items-center gap-1">
                     <RotateCcw className="w-3.5 h-3.5" />
                     <span>Revisions</span>
                   </div>
-                  <div className="font-semibold mt-1 tabular-nums">
+                  <div className="text-[0.875rem] font-semibold leading-[1.5] mt-1 tabular-nums">
                     {project.revisions_used} / {project.revision_limit} rounds
                   </div>
                 </div>
                 <div>
-                  <div className="text-[#6C706C] dark:text-[#9CA19C] flex items-center gap-1">
+                  <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] flex items-center gap-1">
                     <Shield className="w-3.5 h-3.5" />
                     <span>Visibility</span>
                   </div>
-                  <div className="font-semibold mt-1">{getVisibilityLabel(project.visibility)}</div>
+                  <div className="text-[0.875rem] font-semibold leading-[1.5] mt-1">
+                    {getVisibilityLabel(project.visibility)}
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          </Card>
 
-          <div className="flex flex-wrap items-center gap-2 border-b border-[#DCDDDA] dark:border-white/10">
-            <button
-              type="button"
-              onClick={() => setDetailTab('files')}
-              className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
-                detailTab === 'files'
-                  ? 'border-[#171918] dark:border-[#B7D96C] text-[#171918] dark:text-[#B7D96C]'
-                  : 'border-transparent text-[#6C706C] dark:text-[#9CA19C] hover:text-[#171918] dark:hover:text-white'
-              }`}
-            >
-              Deliverables &amp; Vault Files
-            </button>
-            <button
-              type="button"
-              onClick={() => setDetailTab('collaboration')}
-              className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
-                detailTab === 'collaboration'
-                  ? 'border-[#171918] dark:border-[#B7D96C] text-[#171918] dark:text-[#B7D96C]'
-                  : 'border-transparent text-[#6C706C] dark:text-[#9CA19C] hover:text-[#171918] dark:hover:text-white'
-              }`}
-            >
-              Collaboration
-            </button>
-            <button
-              type="button"
-              onClick={() => setDetailTab('client_access')}
-              className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
-                detailTab === 'client_access'
-                  ? 'border-[#171918] dark:border-[#B7D96C] text-[#171918] dark:text-[#B7D96C]'
-                  : 'border-transparent text-[#6C706C] dark:text-[#9CA19C] hover:text-[#171918] dark:hover:text-white'
-              }`}
-            >
-              Client Access &amp; Invites
-            </button>
-            <button
-              type="button"
-              onClick={() => setDetailTab('overview')}
-              className={`px-4 py-2.5 text-xs font-semibold border-b-2 transition-colors ${
-                detailTab === 'overview'
-                  ? 'border-[#171918] dark:border-[#B7D96C] text-[#171918] dark:text-[#B7D96C]'
-                  : 'border-transparent text-[#6C706C] dark:text-[#9CA19C] hover:text-[#171918] dark:hover:text-white'
-              }`}
-            >
-              Brief, Terms &amp; Activity
-            </button>
+          <div className="flex flex-wrap items-center gap-1 border-b border-[#E7E5DF] dark:border-white/10">
+            {tabs.map((tab) => {
+              const active = detailTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setDetailTab(tab.id)}
+                  className={`px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.25] border-b-2 whitespace-nowrap studio-transition ${
+                    active
+                      ? 'border-[#315BDB] text-[#315BDB] dark:text-[#7D9CF4]'
+                      : 'border-transparent text-[#5B5F68] dark:text-[#9397A1] hover:text-[#24262B] dark:hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
 
           {detailTab === 'files' ? (
@@ -852,6 +855,12 @@ export function ProjectDetailView({
                 });
               }}
             />
+          ) : detailTab === 'delivery' ? (
+            <ProjectDeliverySettingsPanel
+              projectId={project.id}
+              accessToken={accessToken}
+              onOpenSetupGuide={onOpenSetupGuide}
+            />
           ) : detailTab === 'client_access' ? (
             <ProjectClientAccessPanel
               projectId={project.id}
@@ -862,105 +871,115 @@ export function ProjectDetailView({
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-7 space-y-6">
-                <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-3">
-                  <h2 className="font-display text-base font-semibold flex items-center gap-2">
-                    <FileText className="w-4 h-4" />
+                <Card padding="lg" tone="white" className="space-y-3">
+                  <h2 className="text-[1rem] font-semibold leading-[1.35] flex items-center gap-2">
+                    <FileText className="w-4 h-4 text-[#315BDB]" />
                     <span>Project Brief</span>
                   </h2>
-                <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] whitespace-pre-line leading-relaxed">
-                  {project.brief?.trim()
-                    ? project.brief
-                    : 'No creative brief added yet. Click "Edit Project" to document goals and deliverable requirements.'}
-                </p>
+                  <p className="text-[0.9375rem] font-normal text-[#5B5F68] dark:text-[#C5C8CE] whitespace-pre-line leading-[1.6]">
+                    {project.brief?.trim()
+                      ? project.brief
+                      : 'No creative brief added yet. Click "Edit Project" to document goals and deliverable requirements.'}
+                  </p>
+                </Card>
+
+                <Card padding="lg" tone="white" className="space-y-3">
+                  <h2 className="text-[1rem] font-semibold leading-[1.35]">
+                    Project Terms &amp; Handover
+                  </h2>
+                  <p className="text-[0.9375rem] font-normal text-[#5B5F68] dark:text-[#C5C8CE] whitespace-pre-line leading-[1.6]">
+                    {project.terms?.trim()
+                      ? project.terms
+                      : 'Standard creator release terms apply upon final approval.'}
+                  </p>
+                </Card>
               </div>
 
-              <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-3">
-                <h2 className="font-display text-base font-semibold">Project Terms & Handover</h2>
-                <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] whitespace-pre-line leading-relaxed">
-                  {project.terms?.trim()
-                    ? project.terms
-                    : 'Standard creator release terms apply upon final approval.'}
-                </p>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5 space-y-6">
-              <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-4">
-                <h2 className="font-display text-base font-semibold flex items-center gap-2">
-                  <Layers className="w-4 h-4" />
-                  <span>Template & Team</span>
-                </h2>
-                <div className="space-y-3 text-xs">
-                  <div>
-                    <div className="text-[#6C706C] dark:text-[#9CA19C]">Presentation Template</div>
-                    <div className="font-semibold mt-0.5">
-                      {project.template?.name || `${getCategoryLabel(project.template_category)} Template`}
+              <div className="lg:col-span-5 space-y-6">
+                <Card padding="lg" tone="white" className="space-y-4">
+                  <h2 className="text-[1rem] font-semibold leading-[1.35] flex items-center gap-2">
+                    <Layers className="w-4 h-4 text-[#315BDB]" />
+                    <span>Template &amp; Team</span>
+                  </h2>
+                  <div className="space-y-3">
+                    <div>
+                      <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+                        Presentation Template
+                      </div>
+                      <div className="text-[0.875rem] font-semibold leading-[1.5] mt-0.5">
+                        {project.template?.name || `${getCategoryLabel(project.template_category)} Template`}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+                        Assigned Team Members
+                      </div>
+                      {assignedMembersList.length === 0 ? (
+                        <div className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE] mt-0.5">
+                          Workspace owner only
+                        </div>
+                      ) : (
+                        <ul className="mt-1 space-y-1 text-[0.8125rem] leading-[1.5]">
+                          {assignedMembersList.map((m) => (
+                            <li key={m.id} className="font-medium">
+                              {m.invited_email} ({m.role})
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   </div>
-                  <div>
-                    <div className="text-[#6C706C] dark:text-[#9CA19C]">Assigned Team Members</div>
-                    {assignedMembersList.length === 0 ? (
-                      <div className="text-[#4F544F] dark:text-[#B8BCB8] mt-0.5">
-                        Workspace owner only
-                      </div>
-                    ) : (
-                      <ul className="mt-1 space-y-1">
-                        {assignedMembersList.map((m) => (
-                          <li key={m.id} className="font-medium">
-                            {m.invited_email} ({m.role})
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                </div>
-              </div>
+                </Card>
 
-              <div className="rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 space-y-4">
-                <h2 className="font-display text-base font-semibold">Project Activity & Revisions</h2>
-                {revisions.length > 0 && (
-                  <div className="space-y-2 pb-3 border-b border-[#DCDDDA] dark:border-white/10">
-                    <div className="text-xs font-semibold">Revision Requests ({revisions.length})</div>
-                    {revisions.map((r) => (
-                      <div
-                        key={r.id}
-                        className="rounded-lg bg-[#F7F7F4] dark:bg-[#171918] p-2.5 text-xs"
-                      >
-                        <div className="font-semibold">
-                          Round {r.round_number} &middot; {r.status.replace(/_/g, ' ')}
-                        </div>
-                        <div className="text-[#4F544F] dark:text-[#B8BCB8] mt-0.5">
-                          {r.description}
-                        </div>
+                <Card padding="lg" tone="white" className="space-y-4">
+                  <h2 className="text-[1rem] font-semibold leading-[1.35]">
+                    Project Activity &amp; Revisions
+                  </h2>
+                  {revisions.length > 0 && (
+                    <div className="space-y-2 pb-3 border-b border-[#E7E5DF] dark:border-white/10">
+                      <div className="text-[0.75rem] font-semibold leading-[1.35] tabular-nums">
+                        Revision Requests ({revisions.length})
                       </div>
-                    ))}
-                  </div>
-                )}
-
-                {activity.length === 0 ? (
-                  <p className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
-                    No activity events logged for this project yet.
-                  </p>
-                ) : (
-                  <ul className="space-y-2.5 text-xs">
-                    {activity.map((item) => (
-                      <li key={item.id} className="flex items-start justify-between gap-2">
-                        <div>
-                          <div className="font-medium">{item.summary}</div>
-                          <div className="text-[11px] text-[#6C706C] dark:text-[#9CA19C]">
-                            {item.actor_name}
+                      {revisions.map((r) => (
+                        <div
+                          key={r.id}
+                          className="rounded-lg bg-[#F6F3ED] dark:bg-[#16181C] p-3 text-[0.8125rem] leading-[1.5]"
+                        >
+                          <div className="font-semibold tabular-nums">
+                            Round {r.round_number} &middot; {r.status.replace(/_/g, ' ')}
+                          </div>
+                          <div className="text-[#5B5F68] dark:text-[#C5C8CE] mt-0.5">
+                            {r.description}
                           </div>
                         </div>
-                        <span className="text-[11px] text-[#6C706C] dark:text-[#9CA19C] shrink-0">
-                          {formatRelativeTime(item.created_at)}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                      ))}
+                    </div>
+                  )}
+
+                  {activity.length === 0 ? (
+                    <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
+                      No activity events logged for this project yet.
+                    </p>
+                  ) : (
+                    <ul className="space-y-2.5 text-[0.8125rem] leading-[1.5]">
+                      {activity.map((item) => (
+                        <li key={item.id} className="flex items-start justify-between gap-2">
+                          <div>
+                            <div className="font-medium">{item.summary}</div>
+                            <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
+                              {item.actor_name}
+                            </div>
+                          </div>
+                          <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums shrink-0">
+                            {formatRelativeTime(item.created_at)}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </Card>
               </div>
             </div>
-          </div>
           )}
         </div>
       )}

@@ -50,7 +50,7 @@ export function Auth3DSculpture() {
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x171918, 0.05);
+    scene.fog = new THREE.FogExp2(0x24262b, 0.05);
 
     const camera = new THREE.PerspectiveCamera(38, width / height, 0.1, 100);
     camera.position.set(0, 0.4, 5.4);
@@ -61,14 +61,14 @@ export function Auth3DSculpture() {
     scene.environment = envTarget.texture;
     pmrem.dispose();
 
-    const hemi = new THREE.HemisphereLight(0xe5ece8, 0x171918, 0.9);
+    const hemi = new THREE.HemisphereLight(0xf6f3ed, 0x24262b, 0.9);
     scene.add(hemi);
 
     const key = new THREE.DirectionalLight(0xfff5e4, 2.2);
     key.position.set(3.5, 4.5, 4.0);
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0xb7d96c, 1.5);
+    const rim = new THREE.DirectionalLight(0x315bdb, 1.8);
     rim.position.set(-4.0, -1.5, -2.5);
     scene.add(rim);
 
@@ -76,24 +76,24 @@ export function Auth3DSculpture() {
     const materials: THREE.Material[] = [];
 
     const brushedSteel = new THREE.MeshPhysicalMaterial({
-      color: 0x9aa09a,
+      color: 0xa6abb5,
       roughness: 0.16,
       metalness: 0.95,
       anisotropy: 0.85,
       clearcoat: 0.3,
     });
     const darkObsidian = new THREE.MeshStandardMaterial({
-      color: 0x1e211f,
+      color: 0x24262b,
       roughness: 0.38,
       metalness: 0.45,
     });
-    const limeAccent = new THREE.MeshPhysicalMaterial({
-      color: 0xb7d96c,
+    const cobaltAccent = new THREE.MeshPhysicalMaterial({
+      color: 0x315bdb,
       roughness: 0.18,
-      metalness: 0.72,
+      metalness: 0.68,
       clearcoat: 0.9,
     });
-    materials.push(brushedSteel, darkObsidian, limeAccent);
+    materials.push(brushedSteel, darkObsidian, cobaltAccent);
 
     const sculpture = new THREE.Group();
     scene.add(sculpture);
@@ -125,7 +125,7 @@ export function Auth3DSculpture() {
     );
     const ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 96, 0.045, 14, true);
     geometries.push(ribbonGeo);
-    const ribbon = new THREE.Mesh(ribbonGeo, limeAccent);
+    const ribbon = new THREE.Mesh(ribbonGeo, cobaltAccent);
     sculpture.add(ribbon);
 
     // Center faceted prism core

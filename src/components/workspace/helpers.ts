@@ -10,6 +10,7 @@ import {
   PROJECT_STATUSES,
   PROJECT_VISIBILITIES,
 } from '../../types/database';
+import type { SemanticTone } from '../../styles/tokens';
 
 export function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '0 B';
@@ -45,22 +46,60 @@ export function getStatusLabel(status: ProjectStatus): string {
   return PROJECT_STATUSES.find((s) => s.value === status)?.label ?? status.replace(/_/g, ' ');
 }
 
+export function getStatusTone(status: ProjectStatus): SemanticTone {
+  switch (status) {
+    case 'approved':
+    case 'completed':
+      return 'sage';
+    case 'in_review':
+    case 'in_progress':
+    case 'revision_in_progress':
+      return 'cobalt';
+    case 'revision_requested':
+      return 'clay';
+    default:
+      return 'neutral';
+  }
+}
+
 export function getStatusDotColor(status: ProjectStatus): string {
   switch (status) {
     case 'approved':
     case 'completed':
-      return 'bg-[#B7D96C]';
+      return 'bg-[#657F70]';
     case 'in_review':
-      return 'bg-sky-500';
-    case 'revision_requested':
-      return 'bg-amber-500';
     case 'in_progress':
     case 'revision_in_progress':
-      return 'bg-emerald-500';
+      return 'bg-[#315BDB]';
+    case 'revision_requested':
+      return 'bg-[#D77B60]';
     case 'archived':
-      return 'bg-[#6C706C]';
+      return 'bg-[#5B5F68]';
     default:
-      return 'bg-[#9CA19C]';
+      return 'bg-[#9397A1]';
+  }
+}
+
+export function computeProjectProgress(status: ProjectStatus): number {
+  switch (status) {
+    case 'draft':
+      return 15;
+    case 'in_progress':
+      return 45;
+    case 'in_review':
+      return 75;
+    case 'revision_requested':
+      return 65;
+    case 'revision_in_progress':
+      return 80;
+    case 'approved':
+      return 95;
+    case 'completed':
+      return 100;
+    case 'archived':
+      return 100;
+    default:
+      return 25;
   }
 }
 

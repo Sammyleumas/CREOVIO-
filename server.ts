@@ -21,6 +21,7 @@ import { createStorageRouter } from './server/storageRoutes.ts';
 import { createWebsiteRouter } from './server/websiteRoutes.ts';
 import { createClientPortalRouter } from './server/clientPortalRoutes.ts';
 import { createCollaborationRouter } from './server/collaborationRoutes.ts';
+import { createDeliveryRouter } from './server/deliveryRoutes.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -470,6 +471,10 @@ export async function createApiApp() {
       'revision_history',
       'approval_requests',
       'approval_history',
+      'project_download_settings',
+      'file_download_settings',
+      'payment_entitlements',
+      'download_records',
     ];
 
     const client = createClient(url, activeKey, {
@@ -583,13 +588,13 @@ export async function createApiApp() {
     }
 
     const safePrimary =
-      typeof primaryColor === 'string' && HEX_COLOR_RE.test(primaryColor) ? primaryColor : '#171918';
+      typeof primaryColor === 'string' && HEX_COLOR_RE.test(primaryColor) ? primaryColor : '#24262B';
     const safeAccent =
-      typeof accentColor === 'string' && HEX_COLOR_RE.test(accentColor) ? accentColor : '#B7D96C';
+      typeof accentColor === 'string' && HEX_COLOR_RE.test(accentColor) ? accentColor : '#315BDB';
     const safeBg =
       typeof backgroundColor === 'string' && HEX_COLOR_RE.test(backgroundColor)
         ? backgroundColor
-        : '#F7F7F4';
+        : '#F6F3ED';
 
     const cleanAvatar =
       typeof avatarUrl === 'string' && (avatarUrl.startsWith('https://') || avatarUrl.startsWith('data:image/'))
@@ -1192,14 +1197,29 @@ export async function createApiApp() {
         return;
       }
 
-      await admin.from('download_policies').upsert(
-        {
-          project_id: created.id,
-          policy_mode: 'after_approval',
-          updated_by: req.authUser.id,
-        },
-        { onConflict: 'project_id' }
-      );
+      await Promise.all([
+        admin.from('download_policies').upsert(
+          {
+            project_id: created.id,
+            policy_mode: 'after_approval',
+            updated_by: req.authUser.id,
+          },
+          { onConflict: 'project_id' }
+        ),
+        admin.from('project_download_settings').upsert(
+          {
+            project_id: created.id,
+            workspace_id: workspace.id,
+            downloads_enabled: true,
+            default_permission_mode: 'approval_required',
+            approval_required: true,
+            payment_required: false,
+            zip_download_enabled: true,
+            updated_by: req.authUser.id,
+          },
+          { onConflict: 'project_id' }
+        ),
+      ]);
 
       const { data: actorProfile } = await admin
         .from('profiles')
@@ -2004,6 +2024,16 @@ export async function createApiApp() {
   app.use(
     '/api',
     createCollaborationRouter({
+      getSupabaseForRequest,
+      getSupabaseAdmin,
+      requireSupabaseUser,
+    })
+  );
+
+  // Phase 7: Secure File Delivery, Permissions, Audit Logs & Streaming ZIP
+  app.use(
+    '/api',
+    createDeliveryRouter({
       getSupabaseForRequest,
       getSupabaseAdmin,
       requireSupabaseUser,

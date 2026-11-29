@@ -134,9 +134,9 @@ function ResilientShowcaseImage({ src, alt }: { src: string; alt: string }) {
 
   if (failed) {
     return (
-      <div className="w-full h-full min-h-[280px] flex flex-col items-center justify-center bg-[#EAEAE4] dark:bg-[#252925] text-[#171918] dark:text-[#DCDDDA] p-8 text-center">
-        <Layers className="w-8 h-8 text-[#171918] dark:text-[#B7D96C] mb-2" />
-        <p className="text-sm font-medium">{alt}</p>
+      <div className="w-full h-full min-h-[280px] flex flex-col items-center justify-center bg-[#EFECE5] dark:bg-[#24262B] text-[#24262B] dark:text-[#F6F3ED] p-8 text-center">
+        <Layers className="w-8 h-8 text-[#315BDB] dark:text-[#B8CBFF] mb-2" />
+        <p className="text-[0.8125rem] font-normal leading-[1.5]">{alt}</p>
       </div>
     );
   }
@@ -161,28 +161,28 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
   const selectedTemplate = TEMPLATE_SHOWCASE[activeTemplate];
 
   return (
-    <div className="min-h-screen bg-[#F7F7F4] dark:bg-[#171918] text-[#171918] dark:text-[#F7F7F4] transition-colors">
-      {/* 1. HERO SECTION (Dual-Theme: Obsidian in Dark Mode, Soft Ivory in Light Mode + Floating Real Camera) */}
-      <section className="bg-[#F7F7F4] dark:bg-[#171918] text-[#171918] dark:text-[#F7F7F4] border-b border-[#DCDDDA] dark:border-white/10 transition-colors">
-        <div className="mx-auto max-w-[1320px] px-6 py-12 lg:py-20">
-          {/* Sub-header Utility Row: Kicker + Theme Switcher */}
+    <div className="min-h-screen bg-[#F6F3ED] dark:bg-[#16181C] text-[#24262B] dark:text-[#F6F3ED] studio-transition">
+      {/* 1. HERO SECTION */}
+      <section className="bg-[#F6F3ED] dark:bg-[#16181C] text-[#24262B] dark:text-[#F6F3ED] border-b border-[#E7E5DF] dark:border-white/10 studio-transition">
+        <div className="mx-auto max-w-[1440px] px-6 py-12 lg:py-20">
+          {/* Sub-header Utility Row: Brand Statement + Theme Switcher */}
           <div className="flex flex-wrap items-center justify-between gap-4 pb-8">
-            <p className="text-xs font-medium tracking-wide text-[#4F544F] dark:text-[#B7D96C]">
-              Creative Project Delivery &middot; Zero-Loss File Distribution
+            <p className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#B8CBFF]">
+              Create boldly. Collaborate clearly. Deliver exceptionally.
             </p>
 
             <div
-              className="inline-flex items-center p-1 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-[#252925]"
+              className="inline-flex items-center p-1 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025]"
               role="group"
               aria-label="Color theme"
             >
               <button
                 type="button"
                 onClick={() => setTheme('light')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[0.875rem] font-semibold leading-[1.2] studio-transition whitespace-nowrap ${
                   theme === 'light'
-                    ? 'bg-[#171918] text-[#F7F7F4]'
-                    : 'text-[#4F544F] dark:text-[#DCDDDA] hover:text-[#171918] dark:hover:text-white'
+                    ? 'bg-[#24262B] text-[#F6F3ED]'
+                    : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-white'
                 }`}
               >
                 <Sun className="w-3.5 h-3.5" />
@@ -191,10 +191,10 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
               <button
                 type="button"
                 onClick={() => setTheme('dark')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] text-[0.875rem] font-semibold leading-[1.2] studio-transition whitespace-nowrap ${
                   theme === 'dark'
-                    ? 'bg-[#B7D96C] text-[#171918]'
-                    : 'text-[#4F544F] dark:text-[#DCDDDA] hover:text-[#171918] dark:hover:text-white'
+                    ? 'bg-[#315BDB] text-white'
+                    : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-white'
                 }`}
               >
                 <Moon className="w-3.5 h-3.5" />
@@ -206,24 +206,24 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             <div className="lg:col-span-6 space-y-6">
               <h1
-                className="font-display font-bold tracking-tight text-[#171918] dark:text-[#F7F7F4] leading-[1.06]"
-                style={{ fontSize: 'clamp(2.5rem, 4.5vw, 4rem)', textWrap: 'balance' }}
+                className="font-editorial text-[2.25rem] sm:text-[3rem] font-normal tracking-[-0.015em] text-[#24262B] dark:text-[#F6F3ED] leading-[1.12]"
+                style={{ textWrap: 'balance' }}
               >
                 Showcase. Present.{' '}
-                <span className="text-[#567617] dark:text-[#B7D96C]">Deliver.</span>
+                <span className="text-[#315BDB] dark:text-[#B8CBFF]">Deliver.</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-[#4F544F] dark:text-[#DCDDDA] leading-relaxed max-w-xl">
+              <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE] max-w-xl">
                 Turn raw deliverables into bespoke client presentation websites. Collect pinned
                 feedback, manage revision rounds, verify Paystack payments, and release untouched
-                originals from one studio workspace.
+                originals from one digital creative studio.
               </p>
 
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <button
                   type="button"
                   onClick={() => onNavigate(isAuthenticated ? '/workspace' : '/auth')}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#B7D96C] px-6 py-3 text-sm font-semibold text-[#171918] hover:bg-[#A6CA5A] transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 rounded-[10px] bg-[#315BDB] px-6 py-3 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] studio-transition whitespace-nowrap shrink-0 shadow-[0_1px_2px_rgba(36,38,43,0.12)]"
                 >
                   <span>{isAuthenticated ? 'Go to Workspace' : 'Start for Free'}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -231,24 +231,24 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
                 <button
                   type="button"
                   onClick={() => onNavigate('/guest')}
-                  className="inline-flex items-center gap-2 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-white dark:bg-transparent px-5 py-3 text-sm font-medium text-[#171918] dark:text-[#F7F7F4] hover:bg-black/5 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-2 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-5 py-3 text-[0.875rem] font-semibold leading-[1.2] text-[#24262B] dark:text-[#F6F3ED] hover:bg-[#DCE5F8]/50 dark:hover:bg-white/5 studio-transition whitespace-nowrap shrink-0"
                 >
                   <span>Explore as Guest</span>
                 </button>
                 <a
                   href="#pricing"
-                  className="text-sm font-medium text-[#4F544F] dark:text-[#DCDDDA] hover:text-[#171918] dark:hover:text-[#F7F7F4] underline underline-offset-4 px-2 py-2 whitespace-nowrap shrink-0"
+                  className="text-[0.875rem] font-medium leading-[1.25] text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#315BDB] dark:hover:text-[#F6F3ED] underline underline-offset-4 px-2 py-2 whitespace-nowrap shrink-0"
                 >
                   View Pricing
                 </a>
               </div>
 
-              <div className="pt-4 border-t border-[#DCDDDA] dark:border-white/10 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#6C706C] dark:text-[#9CA19C]">
+              <div className="pt-4 border-t border-[#E7E5DF] dark:border-white/10 flex flex-wrap items-center gap-x-6 gap-y-2 text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1]">
                 <span>Photographers &middot; Filmmakers &middot; Brand Studios &middot; Web Agencies</span>
                 <button
                   type="button"
                   onClick={onOpenSetupGuide}
-                  className="font-medium text-[#171918] dark:text-[#B7D96C] hover:underline"
+                  className="text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#B8CBFF] hover:underline"
                 >
                   Infrastructure Setup Guide
                 </button>
@@ -262,19 +262,19 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
         </div>
       </section>
 
-      {/* 2. PRODUCT INTRODUCTION & HOW IT WORKS (4-step editorial flow) */}
-      <section id="features" className="mx-auto max-w-[1320px] px-6 py-20 lg:py-24">
+      {/* 2. PRODUCT INTRODUCTION & HOW IT WORKS */}
+      <section id="features" className="mx-auto max-w-[1440px] px-6 py-20 lg:py-24">
         <div className="max-w-2xl space-y-3">
-          <p className="text-xs font-medium text-[#6C706C] dark:text-[#9CA19C]">
+          <p className="text-[0.75rem] font-medium leading-[1.35] text-[#D77B60]">
             Workflow Architecture
           </p>
           <h2
-            className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#171918] dark:text-[#F7F7F4]"
+            className="text-[1.3125rem] font-semibold leading-[1.3] text-[#24262B] dark:text-[#F6F3ED]"
             style={{ textWrap: 'balance' }}
           >
             From studio export to verified client sign-off
           </h2>
-          <p className="text-base text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
+          <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
             Replace scattered cloud folders, compressed email attachments, and disconnected invoice
             links with a single linear delivery pipeline.
           </p>
@@ -291,7 +291,7 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
             {
               num: '02.',
               title: 'Upload Lossless Originals',
-              body: 'Stream RAW, ProRes, PSD, or ZIP archives to Supabase Storage via TUS resumable chunks with SHA-256 verification.',
+              body: 'Stream RAW, ProRes, PSD, or ZIP archives to private storage via TUS resumable chunks with SHA-256 verification.',
               icon: UploadCloud,
             },
             {
@@ -311,19 +311,21 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
             return (
               <div
                 key={step.num}
-                className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 flex flex-col justify-between gap-5"
+                className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 flex flex-col justify-between gap-5 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
               >
                 <div className="space-y-4">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-sm font-medium text-[#6C706C] dark:text-[#9CA19C] tabular-nums">
+                    <span className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1] tabular-nums">
                       {step.num}
                     </span>
-                    <Icon className="w-5 h-5 text-[#171918] dark:text-[#B7D96C]" />
+                    <div className="w-8 h-8 rounded-lg bg-[#DCE5F8] dark:bg-[#315BDB]/20 text-[#315BDB] dark:text-[#B8CBFF] flex items-center justify-center">
+                      <Icon className="w-4 h-4" />
+                    </div>
                   </div>
-                  <h3 className="font-display text-lg font-semibold text-[#171918] dark:text-[#F7F7F4]">
+                  <h3 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
                     {step.title}
                   </h3>
-                  <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
+                  <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE]">
                     {step.body}
                   </p>
                 </div>
@@ -336,16 +338,16 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
       {/* 3. SUPPORTED CREATIVE PROFESSIONS & INTERACTIVE 5-TEMPLATE SHOWCASE */}
       <section
         id="templates"
-        className="border-y border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1C1F1D] transition-colors"
+        className="border-y border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1A1C21] studio-transition"
       >
-        <div className="mx-auto max-w-[1320px] px-6 py-20 lg:py-24">
+        <div className="mx-auto max-w-[1440px] px-6 py-20 lg:py-24">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="max-w-2xl space-y-3">
-              <p className="text-xs font-medium text-[#6C706C] dark:text-[#9CA19C]">
+              <p className="text-[0.75rem] font-medium leading-[1.35] text-[#315BDB] dark:text-[#B8CBFF]">
                 Unified Multi-Discipline Engine
               </p>
               <h2
-                className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#171918] dark:text-[#F7F7F4]"
+                className="text-[1.3125rem] font-semibold leading-[1.3] text-[#24262B] dark:text-[#F6F3ED]"
                 style={{ textWrap: 'balance' }}
               >
                 One workspace, five specialized presentation templates
@@ -354,7 +356,7 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
 
             {/* Interactive Template Filter Controls */}
             <div
-              className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#F7F7F4] dark:bg-[#171918] border border-[#DCDDDA] dark:border-white/10"
+              className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-xl bg-[#F6F3ED] dark:bg-[#16181C] border border-[#E7E5DF] dark:border-white/10"
               role="tablist"
               aria-label="Creative project templates"
             >
@@ -367,10 +369,10 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
                     role="tab"
                     aria-selected={isActive}
                     onClick={() => setActiveTemplate(key)}
-                    className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                    className={`px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] rounded-[8px] studio-transition whitespace-nowrap shrink-0 ${
                       isActive
-                        ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                        : 'text-[#4F544F] dark:text-[#DCDDDA] hover:text-[#171918] dark:hover:text-white'
+                        ? 'bg-[#315BDB] text-white'
+                        : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-white'
                     }`}
                   >
                     {TEMPLATE_SHOWCASE[key].label}
@@ -381,22 +383,22 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
           </div>
 
           <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-[#DCDDDA] dark:border-white/10 bg-[#171918] min-h-[300px] lg:min-h-[420px]">
+            <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-[#E7E5DF] dark:border-white/10 bg-[#24262B] min-h-[300px] lg:min-h-[420px]">
               <ResilientShowcaseImage
                 src={selectedTemplate.image}
                 alt={selectedTemplate.imageAlt}
               />
             </div>
 
-            <div className="lg:col-span-5 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#252925] p-8 flex flex-col justify-between gap-6">
+            <div className="lg:col-span-5 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#24262B] p-8 flex flex-col justify-between gap-6">
               <div className="space-y-4">
-                <p className="font-mono text-xs text-[#6C706C] dark:text-[#B7D96C]">
+                <p className="text-[0.75rem] font-medium leading-[1.35] text-[#657F70] dark:text-[#CBE0D3]">
                   {selectedTemplate.formats}
                 </p>
-                <h3 className="font-display text-2xl font-bold text-[#171918] dark:text-[#F7F7F4] leading-snug">
+                <h3 className="text-[1.3125rem] font-semibold leading-[1.3] text-[#24262B] dark:text-[#F6F3ED]">
                   {selectedTemplate.headline}
                 </h3>
-                <p className="text-sm text-[#4F544F] dark:text-[#DCDDDA] leading-relaxed">
+                <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
                   {selectedTemplate.summary}
                 </p>
 
@@ -404,23 +406,23 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
                   {selectedTemplate.highlights.map((item) => (
                     <li
                       key={item}
-                      className="flex items-start gap-2.5 text-sm text-[#171918] dark:text-[#F7F7F4]"
+                      className="flex items-start gap-2.5 text-[0.8125rem] font-normal leading-[1.5] text-[#24262B] dark:text-[#F6F3ED]"
                     >
-                      <Check className="w-4 h-4 text-[#171918] dark:text-[#B7D96C] mt-0.5 shrink-0" />
+                      <Check className="w-4 h-4 text-[#315BDB] dark:text-[#B8CBFF] mt-0.5 shrink-0" />
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className="pt-4 border-t border-[#DCDDDA] dark:border-white/10 flex items-center justify-between">
-                <span className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
-                  Customizable layout, palette & domain
+              <div className="pt-4 border-t border-[#E7E5DF] dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <span className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1]">
+                  Customizable layout, palette &amp; domain
                 </span>
                 <button
                   type="button"
                   onClick={() => onNavigate('/auth')}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#171918] dark:text-[#B7D96C] hover:underline whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#B8CBFF] hover:underline whitespace-nowrap shrink-0"
                 >
                   <span>Use Template</span>
                   <ArrowRight className="w-4 h-4" />
@@ -432,72 +434,72 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
       </section>
 
       {/* 4. ORIGINAL-QUALITY FILE DELIVERY & CLIENT COLLABORATION */}
-      <section id="delivery" className="mx-auto max-w-[1320px] px-6 py-20 lg:py-24">
+      <section id="delivery" className="mx-auto max-w-[1440px] px-6 py-20 lg:py-24">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
-          <div className="lg:col-span-6 rounded-2xl bg-[#171918] dark:bg-[#252925] border border-transparent dark:border-white/10 text-[#F7F7F4] p-8 sm:p-10 flex flex-col justify-between gap-8">
+          <div className="lg:col-span-6 rounded-2xl bg-[#24262B] border border-[#24262B] dark:border-white/10 text-[#F6F3ED] p-8 sm:p-10 flex flex-col justify-between gap-8">
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#B7D96C]">
-                <FileCheck2 className="w-4 h-4" />
+              <div className="flex items-center gap-2 text-[0.75rem] font-medium leading-[1.35] text-[#DCE5F8]">
+                <FileCheck2 className="w-4 h-4 text-[#DCE5F8]" />
                 <span>Zero-Loss Delivery Guarantee</span>
               </div>
               <h2
-                className="font-display text-3xl font-bold tracking-tight"
+                className="text-[1.3125rem] font-semibold leading-[1.3]"
                 style={{ textWrap: 'balance' }}
               >
                 Original binaries preserved bit-for-bit
               </h2>
-              <p className="text-sm text-[#DCDDDA] leading-relaxed">
+              <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#C5C8CE]">
                 Most client portals silently re-encode images or cap video bitrates. CREOVIO
-                streams your raw upload directly to a private Supabase Storage bucket (<code className="font-mono text-xs">creovio-files</code>) and keeps lightweight web previews
+                streams your raw upload directly to a private storage vault (<code className="font-mono text-[0.8125rem]">creovio-files</code>) and keeps lightweight web previews
                 in a separate derivatives prefix—never substituting a preview for an original download.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-white/10 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-white/10">
               <div className="space-y-1">
-                <div className="font-mono text-[#B7D96C]">SHA-256 INTEGRITY</div>
-                <div className="text-[#DCDDDA]">Checksum computed and stored per file version</div>
+                <div className="text-[0.75rem] font-medium leading-[1.35] text-[#DCE5F8]">SHA-256 integrity</div>
+                <div className="text-[0.8125rem] font-normal leading-[1.5] text-[#C5C8CE]">Checksum computed and stored per file version</div>
               </div>
               <div className="space-y-1">
-                <div className="font-mono text-[#B7D96C]">SIGNED STORAGE URLS</div>
-                <div className="text-[#DCDDDA]">Time-limited download links issued after policy check</div>
+                <div className="text-[0.75rem] font-medium leading-[1.35] text-[#DCE5F8]">Signed storage URLs</div>
+                <div className="text-[0.8125rem] font-normal leading-[1.5] text-[#C5C8CE]">Time-limited download links issued after policy check</div>
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-6 rounded-2xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-8 sm:p-10 flex flex-col justify-between gap-8">
+          <div className="lg:col-span-6 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-8 sm:p-10 flex flex-col justify-between gap-8 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
             <div className="space-y-4">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#6C706C] dark:text-[#9CA19C]">
-                <FolderLock className="w-4 h-4 text-[#171918] dark:text-[#B7D96C]" />
+              <div className="flex items-center gap-2 text-[0.75rem] font-medium leading-[1.35] text-[#657F70] dark:text-[#CBE0D3]">
+                <FolderLock className="w-4 h-4" />
                 <span>Server-Enforced Permissions</span>
               </div>
               <h2
-                className="font-display text-3xl font-bold tracking-tight text-[#171918] dark:text-[#F7F7F4]"
+                className="text-[1.3125rem] font-semibold leading-[1.3] text-[#24262B] dark:text-[#F6F3ED]"
                 style={{ textWrap: 'balance' }}
               >
                 Collaborate, approve, and unlock on your terms
               </h2>
-              <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
+              <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
                 Real-time project messaging, pinned canvas annotations, and chronological activity
                 timelines keep feedback structured. Choose whether downloads unlock immediately,
                 after approval, after verified Paystack payment, or only when both are complete.
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[#DCDDDA] dark:border-white/10 text-sm">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#E7E5DF] dark:border-white/10">
               <div>
-                <div className="font-semibold text-[#171918] dark:text-[#F7F7F4]">
+                <div className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
                   Guest or Portal Access
                 </div>
-                <div className="text-xs text-[#6C706C] dark:text-[#9CA19C] mt-1">
+                <div className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                   Passcode-protected links or multi-project client accounts
                 </div>
               </div>
               <div>
-                <div className="font-semibold text-[#171918] dark:text-[#F7F7F4]">
-                  3D Brand & Device Stage
+                <div className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
+                  3D Brand &amp; Device Stage
                 </div>
-                <div className="text-xs text-[#6C706C] dark:text-[#9CA19C] mt-1">
+                <div className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
                   Interactive Three.js showcases with reduced-motion fallback
                 </div>
               </div>
@@ -506,34 +508,34 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
         </div>
       </section>
 
-      {/* 5. PRICING SECTION (Paystack-ready plans with Monthly / Annual toggle) */}
+      {/* 5. PRICING SECTION */}
       <section
         id="pricing"
-        className="border-y border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1C1F1D] transition-colors"
+        className="border-y border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1A1C21] studio-transition"
       >
-        <div className="mx-auto max-w-[1320px] px-6 py-20 lg:py-24">
+        <div className="mx-auto max-w-[1440px] px-6 py-20 lg:py-24">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
             <div className="max-w-xl space-y-3">
-              <p className="text-xs font-medium text-[#6C706C] dark:text-[#9CA19C]">
+              <p className="text-[0.75rem] font-medium leading-[1.35] text-[#315BDB] dark:text-[#B8CBFF]">
                 Transparent Plans
               </p>
-              <h2 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#171918] dark:text-[#F7F7F4]">
+              <h2 className="text-[1.3125rem] font-semibold leading-[1.3] text-[#24262B] dark:text-[#F6F3ED]">
                 Built to scale with your studio
               </h2>
-              <p className="text-sm text-[#4F544F] dark:text-[#B8BCB8]">
+              <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
                 Billed securely through Paystack. Upgrade, downgrade, or collect client project
                 payments inside your workspace.
               </p>
             </div>
 
-            <div className="inline-flex items-center p-1 rounded-lg bg-[#F7F7F4] dark:bg-[#171918] border border-[#DCDDDA] dark:border-white/10 self-start">
+            <div className="inline-flex items-center p-1 rounded-[10px] bg-[#F6F3ED] dark:bg-[#16181C] border border-[#E7E5DF] dark:border-white/10 self-start">
               <button
                 type="button"
                 onClick={() => setBillingCycle('monthly')}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                className={`px-3.5 py-1.5 text-[0.875rem] font-semibold leading-[1.2] rounded-[8px] studio-transition whitespace-nowrap ${
                   billingCycle === 'monthly'
-                    ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                    : 'text-[#4F544F] dark:text-[#DCDDDA] hover:text-[#171918] dark:hover:text-white'
+                    ? 'bg-[#315BDB] text-white'
+                    : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-white'
                 }`}
               >
                 Monthly
@@ -541,10 +543,10 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
               <button
                 type="button"
                 onClick={() => setBillingCycle('annual')}
-                className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                className={`px-3.5 py-1.5 text-[0.875rem] font-semibold leading-[1.2] rounded-[8px] studio-transition whitespace-nowrap ${
                   billingCycle === 'annual'
-                    ? 'bg-[#171918] dark:bg-[#B7D96C] text-[#F7F7F4] dark:text-[#171918]'
-                    : 'text-[#4F544F] dark:text-[#DCDDDA] hover:text-[#171918] dark:hover:text-white'
+                    ? 'bg-[#315BDB] text-white'
+                    : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-white'
                 }`}
               >
                 Annual (Save 20%)
@@ -606,43 +608,45 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
                   key={plan.name}
                   className={`rounded-2xl p-8 flex flex-col justify-between gap-8 border ${
                     plan.featured
-                      ? 'bg-[#171918] dark:bg-[#252925] text-[#F7F7F4] border-[#171918] dark:border-[#B7D96C]/40'
-                      : 'bg-[#F7F7F4] dark:bg-[#171918] text-[#171918] dark:text-[#F7F7F4] border-[#DCDDDA] dark:border-white/10'
+                      ? 'bg-[#24262B] text-[#F6F3ED] border-[#24262B] dark:border-[#315BDB]/50 shadow-[0_12px_32px_rgba(36,38,43,0.12)]'
+                      : 'bg-[#F6F3ED] dark:bg-[#1E2025] text-[#24262B] dark:text-[#F6F3ED] border-[#E7E5DF] dark:border-white/10'
                   }`}
                 >
                   <div className="space-y-5">
                     <div className="flex items-center justify-between">
-                      <h3 className="font-display text-xl font-bold">{plan.name}</h3>
+                      <h3 className="text-[1rem] font-semibold leading-[1.35]">{plan.name}</h3>
                       {plan.featured && (
-                        <span className="text-xs font-semibold text-[#B7D96C]">Recommended</span>
+                        <span className="text-[0.75rem] font-medium leading-[1.35] text-[#DCE5F8]">
+                          Recommended
+                        </span>
                       )}
                     </div>
                     <p
-                      className={`text-sm ${
-                        plan.featured ? 'text-[#DCDDDA]' : 'text-[#4F544F] dark:text-[#B8BCB8]'
+                      className={`text-[0.8125rem] font-normal leading-[1.5] ${
+                        plan.featured ? 'text-[#C5C8CE]' : 'text-[#5B5F68] dark:text-[#C5C8CE]'
                       }`}
                     >
                       {plan.audience}
                     </p>
-                    <div className="flex items-baseline gap-1 font-display">
-                      <span className="text-4xl font-bold tabular-nums">
+                    <div className="flex items-baseline gap-1">
+                      <span className="text-[1.875rem] font-semibold leading-[1.2] tabular-nums">
                         &#8358;{price.toLocaleString('en-NG')}
                       </span>
                       <span
-                        className={`text-sm ${
-                          plan.featured ? 'text-[#9CA19C]' : 'text-[#6C706C] dark:text-[#9CA19C]'
+                        className={`text-[0.8125rem] font-normal leading-[1.5] ${
+                          plan.featured ? 'text-[#9397A1]' : 'text-[#727680] dark:text-[#9397A1]'
                         }`}
                       >
                         / month
                       </span>
                     </div>
 
-                    <ul className="space-y-3 pt-2 text-sm">
+                    <ul className="space-y-3 pt-2 text-[0.8125rem] font-normal leading-[1.5]">
                       {plan.limits.map((limit) => (
                         <li key={limit} className="flex items-start gap-2.5">
                           <Check
                             className={`w-4 h-4 mt-0.5 shrink-0 ${
-                              plan.featured ? 'text-[#B7D96C]' : 'text-[#171918] dark:text-[#B7D96C]'
+                              plan.featured ? 'text-[#DCE5F8]' : 'text-[#315BDB] dark:text-[#B8CBFF]'
                             }`}
                           />
                           <span>{limit}</span>
@@ -654,10 +658,10 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
                   <button
                     type="button"
                     onClick={() => onNavigate('/auth')}
-                    className={`w-full rounded-lg py-3 px-4 text-sm font-semibold transition-colors ${
+                    className={`w-full rounded-[10px] py-3 px-4 text-[0.875rem] font-semibold leading-[1.2] studio-transition ${
                       plan.featured
-                        ? 'bg-[#B7D96C] text-[#171918] hover:bg-[#A6CA5A]'
-                        : 'bg-[#171918] dark:bg-white/10 text-[#F7F7F4] hover:bg-[#252925] dark:hover:bg-white/15'
+                        ? 'bg-[#315BDB] text-white hover:bg-[#274BB8]'
+                        : 'bg-[#24262B] dark:bg-white/10 text-[#F6F3ED] hover:bg-[#32353C] dark:hover:bg-white/15'
                     }`}
                   >
                     {plan.cta}
@@ -670,11 +674,11 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
       </section>
 
       {/* 6. TESTIMONIALS & FAQ */}
-      <section className="mx-auto max-w-[1320px] px-6 py-20 lg:py-24 space-y-20">
+      <section className="mx-auto max-w-[1440px] px-6 py-20 lg:py-24 space-y-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-4 space-y-3">
-            <p className="text-xs font-medium text-[#6C706C] dark:text-[#9CA19C]">Studio Proof</p>
-            <h2 className="font-display text-3xl font-bold tracking-tight text-[#171918] dark:text-[#F7F7F4]">
+            <p className="text-[0.75rem] font-medium leading-[1.35] text-[#657F70] dark:text-[#CBE0D3]">Studio Proof</p>
+            <h2 className="text-[1.3125rem] font-semibold leading-[1.3] text-[#24262B] dark:text-[#F6F3ED]">
               How creative teams ship faster
             </h2>
           </div>
@@ -696,14 +700,14 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
             ].map((t) => (
               <blockquote
                 key={t.name}
-                className="rounded-xl border border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#1E211F] p-6 flex flex-col justify-between gap-6"
+                className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 flex flex-col justify-between gap-6 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
               >
-                <p className="text-sm text-[#171918] dark:text-[#F7F7F4] leading-relaxed">
+                <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#24262B] dark:text-[#F6F3ED]">
                   “{t.quote}”
                 </p>
-                <footer className="text-xs text-[#6C706C] dark:text-[#9CA19C]">
-                  <div className="font-semibold text-[#171918] dark:text-[#F7F7F4]">{t.name}</div>
-                  <div>{t.role}</div>
+                <footer className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1]">
+                  <div className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">{t.name}</div>
+                  <div className="font-normal mt-0.5">{t.role}</div>
                 </footer>
               </blockquote>
             ))}
@@ -711,17 +715,17 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
         </div>
 
         {/* FAQ Accordion */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-10 border-t border-[#DCDDDA] dark:border-white/10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 pt-10 border-t border-[#E7E5DF] dark:border-white/10">
           <div className="lg:col-span-4 space-y-3">
-            <p className="text-xs font-medium text-[#6C706C] dark:text-[#9CA19C]">
-              Technical & Billing FAQ
+            <p className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1]">
+              Technical &amp; Billing FAQ
             </p>
-            <h2 className="font-display text-3xl font-bold tracking-tight text-[#171918] dark:text-[#F7F7F4]">
+            <h2 className="text-[1.3125rem] font-semibold leading-[1.3] text-[#24262B] dark:text-[#F6F3ED]">
               Common questions
             </h2>
           </div>
 
-          <div className="lg:col-span-8 divide-y divide-[#DCDDDA] dark:divide-white/10 border-y border-[#DCDDDA] dark:border-white/10">
+          <div className="lg:col-span-8 divide-y divide-[#E7E5DF] dark:divide-white/10 border-y border-[#E7E5DF] dark:border-white/10">
             {FAQ_ITEMS.map((item, idx) => {
               const isOpen = openFaqIdx === idx;
               return (
@@ -729,18 +733,18 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
                   <button
                     type="button"
                     onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
-                    className="w-full flex items-center justify-between gap-4 text-left font-medium text-[#171918] dark:text-[#F7F7F4] py-1"
+                    className="w-full flex items-center justify-between gap-4 text-left text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED] py-1"
                     aria-expanded={isOpen}
                   >
                     <span>{item.q}</span>
                     <ChevronDown
-                      className={`w-4 h-4 shrink-0 transition-transform ${
+                      className={`w-4 h-4 shrink-0 text-[#5B5F68] studio-transition ${
                         isOpen ? 'rotate-180' : ''
                       }`}
                     />
                   </button>
                   {isOpen && (
-                    <p className="mt-2.5 text-sm text-[#4F544F] dark:text-[#B8BCB8] leading-relaxed">
+                    <p className="mt-2.5 text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
                       {item.a}
                     </p>
                   )}
@@ -752,15 +756,15 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
       </section>
 
       {/* 7. FINAL CALL TO ACTION */}
-      <section className="mx-auto max-w-[1320px] px-6 pb-20">
-        <div className="rounded-2xl bg-[#171918] dark:bg-[#252925] border border-transparent dark:border-white/10 text-[#F7F7F4] px-8 py-14 sm:px-14 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+      <section className="mx-auto max-w-[1440px] px-6 pb-20">
+        <div className="rounded-2xl bg-[#24262B] border border-[#24262B] dark:border-white/10 text-[#F6F3ED] px-8 py-14 sm:px-14 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
           <div className="max-w-xl space-y-3">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#B7D96C]">
+            <div className="flex items-center gap-2 text-[0.75rem] font-medium leading-[1.35] text-[#D77B60]">
               <Sparkles className="w-4 h-4" />
               <span>Ready for Studio Setup</span>
             </div>
             <h2
-              className="font-display text-3xl sm:text-4xl font-bold tracking-tight"
+              className="font-editorial text-[1.625rem] sm:text-[2rem] font-normal leading-[1.2]"
               style={{ textWrap: 'balance' }}
             >
               Built for creatives who care how work is presented and delivered
@@ -771,7 +775,7 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
             <button
               type="button"
               onClick={() => onNavigate(isAuthenticated ? '/workspace' : '/auth')}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#B7D96C] px-6 py-3.5 text-sm font-semibold text-[#171918] hover:bg-[#A6CA5A] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 rounded-[10px] bg-[#315BDB] px-6 py-3.5 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] studio-transition whitespace-nowrap"
             >
               <span>{isAuthenticated ? 'Enter Studio Workspace' : 'Create Free Workspace'}</span>
               <ArrowRight className="w-4 h-4" />

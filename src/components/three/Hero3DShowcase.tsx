@@ -470,12 +470,12 @@ export function Hero3DShowcase() {
     <div className="relative w-full h-full min-h-[360px] lg:min-h-[520px] select-none">
       <div ref={mountRef} className="w-full h-full" aria-hidden="true" />
       {webglUnavailable && (
-        <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-[#252925] border border-white/10 p-8 text-center">
+        <div className="absolute inset-0 flex items-center justify-center rounded-2xl bg-[#1E2025] border border-white/10 p-8 text-center">
           <div className="max-w-xs space-y-2">
-            <div className="mx-auto h-20 w-20 rounded-full border-4 border-[#B7D96C]/70 bg-[#171918] flex items-center justify-center">
-              <div className="h-8 w-8 rounded-full bg-[#B7D96C]/25 border border-[#B7D96C]" />
+            <div className="mx-auto h-20 w-20 rounded-full border-4 border-[#315BDB]/70 bg-[#16181C] flex items-center justify-center">
+              <div className="h-8 w-8 rounded-full bg-[#315BDB]/25 border border-[#315BDB]" />
             </div>
-            <p className="text-sm text-[#DCDDDA]">3D optical stage ready on WebGL2 devices.</p>
+            <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#C5C8CE]">3D optical stage ready on WebGL2 devices.</p>
           </div>
         </div>
       )}

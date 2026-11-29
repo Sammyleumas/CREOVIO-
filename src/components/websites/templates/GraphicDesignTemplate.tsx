@@ -102,10 +102,10 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
         <div
           className={`mx-auto ${containerClass} px-6 py-4 flex items-center justify-between gap-4`}
         >
-          <span className="text-xs font-bold uppercase tracking-[0.18em]">
+          <span className="text-[0.875rem] font-medium leading-[1.25]">
             {brand_profile.studioName || studio.name}
           </span>
-          <span className="text-xs font-mono opacity-65">Graphic Design Case Study</span>
+          <span className="text-[0.75rem] font-medium leading-[1.35] opacity-65">Graphic Design Case Study</span>
         </div>
       </header>
 
@@ -123,16 +123,16 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                     className={`mx-auto ${containerClass} px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center`}
                   >
                     <div className="lg:col-span-6 space-y-5">
-                      <div className="text-xs uppercase tracking-[0.18em] opacity-65 font-mono">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-65">
                         {String(content.kicker || 'Graphic Design Portfolio')}
                       </div>
                       <h1
                         style={themeFx.headingStyle}
-                        className="text-3xl sm:text-5xl font-bold tracking-tight leading-[1.06]"
+                        className="text-balance text-[1.875rem] sm:text-[2.25rem] font-semibold leading-[1.2] tracking-[-0.01em]"
                       >
                         {String(content.headline || payload.website_title)}
                       </h1>
-                      <p className="text-sm sm:text-base opacity-80 leading-relaxed max-w-xl">
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-80 max-w-xl">
                         {String(content.lead || payload.website_description)}
                       </p>
                     </div>
@@ -157,17 +157,17 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                     className={`mx-auto ${containerClass} px-6 grid grid-cols-1 lg:grid-cols-12 gap-8`}
                   >
                     <div className="lg:col-span-4 space-y-2">
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Creative Overview')}
                       </h2>
                       {Boolean(content.formatTags) && (
-                        <div className="text-xs font-mono opacity-65">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] opacity-65">
                           {String(content.formatTags)}
                         </div>
                       )}
                     </div>
                     <div className="lg:col-span-8">
-                      <p className="text-sm sm:text-base opacity-80 leading-relaxed whitespace-pre-line">
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-80 whitespace-pre-line">
                         {String(content.body || payload.website_description)}
                       </p>
                     </div>
@@ -191,7 +191,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Design Gallery')}
                       </h2>
                       <div className="flex flex-wrap gap-4 border-b border-current/10 pb-2">
@@ -200,7 +200,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                             key={cat}
                             type="button"
                             onClick={() => setActiveCategory(cat)}
-                            className={`text-xs font-semibold pb-1 border-b-2 transition-colors ${
+                            className={`text-[0.875rem] font-medium leading-[1.25] pb-1 border-b-2 transition-colors ${
                               activeCategory === cat
                                 ? 'border-current opacity-100'
                                 : 'border-transparent opacity-55 hover:opacity-90'
@@ -235,8 +235,8 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                               </span>
                             </div>
                             <div className="p-4 space-y-1">
-                              <div className="text-xs font-semibold truncate">{item.title}</div>
-                              <div className="text-[11px] opacity-60 font-mono">{item.category}</div>
+                              <div className="text-[1rem] font-semibold leading-[1.35] truncate">{item.title}</div>
+                              <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">{item.category}</div>
                             </div>
                           </button>
                         );
@@ -267,10 +267,10 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
                     <div className="max-w-2xl space-y-1">
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Real-World Mockups')}
                       </h2>
-                      <p className="text-xs sm:text-sm opacity-75">{String(content.body || '')}</p>
+                      <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">{String(content.body || '')}</p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       {displayMocks.map((mock) => (
@@ -285,7 +285,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                             aspectClass="aspect-[16/10]"
                             className="w-full h-full object-cover"
                           />
-                          <div className="p-4 text-xs font-medium">{mock.title}</div>
+                          <div className="p-4 text-[1rem] font-semibold leading-[1.35]">{mock.title}</div>
                         </div>
                       ))}
                     </div>
@@ -304,24 +304,24 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                       <div className="space-y-1">
-                        <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                        <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                           {String(content.heading || 'Before & After Comparison')}
                         </h2>
-                        <p className="text-xs sm:text-sm opacity-75">
+                        <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">
                           {String(
                             content.summary ||
                               'Adjust the slider to compare early layout drafts against final artwork.'
                           )}
                         </p>
                       </div>
-                      <div className="flex items-center gap-4 text-xs font-mono opacity-75">
+                      <div className="flex items-center gap-4 text-[0.75rem] font-medium leading-[1.35] opacity-75">
                         <span>{String(content.beforeLabel || 'Concept')}</span>
                         <MoveHorizontal className="w-3.5 h-3.5" />
                         <span>{String(content.afterLabel || 'Final')}</span>
                       </div>
                     </div>
 
-                    <div className="relative rounded-2xl overflow-hidden border border-current/15 aspect-[16/9] max-h-[520px] select-none bg-[#171918]">
+                    <div className="relative rounded-2xl overflow-hidden border border-current/15 aspect-[16/9] max-h-[520px] select-none bg-[#16181C]">
                       {/* After Layer (Full Background) */}
                       <img
                         src={afterUrl}
@@ -332,7 +332,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
 
                       {/* Before Layer (Clipped Left) */}
                       <div
-                        className="absolute inset-0 overflow-hidden border-r-2 border-[#B7D96C]"
+                        className="absolute inset-0 overflow-hidden border-r-2 border-[#315BDB]"
                         style={{ clipPath: `inset(0 ${100 - sliderPercent}% 0 0)` }}
                       >
                         <img
@@ -346,7 +346,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                       </div>
 
                       <div
-                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-9 h-9 rounded-full bg-[#B7D96C] text-[#171918] flex items-center justify-center shadow-lg pointer-events-none"
+                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-9 h-9 rounded-full bg-[#315BDB] text-white flex items-center justify-center shadow-lg pointer-events-none"
                         style={{ left: `${sliderPercent}%` }}
                       >
                         <MoveHorizontal className="w-4 h-4" />
@@ -354,7 +354,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                     </div>
 
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-mono opacity-65">Split Ratio</span>
+                      <span className="text-[0.75rem] font-medium leading-[1.35] opacity-65">Split Ratio</span>
                       <input
                         type="range"
                         min={5}
@@ -362,9 +362,9 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                         value={sliderPercent}
                         onChange={(e) => setSliderPercent(Number(e.target.value))}
                         aria-label="Before and after comparison split slider"
-                        className="flex-1 accent-[#B7D96C]"
+                        className="flex-1 accent-[#315BDB]"
                       />
-                      <span className="text-xs font-mono tabular-nums opacity-75">
+                      <span className="text-[0.75rem] font-medium leading-[1.35] tabular-nums opacity-75">
                         {sliderPercent}%
                       </span>
                     </div>
@@ -380,7 +380,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
-                    <h2 style={themeFx.headingStyle} className="text-2xl font-bold flex items-center gap-2">
+                    <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3] flex items-center gap-2">
                       <Layers className="w-5 h-5" />
                       <span>{String(content.heading || 'Design Rationale')}</span>
                     </h2>
@@ -391,8 +391,8 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                           style={themeFx.surfaceStyle}
                           className="rounded-xl border border-current/10 p-6 space-y-2"
                         >
-                          <div className="text-sm font-semibold">{n.title || `Note ${idx + 1}`}</div>
-                          <p className="text-xs sm:text-sm opacity-75 leading-relaxed">{n.detail}</p>
+                          <div className="text-[1rem] font-semibold leading-[1.35]">{n.title || `Note ${idx + 1}`}</div>
+                          <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">{n.detail}</p>
                         </div>
                       ))}
                     </div>
@@ -406,7 +406,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-5`}>
-                    <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                    <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                       {String(content.heading || 'Included Deliverables')}
                     </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -414,9 +414,9 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                         <div
                           key={idx}
                           style={themeFx.surfaceStyle}
-                          className="rounded-xl border border-current/10 p-4 flex items-start gap-2.5 text-xs sm:text-sm"
+                          className="rounded-xl border border-current/10 p-4 flex items-start gap-2.5 text-[0.8125rem] font-normal leading-[1.5]"
                         >
-                          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#567617]" />
+                          <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-[#657F70]" />
                           <span>{item}</span>
                         </div>
                       ))}
@@ -435,20 +435,20 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                     className="rounded-2xl border border-current/10 p-8 flex flex-col md:flex-row md:items-center justify-between gap-6"
                   >
                     <div className="space-y-1.5">
-                      <div className="text-xs uppercase tracking-[0.16em] opacity-60">
+                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">
                         {brand_profile.studioName || studio.name}
                       </div>
-                      <h2 style={themeFx.headingStyle} className="text-2xl font-bold">
+                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
                         {String(content.heading || 'Studio Attribution')}
                       </h2>
-                      <p className="text-sm opacity-75">{String(content.body || brand_profile.creatorBio)}</p>
+                      <p className="text-[0.9375rem] font-normal leading-[1.6] opacity-75">{String(content.body || brand_profile.creatorBio)}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 shrink-0">
                       {(brand_profile.contactEmail || studio.contact_email) && (
                         <a
                           href={`mailto:${brand_profile.contactEmail || studio.contact_email}`}
                           style={themeFx.buttonStyle}
-                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold"
+                          className="inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2]"
                         >
                           <Mail className="w-3.5 h-3.5" />
                           <span>Contact Designer</span>
@@ -459,7 +459,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                           href={contactHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-xs font-medium"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2]"
                         >
                           <span>Portfolio</span>
                           <ExternalLink className="w-3.5 h-3.5" />

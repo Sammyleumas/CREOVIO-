@@ -32,27 +32,27 @@ export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4]/95 dark:bg-[#171918]/95 text-[#171918] dark:text-[#F7F7F4] transition-colors">
-      <div className="mx-auto flex max-w-[1320px] items-center justify-between gap-8 px-6 py-4">
+    <header className="sticky top-0 z-40 w-full border-b border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED]/95 dark:bg-[#16181C]/95 backdrop-blur-sm text-[#24262B] dark:text-[#F6F3ED] studio-transition">
+      <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between gap-8 px-6">
         {/* Zone 1: Brand mark */}
         <button
           type="button"
           onClick={() => handleNavClick('/')}
           aria-label="CREOVIO Home"
-          className="inline-flex items-center shrink-0 focus-visible:outline-2 focus-visible:outline-[#B7D96C] rounded-lg"
+          className="inline-flex items-center shrink-0 rounded-lg"
         >
           <BrandLogo size="md" />
         </button>
 
-        {/* Zone 2: 5 concise single-line nav links */}
-        <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#4F544F] dark:text-[#DCDDDA]">
+        {/* Zone 2: Concise single-line nav links */}
+        <nav className="hidden md:flex items-center gap-7 text-[0.875rem] font-medium leading-[1.25] text-[#5B5F68] dark:text-[#C5C8CE]">
           <a
             href="#features"
             onClick={(e) => {
               e.preventDefault();
               handleNavClick('/', '#features');
             }}
-            className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors whitespace-nowrap shrink-0"
+            className="hover:text-[#24262B] dark:hover:text-[#F6F3ED] studio-transition whitespace-nowrap shrink-0"
           >
             Features
           </a>
@@ -62,7 +62,7 @@ export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
               e.preventDefault();
               handleNavClick('/', '#templates');
             }}
-            className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors whitespace-nowrap shrink-0"
+            className="hover:text-[#24262B] dark:hover:text-[#F6F3ED] studio-transition whitespace-nowrap shrink-0"
           >
             Templates
           </a>
@@ -72,21 +72,21 @@ export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
               e.preventDefault();
               handleNavClick('/', '#pricing');
             }}
-            className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors whitespace-nowrap shrink-0"
+            className="hover:text-[#24262B] dark:hover:text-[#F6F3ED] studio-transition whitespace-nowrap shrink-0"
           >
             Pricing
           </a>
           <button
             type="button"
             onClick={() => handleNavClick('/guest')}
-            className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors whitespace-nowrap shrink-0"
+            className="hover:text-[#24262B] dark:hover:text-[#F6F3ED] studio-transition whitespace-nowrap shrink-0"
           >
             Guest Access
           </button>
           <button
             type="button"
             onClick={() => handleNavClick(isAuthenticated ? authenticatedHome : '/auth')}
-            className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors whitespace-nowrap shrink-0"
+            className="hover:text-[#24262B] dark:hover:text-[#F6F3ED] studio-transition whitespace-nowrap shrink-0"
           >
             {isAuthenticated
               ? userRole === 'client'
@@ -96,12 +96,12 @@ export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
           </button>
         </nav>
 
-        {/* Zone 3: Single Primary Action */}
+        {/* Zone 3: Primary Action */}
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
             onClick={() => handleNavClick(isAuthenticated ? authenticatedHome : '/auth')}
-            className="hidden sm:inline-flex items-center justify-center rounded-lg bg-[#B7D96C] px-4 py-2 text-xs font-semibold text-[#171918] hover:bg-[#A6CA5A] transition-colors whitespace-nowrap shrink-0"
+            className="hidden sm:inline-flex items-center justify-center rounded-[10px] bg-[#315BDB] px-4 py-2 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] studio-transition whitespace-nowrap shrink-0 shadow-[0_1px_2px_rgba(36,38,43,0.12)]"
           >
             {isAuthenticated
               ? userRole === 'client'
@@ -112,7 +112,7 @@ export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex md:hidden items-center justify-center p-2 rounded-lg text-[#171918] dark:text-[#F7F7F4] hover:bg-black/5 dark:hover:bg-white/10"
+            className="inline-flex md:hidden items-center justify-center p-2 rounded-lg text-[#24262B] dark:text-[#F6F3ED] hover:bg-[#24262B]/6 dark:hover:bg-white/10"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -121,47 +121,47 @@ export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden border-t border-[#DCDDDA] dark:border-white/10 bg-[#F7F7F4] dark:bg-[#171918] px-6 py-4 space-y-3 text-sm">
-          <div className="flex flex-col space-y-2.5 text-[#4F544F] dark:text-[#DCDDDA]">
+        <div className="md:hidden border-t border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] px-6 py-4 space-y-3 text-[0.875rem] font-medium">
+          <div className="flex flex-col space-y-2 text-[#5B5F68] dark:text-[#C5C8CE]">
             <button
               type="button"
               onClick={() => handleNavClick('/', '#features')}
-              className="text-left py-1.5 hover:text-[#171918] dark:hover:text-white"
+              className="text-left py-2 hover:text-[#24262B] dark:hover:text-white"
             >
               Features
             </button>
             <button
               type="button"
               onClick={() => handleNavClick('/', '#templates')}
-              className="text-left py-1.5 hover:text-[#171918] dark:hover:text-white"
+              className="text-left py-2 hover:text-[#24262B] dark:hover:text-white"
             >
               Templates
             </button>
             <button
               type="button"
               onClick={() => handleNavClick('/', '#delivery')}
-              className="text-left py-1.5 hover:text-[#171918] dark:hover:text-white"
+              className="text-left py-2 hover:text-[#24262B] dark:hover:text-white"
             >
               Delivery
             </button>
             <button
               type="button"
               onClick={() => handleNavClick('/', '#pricing')}
-              className="text-left py-1.5 hover:text-[#171918] dark:hover:text-white"
+              className="text-left py-2 hover:text-[#24262B] dark:hover:text-white"
             >
               Pricing
             </button>
             <button
               type="button"
               onClick={() => handleNavClick('/guest')}
-              className="text-left py-1.5 hover:text-[#171918] dark:hover:text-white"
+              className="text-left py-2 hover:text-[#24262B] dark:hover:text-white"
             >
               Guest Access
             </button>
             <button
               type="button"
               onClick={() => handleNavClick(isAuthenticated ? authenticatedHome : '/auth')}
-              className="text-left py-1.5 hover:text-[#171918] dark:hover:text-white"
+              className="text-left py-2 hover:text-[#24262B] dark:hover:text-white"
             >
               {isAuthenticated
                 ? userRole === 'client'
@@ -173,7 +173,7 @@ export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
           <button
             type="button"
             onClick={() => handleNavClick(isAuthenticated ? authenticatedHome : '/auth')}
-            className="w-full rounded-lg bg-[#B7D96C] px-4 py-2.5 text-sm font-semibold text-[#171918]"
+            className="w-full rounded-[10px] bg-[#315BDB] px-4 py-2.5 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8]"
           >
             {isAuthenticated
               ? userRole === 'client'

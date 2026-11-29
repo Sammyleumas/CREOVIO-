@@ -12,25 +12,25 @@ export function Footer({ onNavigate, onOpenSetupGuide }: FooterProps) {
   const { theme, toggleTheme } = useAuth();
 
   return (
-    <footer className="border-t border-[#DCDDDA] dark:border-white/10 bg-white dark:bg-[#171918] text-[#4F544F] dark:text-[#DCDDDA] transition-colors">
-      <div className="mx-auto max-w-[1320px] px-6 py-12">
+    <footer className="border-t border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#16181C] text-[#5B5F68] dark:text-[#C5C8CE] studio-transition">
+      <div className="mx-auto max-w-[1440px] px-6 py-12">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
           <div className="space-y-3">
             <BrandLogo size="md" />
-            <p className="text-sm text-[#6C706C] dark:text-[#9CA19C] leading-relaxed max-w-xs">
-              Editorial project presentation, zero-loss original file delivery, and structured
-              client approvals in one multi-tenant studio workspace.
+            <p className="text-[0.8125rem] font-normal text-[#5B5F68] dark:text-[#9397A1] leading-[1.5] max-w-xs">
+              Create boldly. Collaborate clearly. Deliver exceptionally. Bespoke client project
+              websites and zero-loss file delivery in one studio workspace.
             </p>
           </div>
 
-          <div className="space-y-2.5 text-sm">
-            <div className="font-semibold text-[#171918] dark:text-[#F7F7F4]">Platform</div>
-            <ul className="space-y-2 text-[#6C706C] dark:text-[#9CA19C]">
+          <div className="space-y-2.5 text-[0.875rem]">
+            <div className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">Platform</div>
+            <ul className="space-y-2 font-medium text-[#5B5F68] dark:text-[#9397A1]">
               <li>
                 <button
                   type="button"
                   onClick={() => onNavigate('/', '#features')}
-                  className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors"
+                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
                 >
                   Features
                 </button>
@@ -39,7 +39,7 @@ export function Footer({ onNavigate, onOpenSetupGuide }: FooterProps) {
                 <button
                   type="button"
                   onClick={() => onNavigate('/', '#templates')}
-                  className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors"
+                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
                 >
                   Creative Templates
                 </button>
@@ -48,7 +48,7 @@ export function Footer({ onNavigate, onOpenSetupGuide }: FooterProps) {
                 <button
                   type="button"
                   onClick={() => onNavigate('/', '#delivery')}
-                  className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors"
+                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
                 >
                   Original File Delivery
                 </button>
@@ -57,7 +57,7 @@ export function Footer({ onNavigate, onOpenSetupGuide }: FooterProps) {
                 <button
                   type="button"
                   onClick={() => onNavigate('/', '#pricing')}
-                  className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors"
+                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
                 >
                   Pricing
                 </button>
@@ -65,14 +65,14 @@ export function Footer({ onNavigate, onOpenSetupGuide }: FooterProps) {
             </ul>
           </div>
 
-          <div className="space-y-2.5 text-sm">
-            <div className="font-semibold text-[#171918] dark:text-[#F7F7F4]">Access</div>
-            <ul className="space-y-2 text-[#6C706C] dark:text-[#9CA19C]">
+          <div className="space-y-2.5 text-[0.875rem]">
+            <div className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">Access</div>
+            <ul className="space-y-2 font-medium text-[#5B5F68] dark:text-[#9397A1]">
               <li>
                 <button
                   type="button"
                   onClick={() => onNavigate('/auth')}
-                  className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors"
+                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
                 >
                   Creator Sign In
                 </button>
@@ -81,7 +81,7 @@ export function Footer({ onNavigate, onOpenSetupGuide }: FooterProps) {
                 <button
                   type="button"
                   onClick={() => onNavigate('/auth')}
-                  className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors"
+                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
                 >
                   Create Studio Account
                 </button>
@@ -90,7 +90,7 @@ export function Footer({ onNavigate, onOpenSetupGuide }: FooterProps) {
                 <button
                   type="button"
                   onClick={onOpenSetupGuide}
-                  className="hover:text-[#171918] dark:hover:text-[#F7F7F4] transition-colors"
+                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
                 >
                   Supabase &amp; Storage Guide
                 </button>
@@ -98,15 +98,15 @@ export function Footer({ onNavigate, onOpenSetupGuide }: FooterProps) {
             </ul>
           </div>
 
-          <div className="space-y-3 text-sm">
-            <div className="font-semibold text-[#171918] dark:text-[#F7F7F4]">Appearance</div>
-            <p className="text-xs text-[#6C706C] dark:text-[#9CA19C] leading-relaxed">
-              Built on Supabase Auth, PostgreSQL RLS, Supabase Storage lossless vault, and Paystack.
+          <div className="space-y-3 text-[0.875rem]">
+            <div className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">Appearance</div>
+            <p className="text-[0.8125rem] font-normal text-[#5B5F68] dark:text-[#9397A1] leading-[1.5]">
+              Built on Supabase Auth, PostgreSQL RLS, private lossless storage, and Paystack.
             </p>
             <button
               type="button"
               onClick={toggleTheme}
-              className="inline-flex items-center gap-2 rounded-lg border border-[#DCDDDA] dark:border-white/15 bg-[#F7F7F4] dark:bg-[#252925] px-3 py-1.5 text-xs font-medium text-[#171918] dark:text-[#F7F7F4] hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-2 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#24262B] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] text-[#24262B] dark:text-[#F6F3ED] hover:border-[#315BDB]/50 studio-transition"
             >
               {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
               <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
@@ -114,9 +114,9 @@ export function Footer({ onNavigate, onOpenSetupGuide }: FooterProps) {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-t border-[#DCDDDA] dark:border-white/10 pt-6 text-xs text-[#6C706C] dark:text-[#8E938E]">
+        <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-t border-[#E7E5DF] dark:border-white/10 pt-6 text-[0.75rem] font-medium text-[#727680] dark:text-[#9397A1] tabular-nums">
           <span>&copy; {new Date().getFullYear()} CREOVIO. All rights reserved.</span>
-          <span>Obsidian &middot; Ivory &middot; Zero-Loss Delivery</span>
+          <span>Create boldly &middot; Collaborate clearly &middot; Deliver exceptionally</span>
         </div>
       </div>
     </footer>
