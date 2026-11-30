@@ -2,6 +2,8 @@ import { randomUUID } from 'crypto';
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSignedDownloadUrl } from './supabaseStorage.ts';
+import { hashIpAddress } from './fileSecurity.ts';
+import { resolveProjectTeamAccess, trackAnalyticsEvent } from './teamAuth.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,78}[a-z0-9]$/;
@@ -132,52 +134,12 @@ async function resolveWebsiteProjectAccess(
   workspace: Record<string, unknown>;
   canManage: boolean;
 } | null> {
-  const { data: project } = await client
-    .from('projects')
-    .select('*')
-    .eq('id', projectId)
-    .maybeSingle();
-
-  if (!project) return null;
-
-  const workspaceId = String(project.workspace_id);
-  const [{ data: workspace }, { data: profile }, { data: membership }] = await Promise.all([
-    client
-      .from('workspaces')
-      .select('id, owner_id, studio_name, logo_url, contact_email, website_url')
-      .eq('id', workspaceId)
-      .maybeSingle(),
-    client.from('profiles').select('role').eq('id', userId).maybeSingle(),
-    client
-      .from('workspace_members')
-      .select('role, status')
-      .eq('workspace_id', workspaceId)
-      .eq('user_id', userId)
-      .eq('status', 'active')
-      .maybeSingle(),
-  ]);
-
-  if (!workspace) return null;
-
-  const isOwner = workspace.owner_id === userId;
-  const isSuperAdmin = profile?.role === 'super_admin';
-  const memberRole = membership?.role;
-
-  if (!isOwner && !isSuperAdmin && !memberRole) {
-    return null;
-  }
-
-  const canManage =
-    isOwner ||
-    isSuperAdmin ||
-    memberRole === 'owner' ||
-    memberRole === 'admin' ||
-    memberRole === 'editor';
-
+  const access = await resolveProjectTeamAccess(client, projectId, userId);
+  if (!access) return null;
   return {
-    project: project as Record<string, unknown>,
-    workspace: workspace as Record<string, unknown>,
-    canManage,
+    project: access.project,
+    workspace: access.workspace,
+    canManage: access.canEdit,
   };
 }
 
@@ -1333,7 +1295,7 @@ export function createWebsiteRouter({
     const { data: site, error } = await reader
       .from('project_websites')
       .select(
-        'id, slug, template_type, website_title, website_description, website_status, theme_settings, layout_settings, seo_settings, brand_profile, published_snapshot, published_at, last_published_at, publication_version'
+        'id, project_id, workspace_id, slug, template_type, website_title, website_description, website_status, theme_settings, layout_settings, seo_settings, brand_profile, published_snapshot, published_at, last_published_at, publication_version'
       )
       .eq('slug', slugCheck.slug!)
       .eq('website_status', 'published')
@@ -1351,6 +1313,25 @@ export function createWebsiteRouter({
 
     // Mint short-lived signed preview URLs strictly for explicitly approved media inside published_snapshot
     const signedMedia = await hydrateWebsiteMedia(reader, mediaLinks);
+
+    // Track public project website view non-blockingly (deduplicated per visitor hash + hour)
+    const forwardedFor = req.headers['x-forwarded-for'];
+    const rawIp =
+      typeof forwardedFor === 'string' ? forwardedFor.split(',')[0].trim() : req.ip || 'unknown';
+    const visitorHash = hashIpAddress(`${rawIp}:${req.headers['user-agent'] || ''}`);
+    const hourKey = new Date().toISOString().slice(0, 13);
+    if (site.project_id && site.workspace_id) {
+      void trackAnalyticsEvent(reader, {
+        workspaceId: String(site.workspace_id),
+        projectId: String(site.project_id),
+        eventType: 'project_website_view',
+        visitorHash,
+        resourceType: 'project_website',
+        resourceId: String(site.id),
+        dedupeKey: `website_view:${site.id}:${visitorHash}:${hourKey}`,
+        metadata: { slug: site.slug },
+      });
+    }
 
     // Resolve social OG image if set
     const seo = ((snap.seo_settings as Record<string, unknown>) || {}) as Record<string, unknown>;

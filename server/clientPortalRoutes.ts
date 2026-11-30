@@ -10,6 +10,7 @@ import {
   resolveEffectiveFileDownloadPolicy,
 } from './deliveryService.ts';
 import { registerGuestSessionProofValidator } from './deliveryRoutes.ts';
+import { resolveProjectTeamAccess, trackAnalyticsEvent } from './teamAuth.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -147,52 +148,12 @@ async function resolveCreatorProjectAccess(
   workspace: Record<string, unknown>;
   canManage: boolean;
 } | null> {
-  const { data: project } = await client
-    .from('projects')
-    .select('*')
-    .eq('id', projectId)
-    .maybeSingle();
-
-  if (!project) return null;
-
-  const workspaceId = String(project.workspace_id);
-  const [{ data: workspace }, { data: profile }, { data: membership }] = await Promise.all([
-    client
-      .from('workspaces')
-      .select('id, owner_id, studio_name, logo_url, contact_email, website_url')
-      .eq('id', workspaceId)
-      .maybeSingle(),
-    client.from('profiles').select('role').eq('id', userId).maybeSingle(),
-    client
-      .from('workspace_members')
-      .select('role, status')
-      .eq('workspace_id', workspaceId)
-      .eq('user_id', userId)
-      .eq('status', 'active')
-      .maybeSingle(),
-  ]);
-
-  if (!workspace) return null;
-
-  const isOwner = workspace.owner_id === userId;
-  const isSuperAdmin = profile?.role === 'super_admin';
-  const memberRole = membership?.role;
-
-  if (!isOwner && !isSuperAdmin && !memberRole) {
-    return null;
-  }
-
-  const canManage =
-    isOwner ||
-    isSuperAdmin ||
-    memberRole === 'owner' ||
-    memberRole === 'admin' ||
-    memberRole === 'editor';
-
+  const access = await resolveProjectTeamAccess(client, projectId, userId);
+  if (!access) return null;
   return {
-    project: project as Record<string, unknown>,
-    workspace: workspace as Record<string, unknown>,
-    canManage,
+    project: access.project,
+    workspace: access.workspace,
+    canManage: access.canManageProject,
   };
 }
 
@@ -1625,13 +1586,26 @@ export function createClientPortalRouter({
         return;
       }
 
-      await reader.from('client_access_logs').insert({
-        project_id: projectId,
-        workspace_id: grant.workspace_id,
-        client_user_id: req.authUser.id,
-        access_action: 'client_project_viewed',
-        metadata_json: { accessType: grant.access_type },
-      });
+      await Promise.all([
+        reader.from('client_access_logs').insert({
+          project_id: projectId,
+          workspace_id: grant.workspace_id,
+          client_user_id: req.authUser.id,
+          access_action: 'client_project_viewed',
+          metadata_json: { accessType: grant.access_type },
+        }),
+        trackAnalyticsEvent(reader, {
+          workspaceId: String(grant.workspace_id),
+          projectId,
+          eventType: 'client_portal_view',
+          actorUserId: req.authUser.id,
+          actorRole: 'client',
+          visitorHash: hashIpAddress(req.authUser.id),
+          resourceType: 'project',
+          resourceId: projectId,
+          dedupeKey: `client_portal:${projectId}:${req.authUser.id}:${new Date().toISOString().slice(0, 13)}`,
+        }),
+      ]);
 
       res.json({
         project: {
@@ -1786,7 +1760,7 @@ export function createClientPortalRouter({
           .maybeSingle(),
         reader
           .from('project_files')
-          .select('id, original_filename, mime_type, file_extension, storage_key, metadata_json')
+          .select('id, workspace_id, original_filename, mime_type, file_extension, storage_key, metadata_json')
           .eq('id', fileId)
           .eq('project_id', projectId)
           .eq('storage_status', 'stored')
@@ -1801,6 +1775,20 @@ export function createClientPortalRouter({
       if (!visRow || visRow.visibility_status === 'hidden' || !file || !file.storage_key) {
         res.status(404).json({ error: 'Deliverable preview unavailable.' });
         return;
+      }
+
+      if (file.workspace_id) {
+        void trackAnalyticsEvent(reader, {
+          workspaceId: String(file.workspace_id),
+          projectId,
+          eventType: 'file_preview_view',
+          actorUserId: req.authUser.id,
+          actorRole: 'client',
+          visitorHash: hashIpAddress(req.authUser.id),
+          resourceType: 'project_file',
+          resourceId: fileId,
+          dedupeKey: `file_preview:${fileId}:${req.authUser.id}:${new Date().toISOString().slice(0, 13)}`,
+        });
       }
 
       const { data: derivative } = await reader

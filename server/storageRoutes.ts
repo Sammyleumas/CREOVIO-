@@ -18,6 +18,7 @@ import {
   SUPABASE_STORAGE_BUCKET,
   verifyStorageObjectSha256,
 } from './supabaseStorage.ts';
+import { resolveProjectTeamAccess, type EffectiveWorkspaceRole } from './teamAuth.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/i;
@@ -48,7 +49,7 @@ interface WorkspaceAccessContext {
   workspaceId: string;
   ownerId: string;
   studioName: string;
-  role: 'owner' | 'admin' | 'editor' | 'viewer' | 'super_admin';
+  role: EffectiveWorkspaceRole;
   canManage: boolean;
   quotaBytes: number;
 }
@@ -95,69 +96,27 @@ async function resolveWorkspaceAccessForProject(
   project: Record<string, unknown>;
   access: WorkspaceAccessContext;
 } | null> {
-  const { data: project } = await admin
-    .from('projects')
-    .select('*')
-    .eq('id', projectId)
+  const teamAccess = await resolveProjectTeamAccess(admin, projectId, userId);
+  if (!teamAccess) return null;
+
+  const { data: subscription } = await admin
+    .from('subscriptions')
+    .select('storage_limit_bytes')
+    .eq('workspace_id', teamAccess.workspaceId)
     .maybeSingle();
 
-  if (!project) return null;
-
-  const workspaceId = String(project.workspace_id);
-  const [{ data: workspace }, { data: subscription }, { data: profile }, { data: membership }] =
-    await Promise.all([
-      admin
-        .from('workspaces')
-        .select('id, owner_id, studio_name, storage_quota_bytes')
-        .eq('id', workspaceId)
-        .maybeSingle(),
-      admin
-        .from('subscriptions')
-        .select('storage_limit_bytes')
-        .eq('workspace_id', workspaceId)
-        .maybeSingle(),
-      admin.from('profiles').select('role').eq('id', userId).maybeSingle(),
-      admin
-        .from('workspace_members')
-        .select('role, status')
-        .eq('workspace_id', workspaceId)
-        .eq('user_id', userId)
-        .eq('status', 'active')
-        .maybeSingle(),
-    ]);
-
-  if (!workspace) return null;
-
-  const isSuperAdmin = profile?.role === 'super_admin';
-  const isOwner = workspace.owner_id === userId;
-
-  let role: WorkspaceAccessContext['role'] | null = null;
-  if (isOwner) role = 'owner';
-  else if (isSuperAdmin) role = 'super_admin';
-  else if (
-    membership?.role === 'owner' ||
-    membership?.role === 'admin' ||
-    membership?.role === 'editor' ||
-    membership?.role === 'viewer'
-  ) {
-    role = membership.role;
-  }
-
-  if (!role) return null;
-
   const subLimit = Number(subscription?.storage_limit_bytes ?? 0);
-  const wsLimit = Number(workspace.storage_quota_bytes ?? 0);
+  const wsLimit = Number(teamAccess.workspace.storage_quota_bytes ?? 0);
   const quotaBytes = Math.max(subLimit, wsLimit, DEFAULT_QUOTA_BYTES);
 
   return {
-    project: project as Record<string, unknown>,
+    project: teamAccess.project,
     access: {
-      workspaceId,
-      ownerId: String(workspace.owner_id),
-      studioName: String(workspace.studio_name || 'Workspace'),
-      role,
-      canManage:
-        role === 'owner' || role === 'admin' || role === 'editor' || role === 'super_admin',
+      workspaceId: teamAccess.workspaceId,
+      ownerId: String(teamAccess.workspace.owner_id),
+      studioName: String(teamAccess.workspace.studio_name || 'Workspace'),
+      role: teamAccess.effectiveRole,
+      canManage: teamAccess.canEdit,
       quotaBytes,
     },
   };

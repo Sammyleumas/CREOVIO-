@@ -18,6 +18,7 @@ import {
 } from './deliveryService.ts';
 import { hashIpAddress } from './fileSecurity.ts';
 import { isSupabaseStorageConfigured } from './supabaseStorage.ts';
+import { logWorkspaceActivity, resolveProjectTeamAccess } from './teamAuth.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN_HEX_RE = /^[0-9a-f]{32,128}$/i;
@@ -116,52 +117,12 @@ async function resolveCreatorProjectAccess(
   workspace: Record<string, unknown>;
   canManage: boolean;
 } | null> {
-  const { data: project } = await client
-    .from('projects')
-    .select('id, workspace_id, title, status, is_published')
-    .eq('id', projectId)
-    .maybeSingle();
-
-  if (!project) return null;
-
-  const workspaceId = String(project.workspace_id);
-  const [{ data: workspace }, { data: profile }, { data: membership }] = await Promise.all([
-    client
-      .from('workspaces')
-      .select('id, owner_id, studio_name')
-      .eq('id', workspaceId)
-      .maybeSingle(),
-    client.from('profiles').select('role').eq('id', userId).maybeSingle(),
-    client
-      .from('workspace_members')
-      .select('role, status')
-      .eq('workspace_id', workspaceId)
-      .eq('user_id', userId)
-      .eq('status', 'active')
-      .maybeSingle(),
-  ]);
-
-  if (!workspace) return null;
-
-  const isOwner = workspace.owner_id === userId;
-  const isSuperAdmin = profile?.role === 'super_admin';
-  const memberRole = membership?.role;
-
-  if (!isOwner && !isSuperAdmin && !memberRole) {
-    return null;
-  }
-
-  const canManage =
-    isOwner ||
-    isSuperAdmin ||
-    memberRole === 'owner' ||
-    memberRole === 'admin' ||
-    memberRole === 'editor';
-
+  const access = await resolveProjectTeamAccess(client, projectId, userId);
+  if (!access) return null;
   return {
-    project: project as Record<string, unknown>,
-    workspace: workspace as Record<string, unknown>,
-    canManage,
+    project: access.project,
+    workspace: access.workspace,
+    canManage: access.canManageDelivery,
   };
 }
 
@@ -419,12 +380,16 @@ export function createDeliveryRouter({
         .eq('id', req.authUser.id)
         .maybeSingle();
 
-      await client.from('project_activity').insert({
-        project_id: projectId,
-        workspace_id: workspaceId,
-        actor_user_id: req.authUser.id,
-        actor_name: prof?.full_name || req.authUser.email || 'Creator',
-        action_type: 'download_policy_updated',
+      await logWorkspaceActivity(client, {
+        projectId,
+        workspaceId,
+        actorUserId: req.authUser.id,
+        actorName: prof?.full_name || req.authUser.email || 'Creator',
+        actionType: 'download_policy_updated',
+        eventCategory: 'security',
+        resourceType: 'project_download_settings',
+        resourceId: projectId,
+        isClientVisible: true,
         summary: downloadsEnabled
           ? `Updated project delivery policy to "${requestedMode.replace(/_/g, ' ')}" (ZIP: ${zipDownloadEnabled ? 'enabled' : 'disabled'})`
           : 'Disabled all client downloads at the project level',

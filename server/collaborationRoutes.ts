@@ -14,6 +14,13 @@ import {
   SUPABASE_STORAGE_BUCKET,
   verifyStorageObjectSha256,
 } from './supabaseStorage.ts';
+import { dispatchNotification } from './notificationService.ts';
+import type { EmailTemplateKey } from './emailService.ts';
+import {
+  logWorkspaceActivity,
+  normalizeAppOrigin,
+  resolveProjectTeamAccess,
+} from './teamAuth.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SAFE_IMAGE_PREVIEW_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']);
@@ -45,6 +52,7 @@ interface ResolvedActor {
   name: string;
   role: 'creator' | 'team_member' | 'client';
   canManage: boolean;
+  canWrite: boolean;
   workspaceId: string;
   project: Record<string, unknown>;
 }
@@ -72,6 +80,25 @@ async function resolveCollaborationActor(
   userId: string,
   userEmail: string
 ): Promise<ResolvedActor | null> {
+  const actorName = await resolveActorName(client, userId, userEmail);
+
+  const teamAccess = await resolveProjectTeamAccess(client, projectId, userId);
+  if (teamAccess) {
+    return {
+      userId,
+      email: userEmail,
+      name: actorName,
+      role:
+        teamAccess.workspaceRole === 'owner' || teamAccess.workspaceRole === 'super_admin'
+          ? 'creator'
+          : 'team_member',
+      canManage: teamAccess.canEdit,
+      canWrite: teamAccess.canEdit,
+      workspaceId: teamAccess.workspaceId,
+      project: teamAccess.project,
+    };
+  }
+
   const { data: project } = await client
     .from('projects')
     .select('*')
@@ -80,62 +107,13 @@ async function resolveCollaborationActor(
 
   if (!project) return null;
 
-  const workspaceId = String(project.workspace_id);
-
-  const [{ data: workspace }, { data: profile }, { data: membership }, { data: clientAccess }] =
-    await Promise.all([
-      client
-        .from('workspaces')
-        .select('id, owner_id, studio_name')
-        .eq('id', workspaceId)
-        .maybeSingle(),
-      client.from('profiles').select('role, full_name').eq('id', userId).maybeSingle(),
-      client
-        .from('workspace_members')
-        .select('role, status')
-        .eq('workspace_id', workspaceId)
-        .eq('user_id', userId)
-        .eq('status', 'active')
-        .maybeSingle(),
-      client
-        .from('project_client_access')
-        .select('id, access_status')
-        .eq('project_id', projectId)
-        .eq('client_user_id', userId)
-        .eq('access_status', 'active')
-        .maybeSingle(),
-    ]);
-
-  if (!workspace) return null;
-
-  const actorName = await resolveActorName(client, userId, userEmail);
-  const isOwner = workspace.owner_id === userId;
-  const isSuperAdmin = profile?.role === 'super_admin';
-
-  if (isOwner || isSuperAdmin) {
-    return {
-      userId,
-      email: userEmail,
-      name: actorName,
-      role: 'creator',
-      canManage: true,
-      workspaceId,
-      project: project as Record<string, unknown>,
-    };
-  }
-
-  if (membership?.status === 'active') {
-    const canManage = ['owner', 'admin', 'editor'].includes(String(membership.role));
-    return {
-      userId,
-      email: userEmail,
-      name: actorName,
-      role: 'team_member',
-      canManage,
-      workspaceId,
-      project: project as Record<string, unknown>,
-    };
-  }
+  const { data: clientAccess } = await client
+    .from('project_client_access')
+    .select('id, access_status')
+    .eq('project_id', projectId)
+    .eq('client_user_id', userId)
+    .eq('access_status', 'active')
+    .maybeSingle();
 
   if (clientAccess?.access_status === 'active') {
     return {
@@ -144,7 +122,8 @@ async function resolveCollaborationActor(
       name: actorName,
       role: 'client',
       canManage: false,
-      workspaceId,
+      canWrite: true,
+      workspaceId: String(project.workspace_id),
       project: project as Record<string, unknown>,
     };
   }
@@ -241,17 +220,34 @@ async function emitActivity(
     metadata?: Record<string, unknown>;
   }
 ) {
-  await client.from('project_activity').insert({
-    project_id: params.projectId,
-    workspace_id: params.workspaceId,
-    actor_user_id: params.actorUserId,
-    actor_name: params.actorName,
-    action_type: params.actionType,
-    summary: params.summary,
-    related_file_id: params.relatedFileId ?? null,
-    is_client_visible: params.isClientVisible ?? true,
+  await logWorkspaceActivity(client, {
+    projectId: params.projectId,
+    workspaceId: params.workspaceId,
+    actorUserId: params.actorUserId,
+    actorName: params.actorName,
+    actionType: params.actionType,
+    eventCategory: 'collaboration',
+    relatedFileId: params.relatedFileId ?? null,
+    isClientVisible: params.isClientVisible ?? true,
     metadata: params.metadata ?? {},
+    summary: params.summary,
   });
+}
+
+function resolveEmailTemplateForNotification(type: string): EmailTemplateKey | null {
+  switch (type) {
+    case 'new_message':
+      return 'new_message';
+    case 'revision_requested':
+      return 'revision_requested';
+    case 'approval_requested':
+      return 'approval_requested';
+    case 'deliverable_approved':
+    case 'deliverable_changes_requested':
+      return 'approval_completed';
+    default:
+      return null;
+  }
 }
 
 async function notifyProjectCounterparts(
@@ -266,86 +262,146 @@ async function notifyProjectCounterparts(
   }
 ) {
   const projectId = String(params.actor.project.id);
+  const projectTitle = String(params.actor.project.title || 'Project');
   const workspaceId = params.actor.workspaceId;
-  const dedupSince = new Date(Date.now() - 10_000).toISOString();
+  const dedupeBucket = Math.floor(Date.now() / 15_000);
+  const emailTemplate = resolveEmailTemplateForNotification(params.notificationType);
+  const origin = normalizeAppOrigin();
+
+  const { data: ws } = await client
+    .from('workspaces')
+    .select('owner_id, studio_name')
+    .eq('id', workspaceId)
+    .maybeSingle();
+  const studioName = String(ws?.studio_name || 'CREOVIO Studio');
 
   if (params.actor.role === 'client') {
-    // Notify workspace owner + active workspace team members (excluding actor)
-    const [{ data: ws }, { data: members }] = await Promise.all([
-      client.from('workspaces').select('owner_id').eq('id', workspaceId).maybeSingle(),
-      client
-        .from('workspace_members')
-        .select('user_id')
-        .eq('workspace_id', workspaceId)
-        .eq('status', 'active'),
-    ]);
+    const { data: members } = await client
+      .from('workspace_members')
+      .select('user_id, role, assigned_project_ids')
+      .eq('workspace_id', workspaceId)
+      .eq('status', 'active');
+
+    const { data: ptaRows } = await client
+      .from('project_team_assignments')
+      .select('user_id')
+      .eq('project_id', projectId);
+
+    const assignedSet = new Set<string>(
+      (ptaRows ?? []).map((r) => String(r.user_id))
+    );
+    const legacyAssigned = Array.isArray(params.actor.project.assigned_member_ids)
+      ? (params.actor.project.assigned_member_ids as string[]).map(String)
+      : [];
+    for (const uid of legacyAssigned) assignedSet.add(uid);
 
     const recipients = new Set<string>();
     if (ws?.owner_id && ws.owner_id !== params.actor.userId) {
       recipients.add(String(ws.owner_id));
     }
     for (const m of members ?? []) {
-      if (m.user_id && m.user_id !== params.actor.userId) {
+      if (!m.user_id || m.user_id === params.actor.userId) continue;
+      const role = String(m.role || '');
+      if (role === 'owner' || role === 'admin' || assignedSet.has(String(m.user_id))) {
         recipients.add(String(m.user_id));
       }
     }
 
-    for (const targetUserId of recipients) {
-      const { data: recent } = await client
-        .from('notifications')
-        .select('id')
-        .eq('user_id', targetUserId)
-        .eq('project_id', projectId)
-        .eq('type', params.notificationType)
-        .gte('created_at', dedupSince)
-        .limit(1)
-        .maybeSingle();
-      if (recent) continue;
+    const recipientIds = Array.from(recipients);
+    const { data: profiles } =
+      recipientIds.length > 0
+        ? await client.from('profiles').select('id, email, full_name').in('id', recipientIds)
+        : { data: [] };
+    const profMap = new Map((profiles ?? []).map((p) => [String(p.id), p]));
 
-      await client.from('notifications').insert({
-        user_id: targetUserId,
-        workspace_id: workspaceId,
-        project_id: projectId,
-        type: params.notificationType,
-        title: params.title,
-        body: params.description,
-        action_url: params.actionUrl ?? `/workspace?project=${projectId}`,
-      });
-    }
+    await Promise.all(
+      recipientIds.map((targetUserId) => {
+        const prof = profMap.get(targetUserId);
+        return dispatchNotification(client, {
+          target: 'creator',
+          userId: targetUserId,
+          recipientEmail: prof?.email ? String(prof.email) : undefined,
+          workspaceId,
+          projectId,
+          relatedFileId: params.relatedFileId ?? null,
+          type: params.notificationType,
+          category: 'collaboration',
+          title: params.title,
+          body: params.description,
+          actionUrl: params.actionUrl ?? `/workspace?project=${projectId}`,
+          dedupeKey: `collab:${params.notificationType}:${projectId}:${targetUserId}:${dedupeBucket}`,
+          email:
+            emailTemplate && prof?.email
+              ? {
+                  template: emailTemplate,
+                  templateData: {
+                    studioName,
+                    recipientName: prof.full_name ? String(prof.full_name) : undefined,
+                    actorName: params.actor.name,
+                    projectTitle,
+                    messageSnippet: params.description,
+                    actionUrl: `${origin}${params.actionUrl ?? `/workspace?project=${projectId}`}`,
+                  },
+                }
+              : null,
+        });
+      })
+    );
   } else {
-    // Notify active authenticated clients on this project
     const { data: clientGrants } = await client
       .from('project_client_access')
-      .select('client_user_id')
+      .select('client_user_id, invited_email')
       .eq('project_id', projectId)
       .eq('access_status', 'active');
 
-    for (const grant of clientGrants ?? []) {
-      const targetUserId = String(grant.client_user_id);
-      if (!targetUserId || targetUserId === params.actor.userId) continue;
+    const grantIds = (clientGrants ?? [])
+      .map((g) => String(g.client_user_id))
+      .filter((id) => Boolean(id) && id !== params.actor.userId);
+    const { data: profs } =
+      grantIds.length > 0
+        ? await client.from('profiles').select('id, email, full_name').in('id', grantIds)
+        : { data: [] };
+    const profMap = new Map((profs ?? []).map((p) => [String(p.id), p]));
 
-      const { data: recent } = await client
-        .from('client_notifications')
-        .select('id')
-        .eq('user_id', targetUserId)
-        .eq('project_id', projectId)
-        .eq('notification_type', params.notificationType)
-        .gte('created_at', dedupSince)
-        .limit(1)
-        .maybeSingle();
-      if (recent) continue;
+    await Promise.all(
+      (clientGrants ?? []).map((grant) => {
+        const targetUserId = String(grant.client_user_id);
+        if (!targetUserId || targetUserId === params.actor.userId) return Promise.resolve();
+        const prof = profMap.get(targetUserId);
+        const recipientEmail =
+          (prof?.email && String(prof.email)) ||
+          (grant.invited_email ? String(grant.invited_email) : undefined);
 
-      await client.from('client_notifications').insert({
-        user_id: targetUserId,
-        project_id: projectId,
-        workspace_id: workspaceId,
-        notification_type: params.notificationType,
-        title: params.title,
-        description: params.description,
-        related_file_id: params.relatedFileId ?? null,
-        action_url: params.actionUrl ?? `/client/projects/${projectId}`,
-      });
-    }
+        return dispatchNotification(client, {
+          target: 'client',
+          userId: targetUserId,
+          recipientEmail,
+          workspaceId,
+          projectId,
+          relatedFileId: params.relatedFileId ?? null,
+          type: params.notificationType,
+          category: 'collaboration',
+          title: params.title,
+          body: params.description,
+          actionUrl: params.actionUrl ?? `/client/projects/${projectId}`,
+          dedupeKey: `collab_client:${params.notificationType}:${projectId}:${targetUserId}:${dedupeBucket}`,
+          email:
+            emailTemplate && recipientEmail
+              ? {
+                  template: emailTemplate,
+                  templateData: {
+                    studioName,
+                    recipientName: prof?.full_name ? String(prof.full_name) : undefined,
+                    actorName: params.actor.name,
+                    projectTitle,
+                    messageSnippet: params.description,
+                    actionUrl: `${origin}${params.actionUrl ?? `/client/projects/${projectId}`}`,
+                  },
+                }
+              : null,
+        });
+      })
+    );
   }
 }
 
@@ -853,8 +909,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot post project messages.' });
         return;
       }
 
@@ -1069,8 +1125,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot upload collaboration attachments.' });
         return;
       }
 
@@ -1186,8 +1242,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot upload collaboration attachments.' });
         return;
       }
 
@@ -1389,8 +1445,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot post file comments.' });
         return;
       }
 
@@ -1502,8 +1558,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot update file comments.' });
         return;
       }
 
@@ -1595,8 +1651,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot delete file comments.' });
         return;
       }
 
@@ -1733,8 +1789,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot create image annotations.' });
         return;
       }
 
@@ -1858,8 +1914,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot reply to annotations.' });
         return;
       }
 
@@ -1928,8 +1984,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot update annotations.' });
         return;
       }
 
@@ -2080,8 +2136,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot add video comments.' });
         return;
       }
 
@@ -2199,8 +2255,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot update video comments.' });
         return;
       }
 
@@ -2471,8 +2527,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot submit revision requests.' });
         return;
       }
 
@@ -2670,8 +2726,8 @@ export function createCollaborationRouter(deps: CollaborationRouterDeps) {
         req.authUser.id,
         req.authUser.email
       );
-      if (!actor) {
-        res.status(403).json({ error: 'Access denied.' });
+      if (!actor || !actor.canWrite) {
+        res.status(403).json({ error: 'Read-only viewers cannot modify revision requests.' });
         return;
       }
 
