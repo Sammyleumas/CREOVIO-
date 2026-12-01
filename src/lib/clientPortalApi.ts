@@ -313,6 +313,14 @@ export async function declineInvitationToken(token: string) {
   );
 }
 
+export async function openInvitationAsGuest(token: string) {
+  return apiJson<{ guestToken: string; projectId: string }>(
+    `/api/invitations/${encodeURIComponent(token)}/open-guest`,
+    null,
+    { method: 'POST' }
+  );
+}
+
 export async function verifyGuestAccessToken(
   token: string,
   factors?: { password?: string; email?: string; guestSessionToken?: string }

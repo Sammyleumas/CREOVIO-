@@ -33,7 +33,7 @@ export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED]/95 dark:bg-[#16181C]/95 backdrop-blur-sm text-[#24262B] dark:text-[#F6F3ED] studio-transition">
-      <div className="mx-auto flex h-[68px] max-w-[1440px] items-center justify-between gap-8 px-6">
+      <div className="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-8 px-6">
         {/* Zone 1: Brand mark */}
         <button
           type="button"
@@ -81,7 +81,7 @@ export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
             onClick={() => handleNavClick('/guest')}
             className="hover:text-[#24262B] dark:hover:text-[#F6F3ED] studio-transition whitespace-nowrap shrink-0"
           >
-            Guest Access
+            Client Access
           </button>
           <button
             type="button"
@@ -92,7 +92,7 @@ export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
               ? userRole === 'client'
                 ? 'Client Portal'
                 : 'Workspace'
-              : 'Sign In'}
+              : 'Creator Sign In'}
           </button>
         </nav>
 
@@ -156,7 +156,7 @@ export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
               onClick={() => handleNavClick('/guest')}
               className="text-left py-2 hover:text-[#24262B] dark:hover:text-white"
             >
-              Guest Access
+              Client Access
             </button>
             <button
               type="button"
@@ -167,7 +167,7 @@ export function Navbar({ onNavigate, isAuthenticated, userRole }: NavbarProps) {
                 ? userRole === 'client'
                   ? 'Client Portal'
                   : 'Workspace'
-                : 'Sign In'}
+                : 'Creator Sign In'}
             </button>
           </div>
           <button

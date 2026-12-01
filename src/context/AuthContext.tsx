@@ -12,6 +12,8 @@ export type ThemeMode = 'light' | 'dark';
 interface AuthActionResult {
   error?: string;
   needsEmailVerification?: boolean;
+  existingAccount?: boolean;
+  info?: string;
 }
 
 interface AuthContextValue {
@@ -35,7 +37,10 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<AuthActionResult>;
   sendPasswordReset: (email: string) => Promise<AuthActionResult>;
   updatePassword: (newPassword: string) => Promise<AuthActionResult>;
-  resendVerificationEmail: (email: string) => Promise<AuthActionResult>;
+  resendVerificationEmail: (
+    email: string,
+    role?: 'creator' | 'client'
+  ) => Promise<AuthActionResult>;
   signOut: () => Promise<void>;
   refreshWorkspace: () => Promise<void>;
 }
@@ -205,6 +210,31 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
+      if (typeof window !== 'undefined') {
+        const searchParams = new URLSearchParams(window.location.search);
+        const tokenHash = searchParams.get('token_hash');
+        const otpType = searchParams.get('type');
+        if (
+          tokenHash &&
+          (otpType === 'signup' ||
+            otpType === 'email' ||
+            otpType === 'recovery' ||
+            otpType === 'email_change')
+        ) {
+          const { error: otpError } = await client.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: otpType,
+          });
+          if (!otpError) {
+            searchParams.delete('token_hash');
+            searchParams.delete('type');
+            const remaining = searchParams.toString();
+            const cleanUrl = `${window.location.pathname}${remaining ? `?${remaining}` : ''}`;
+            window.history.replaceState({}, '', cleanUrl);
+          }
+        }
+      }
+
       const { data } = await client.auth.getSession();
       if (!mounted) return;
       setSession(data.session);
@@ -270,21 +300,68 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             'Supabase client is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your deployment environment variables.',
         };
       }
+      const cleanEmail = email.trim();
+      const emailRedirectTo =
+        role === 'client' ? `${window.location.origin}/client` : `${window.location.origin}/auth`;
+
       const { data, error } = await client.auth.signUp({
-        email: email.trim(),
+        email: cleanEmail,
         password,
         options: {
           data: { full_name: fullName.trim(), role },
-          emailRedirectTo:
-            role === 'client' ? `${window.location.origin}/client` : `${window.location.origin}/auth`,
+          emailRedirectTo,
         },
       });
-      if (error) return { error: error.message };
+      if (error) {
+        const lower = error.message.toLowerCase();
+        if (lower.includes('rate limit') || lower.includes('email rate limit')) {
+          return {
+            error:
+              'Supabase email rate limit reached (default built-in SMTP allows 2 verification emails/hour). Configure Custom SMTP in Supabase Dashboard → Project Settings → Auth, or wait before retrying.',
+          };
+        }
+        return { error: error.message };
+      }
+
       if (data.session) {
         setSession(data.session);
         setUser(data.user ?? data.session.user ?? null);
         await loadWorkspaceData(data.session);
+        return { needsEmailVerification: false };
       }
+
+      // Supabase returns identities: [] when the email already exists in auth.users and silently skips sending an email.
+      const isExistingAccount = Boolean(
+        data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0
+      );
+
+      if (isExistingAccount) {
+        const { error: resendErr } = await client.auth.resend({
+          type: 'signup',
+          email: cleanEmail,
+          options: { emailRedirectTo },
+        });
+        if (resendErr) {
+          const lower = resendErr.message.toLowerCase();
+          if (lower.includes('rate limit') || lower.includes('email rate limit')) {
+            return {
+              existingAccount: true,
+              error:
+                'An account with this email already exists, and the Supabase email rate limit (2/hour on default SMTP) prevented sending another verification link. Try signing in or wait before resending.',
+            };
+          }
+          return {
+            existingAccount: true,
+            error: `An account with this email already exists (${resendErr.message}). Try signing in or resetting your password.`,
+          };
+        }
+        return {
+          existingAccount: true,
+          needsEmailVerification: true,
+          info: 'An account already exists for this email. If it is not verified yet, a fresh verification email was requested (check Inbox and Spam). If it is already verified, return to Sign In.',
+        };
+      }
+
       const needsVerification = Boolean(data.user && !data.session);
       return { needsEmailVerification: needsVerification };
     },
@@ -341,7 +418,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const resendVerificationEmail = useCallback(
-    async (email: string): Promise<AuthActionResult> => {
+    async (email: string, role: 'creator' | 'client' = 'creator'): Promise<AuthActionResult> => {
+      const cleanEmail = email.trim();
+      if (!cleanEmail) {
+        return { error: 'Please enter your email address before resending verification.' };
+      }
       const client = getSupabaseClient() ?? (await hydratePublicClient());
       if (!client) {
         return {
@@ -349,11 +430,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             'Supabase client is not configured for this deployment. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to your deployment environment variables.',
         };
       }
+      const emailRedirectTo =
+        role === 'client' ? `${window.location.origin}/client` : `${window.location.origin}/auth`;
       const { error } = await client.auth.resend({
         type: 'signup',
-        email: email.trim(),
+        email: cleanEmail,
+        options: { emailRedirectTo },
       });
-      if (error) return { error: error.message };
+      if (error) {
+        const lower = error.message.toLowerCase();
+        if (lower.includes('rate limit') || lower.includes('email rate limit')) {
+          return {
+            error:
+              'Email rate limit reached. Supabase default built-in mailer only sends 2 emails/hour — configure Custom SMTP (e.g. Resend) in Supabase Auth Settings or wait before retrying.',
+          };
+        }
+        return { error: error.message };
+      }
       return {};
     },
     [hydratePublicClient]

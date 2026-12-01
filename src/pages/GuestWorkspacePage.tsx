@@ -95,7 +95,7 @@ export function GuestWorkspacePage({ onNavigate }: GuestWorkspacePageProps) {
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
             <Button size="sm" onClick={() => onNavigate('/auth')}>
-              Sign In / Create Studio
+              Creator Sign In
             </Button>
           </div>
         </div>
@@ -106,15 +106,15 @@ export function GuestWorkspacePage({ onNavigate }: GuestWorkspacePageProps) {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl space-y-2.5">
             <p className="text-[0.75rem] font-semibold leading-[1.35] text-[#315BDB] dark:text-[#7D9CF4]">
-              No Account Required &middot; Public Client Presentations
+              No Client Sign-In Required &middot; Direct Project Viewing
             </p>
             <h1 className="font-editorial text-[2rem] sm:text-[2.5rem] font-normal leading-[1.15] tracking-[-0.015em]">
-              Explore live client delivery portals as a guest
+              View your creative deliverables without signing in
             </h1>
             <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
-              Open any shared creative project below to experience photography proofing, brand
-              identity delivery, cinema review notes, and SHA-256 original file verification without
-              signing in.
+              Clients never need an account or password to check their work. Paste your studio
+              project link below or explore sample presentations and SHA-256 original file
+              deliveries right away.
             </p>
           </div>
 

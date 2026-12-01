@@ -252,8 +252,8 @@ export function createTeamRouter({
             : []
           )
             .map((pid: string) => projectMap.get(String(pid)))
-            .filter(Boolean)
-            .map((p: Record<string, unknown>) => ({ id: p.id, title: p.title })),
+            .filter((p): p is Record<string, unknown> => Boolean(p))
+            .map((p) => ({ id: p.id, title: p.title })),
         };
       });
 
@@ -1363,7 +1363,7 @@ export function createTeamRouter({
           (item: unknown): item is { userId: string; assignmentRole?: string } =>
             Boolean(item && typeof item === 'object' && typeof (item as { userId?: unknown }).userId === 'string')
         )
-        .map((item) => ({
+        .map((item: { userId: string; assignmentRole?: string }) => ({
           userId: item.userId,
           assignmentRole: PROJECT_ROLES.has(item.assignmentRole as AssignmentRole)
             ? (item.assignmentRole as AssignmentRole)

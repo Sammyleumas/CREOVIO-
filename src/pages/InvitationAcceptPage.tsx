@@ -16,6 +16,7 @@ import {
   acceptInvitationToken,
   declineInvitationToken,
   inspectInvitationToken,
+  openInvitationAsGuest,
 } from '../lib/clientPortalApi';
 import { formatDateShort, getCategoryLabel } from '../components/workspace/helpers';
 import { Button, FormField, Input, NotificationBanner } from '../components/ui';
@@ -101,6 +102,22 @@ export function InvitationAcceptPage({ token, onNavigate }: InvitationAcceptPage
       }
       setPayload((prev) => (prev ? { ...prev, status: 'declined' } : prev));
       setInfoMsg('Invitation declined.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleOpenWithoutSignIn = async () => {
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setBusy(true);
+    try {
+      const res = await openInvitationAsGuest(token);
+      if (res.error || !res.data?.guestToken) {
+        setErrorMsg(res.error || 'Could not open project directly.');
+        return;
+      }
+      onNavigate(`/guest/${res.data.guestToken}` as AppRoute);
     } finally {
       setBusy(false);
     }
@@ -295,71 +312,21 @@ export function InvitationAcceptPage({ token, onNavigate }: InvitationAcceptPage
                 </div>
               ) : (
                 <div className="space-y-4 pt-4 border-t border-[#E7E5DF] dark:border-white/10">
-                  <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-1">
-                    <button
-                      type="button"
-                      onClick={() => setAuthTab('signup')}
-                      className={`rounded-lg py-2 text-[0.875rem] font-semibold leading-[1.2] studio-transition ${
-                        authTab === 'signup'
-                          ? 'bg-[#315BDB] text-white'
-                          : 'text-[#5B5F68] dark:text-[#C5C8CE]'
-                      }`}
-                    >
-                      Create Client Account
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAuthTab('signin')}
-                      className={`rounded-lg py-2 text-[0.875rem] font-semibold leading-[1.2] studio-transition ${
-                        authTab === 'signin'
-                          ? 'bg-[#315BDB] text-white'
-                          : 'text-[#5B5F68] dark:text-[#C5C8CE]'
-                      }`}
-                    >
-                      Sign In
-                    </button>
-                  </div>
-
-                  <form onSubmit={handleInlineAuth} className="space-y-3">
-                    {authTab === 'signup' && (
-                      <FormField label="Your Full Name" htmlFor="inv-name" required>
-                        <Input
-                          id="inv-name"
-                          type="text"
-                          required
-                          value={fullName}
-                          onChange={(e) => setFullName(e.target.value)}
-                          placeholder="Ama Mensah"
-                        />
-                      </FormField>
-                    )}
-                    <FormField label="Invited Email Address" htmlFor="inv-email" required>
-                      <Input
-                        id="inv-email"
-                        type="email"
-                        required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                      />
-                    </FormField>
-                    <FormField label="Password" htmlFor="inv-pw" required>
-                      <Input
-                        id="inv-pw"
-                        type="password"
-                        required
-                        minLength={6}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Minimum 6 characters"
-                      />
-                    </FormField>
-                    <div className="flex flex-wrap items-center gap-3 pt-1">
-                      <Button type="submit" disabled={busy}>
-                        {busy
-                          ? 'Please wait...'
-                          : authTab === 'signup'
-                            ? 'Register & Continue'
-                            : 'Sign In & Continue'}
+                  <div className="rounded-xl border border-[#B8CAEE] dark:border-[#315BDB]/40 bg-[#DCE5F8]/35 dark:bg-[#315BDB]/15 p-4 space-y-3">
+                    <div className="space-y-1">
+                      <p className="text-[0.875rem] font-semibold leading-[1.3] text-[#24262B] dark:text-[#F6F3ED]">
+                        No account or sign-in required
+                      </p>
+                      <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE]">
+                        Open your project presentation and authorized deliverables directly as a
+                        client without creating an account.
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button disabled={busy} onClick={() => void handleOpenWithoutSignIn()}>
+                        <ShieldCheck className="w-4 h-4" />
+                        <span>{busy ? 'Opening...' : 'View Project Now (No Sign-In)'}</span>
+                        <ArrowRight className="w-4 h-4" />
                       </Button>
                       <Button
                         variant="outline"
@@ -369,7 +336,83 @@ export function InvitationAcceptPage({ token, onNavigate }: InvitationAcceptPage
                         Decline Invitation
                       </Button>
                     </div>
-                  </form>
+                  </div>
+
+                  {inv.invitation_type === 'authenticated' && (
+                    <details className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED]/60 dark:bg-[#16181C]/60 p-4">
+                      <summary className="cursor-pointer text-[0.8125rem] font-semibold text-[#5B5F68] dark:text-[#C5C8CE]">
+                        Optional: Sign in with an existing account ({authTab === 'signin' ? 'Sign In' : 'Register'})
+                      </summary>
+                      <div className="space-y-3 pt-4">
+                        <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-1">
+                          <button
+                            type="button"
+                            onClick={() => setAuthTab('signin')}
+                            className={`rounded-lg py-2 text-[0.875rem] font-semibold leading-[1.2] studio-transition ${
+                              authTab === 'signin'
+                                ? 'bg-[#315BDB] text-white'
+                                : 'text-[#5B5F68] dark:text-[#C5C8CE]'
+                            }`}
+                          >
+                            Sign In
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAuthTab('signup')}
+                            className={`rounded-lg py-2 text-[0.875rem] font-semibold leading-[1.2] studio-transition ${
+                              authTab === 'signup'
+                                ? 'bg-[#315BDB] text-white'
+                                : 'text-[#5B5F68] dark:text-[#C5C8CE]'
+                            }`}
+                          >
+                            Register
+                          </button>
+                        </div>
+
+                        <form onSubmit={handleInlineAuth} className="space-y-3">
+                          {authTab === 'signup' && (
+                            <FormField label="Your Full Name" htmlFor="inv-name" required>
+                              <Input
+                                id="inv-name"
+                                type="text"
+                                required
+                                value={fullName}
+                                onChange={(e) => setFullName(e.target.value)}
+                                placeholder="Ama Mensah"
+                              />
+                            </FormField>
+                          )}
+                          <FormField label="Invited Email Address" htmlFor="inv-email" required>
+                            <Input
+                              id="inv-email"
+                              type="email"
+                              required
+                              value={email}
+                              onChange={(e) => setEmail(e.target.value)}
+                            />
+                          </FormField>
+                          <FormField label="Password" htmlFor="inv-pw" required>
+                            <Input
+                              id="inv-pw"
+                              type="password"
+                              required
+                              minLength={6}
+                              value={password}
+                              onChange={(e) => setPassword(e.target.value)}
+                              placeholder="Minimum 6 characters"
+                            />
+                          </FormField>
+                          <Button type="submit" disabled={busy}>
+                            {busy
+                              ? 'Please wait...'
+                              : authTab === 'signup'
+                                ? 'Register & Continue'
+                                : 'Sign In & Continue'}
+                          </Button>
+                        </form>
+                      </div>
+                    </details>
+                  )}
                 </div>
               )}
             </div>

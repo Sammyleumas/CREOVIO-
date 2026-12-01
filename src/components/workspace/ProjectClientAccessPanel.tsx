@@ -68,7 +68,7 @@ export function ProjectClientAccessPanel({
   const [selectedClientId, setSelectedClientId] = useState('');
   const [recipientEmail, setRecipientEmail] = useState('');
   const [recipientName, setRecipientName] = useState('');
-  const [invitationType, setInvitationType] = useState<'authenticated' | 'guest'>('authenticated');
+  const [invitationType, setInvitationType] = useState<'authenticated' | 'guest'>('guest');
   const [inviteExpiryDays, setInviteExpiryDays] = useState(14);
   const [inviteMessage, setInviteMessage] = useState('');
   const [latestInvitePreview, setLatestInvitePreview] = useState<{
@@ -369,7 +369,7 @@ export function ProjectClientAccessPanel({
                 <span>Invite Client</span>
               </h2>
               <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
-                Generate a single-use hashed invitation link for a client portal account or direct review.
+                Generate a direct invitation link so your client can open and review their project immediately without signing up.
               </p>
             </div>
           </div>
@@ -439,8 +439,8 @@ export function ProjectClientAccessPanel({
                   }
                   className={inputClass}
                 >
-                  <option value="authenticated">Authenticated Client Portal</option>
-                  <option value="guest">Guest Invitation</option>
+                  <option value="guest">Direct Client Link (No Sign-In Required)</option>
+                  <option value="authenticated">Authenticated Client Portal (Optional)</option>
                 </select>
               </div>
               <div className="space-y-1.5">

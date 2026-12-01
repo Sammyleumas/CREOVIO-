@@ -120,8 +120,8 @@ const FAQ_ITEMS = [
     a: 'Every project enforces its download policy on the backend API. When you require client approval, verified Paystack payment, or both, signed original download URLs are only generated after the database verifies those conditions.',
   },
   {
-    q: 'Do clients have to create an account to review work?',
-    a: 'No. You can share a unique project link with optional passcode protection and expiry for frictionless guest review, or invite returning clients into the dedicated Client Portal to manage all past projects and downloads.',
+    q: 'Do clients have to sign up or sign in to view their work?',
+    a: 'No. Only creators sign up for a CREOVIO studio account. Clients simply open their shared project or guest link directly to view presentations, leave feedback, and download authorized originals without signing in.',
   },
   {
     q: 'Can one studio manage multiple creative disciplines?',

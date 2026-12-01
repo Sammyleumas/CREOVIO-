@@ -1207,10 +1207,9 @@ export function createAnalyticsRouter({
       ).length;
       const guestDownloads = (downloads ?? []).filter(
         (d) =>
-          d.guest_access_id ||
-          (d.requester_guest_access_id &&
-            d.authorization_status === 'allowed' &&
-            isWithinRange(d.created_at, window.startIso, window.endIso))
+          Boolean(d.requester_guest_access_id) &&
+          d.authorization_status === 'allowed' &&
+          isWithinRange(d.created_at, window.startIso, window.endIso)
       ).length;
 
       res.json({

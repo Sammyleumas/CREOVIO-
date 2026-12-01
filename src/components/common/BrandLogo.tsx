@@ -13,7 +13,7 @@ export function BrandLogo({ size = 'md', surface = 'auto', className = '' }: Bra
   const [failed, setFailed] = useState(false);
 
   const heightClass =
-    size === 'sm' ? 'h-6' : size === 'lg' ? 'h-14 sm:h-16' : 'h-7';
+    size === 'sm' ? 'h-7' : size === 'lg' ? 'h-14 sm:h-16' : 'h-9 sm:h-10';
 
   if (failed) {
     return (

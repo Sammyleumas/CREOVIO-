@@ -2354,6 +2354,97 @@ export function createClientPortalRouter({
     res.json({ declined: true });
   });
 
+  router.post('/invitations/:token/open-guest', async (req: Request, res: Response) => {
+    const rawToken = String(req.params.token || '').trim();
+    if (!TOKEN_HEX_RE.test(rawToken)) {
+      res.status(404).json({ error: 'Invalid invitation link.' });
+      return;
+    }
+
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Guest link creation requires server Supabase admin credentials.' });
+      return;
+    }
+
+    const tokenHash = hashTokenSha256(rawToken);
+    const { data: inv } = await admin
+      .from('project_invitations')
+      .select('*')
+      .eq('invitation_token_hash', tokenHash)
+      .maybeSingle();
+
+    if (!inv) {
+      res.status(404).json({ error: 'Invitation not found.' });
+      return;
+    }
+    if (inv.invitation_status === 'revoked' || inv.invitation_status === 'declined') {
+      res.status(409).json({ error: `This invitation is ${inv.invitation_status}.` });
+      return;
+    }
+    if (inv.expires_at && new Date(inv.expires_at).getTime() < Date.now()) {
+      await admin
+        .from('project_invitations')
+        .update({ invitation_status: 'expired' })
+        .eq('id', inv.id);
+      res.status(410).json({ error: 'This invitation has expired.' });
+      return;
+    }
+
+    const guestRawToken = generateSecureTokenHex();
+    const guestTokenHash = hashTokenSha256(guestRawToken);
+    const guestLabel = inv.recipient_name
+      ? `Client Invite (${inv.recipient_name})`
+      : `Client Invite (${inv.recipient_email})`;
+
+    const { data: guestRow, error: guestErr } = await admin
+      .from('project_guest_access')
+      .insert({
+        project_id: inv.project_id,
+        workspace_id: inv.workspace_id,
+        label: guestLabel.slice(0, 100),
+        token_hash: guestTokenHash,
+        require_email_verification: false,
+        guest_email: inv.recipient_email,
+        expires_at: inv.expires_at,
+        created_by: inv.invited_by,
+      })
+      .select('id')
+      .single();
+
+    if (guestErr || !guestRow) {
+      res.status(500).json({ error: guestErr?.message || 'Could not open guest project session.' });
+      return;
+    }
+
+    await Promise.all([
+      inv.invitation_status === 'pending'
+        ? admin
+            .from('project_invitations')
+            .update({
+              invitation_status: 'accepted',
+              accepted_at: new Date().toISOString(),
+            })
+            .eq('id', inv.id)
+        : Promise.resolve(),
+      inv.client_record_id
+        ? admin.from('clients').update({ invite_status: 'accepted' }).eq('id', inv.client_record_id)
+        : Promise.resolve(),
+      admin.from('client_access_logs').insert({
+        project_id: inv.project_id,
+        workspace_id: inv.workspace_id,
+        guest_access_id: guestRow.id,
+        access_action: 'guest_invitation_opened_without_signin',
+        metadata_json: { invitationId: inv.id, recipientEmail: inv.recipient_email },
+      }),
+    ]);
+
+    res.json({
+      guestToken: guestRawToken,
+      projectId: inv.project_id,
+    });
+  });
+
   // ===========================================================================
   // D. SECURE HASHED-TOKEN GUEST ACCESS (/guest-access/:token/*)
   // ===========================================================================

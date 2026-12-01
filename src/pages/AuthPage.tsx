@@ -1,14 +1,12 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   ArrowLeft,
-  Briefcase,
   CheckCircle2,
   KeyRound,
   Mail,
   Moon,
   Sun,
-  UserCheck,
 } from 'lucide-react';
 import { Auth3DSculpture } from '../components/three/Auth3DSculpture';
 import { BrandLogo } from '../components/common/BrandLogo';
@@ -23,23 +21,52 @@ type AuthMode = 'signin' | 'signup' | 'forgot' | 'verify' | 'reset';
 
 function readInitialAuthState(): {
   mode: AuthMode;
-  accountType: 'creator' | 'client';
   redirectTarget: AppRoute | null;
+  initialEmail: string;
+  initialError: string | null;
+  initialConfirmationHint: boolean;
 } {
   if (typeof window === 'undefined') {
-    return { mode: 'signin', accountType: 'creator', redirectTarget: null };
+    return {
+      mode: 'signin',
+      redirectTarget: null,
+      initialEmail: '',
+      initialError: null,
+      initialConfirmationHint: false,
+    };
   }
   const params = new URLSearchParams(window.location.search);
+  const hashRaw = window.location.hash.startsWith('#')
+    ? window.location.hash.slice(1)
+    : window.location.hash;
+  const hashParams = new URLSearchParams(hashRaw);
+
   const modeParam = params.get('mode');
-  const accountParam = params.get('account');
   const redirectParam = params.get('redirect');
+  const emailParam = params.get('email') || '';
+
+  const errorCode = hashParams.get('error_code') || params.get('error_code');
+  const errorDesc = hashParams.get('error_description') || params.get('error_description');
+
+  let initialError: string | null = null;
+  let initialConfirmationHint = false;
+  if (errorCode === 'otp_expired') {
+    initialError =
+      'Your email verification link expired or was already used. Enter your email below and resend a fresh verification link.';
+    initialConfirmationHint = true;
+  } else if (errorDesc) {
+    initialError = errorDesc.replace(/\+/g, ' ');
+    initialConfirmationHint =
+      initialError.toLowerCase().includes('confirm') ||
+      initialError.toLowerCase().includes('email');
+  }
 
   let mode: AuthMode = 'signin';
   if (modeParam === 'reset') mode = 'reset';
   else if (modeParam === 'signup') mode = 'signup';
   else if (modeParam === 'forgot') mode = 'forgot';
+  else if (modeParam === 'verify') mode = 'verify';
 
-  const accountType: 'creator' | 'client' = accountParam === 'client' ? 'client' : 'creator';
   const redirectTarget =
     redirectParam &&
     (redirectParam.startsWith('/invite/') ||
@@ -48,7 +75,13 @@ function readInitialAuthState(): {
       ? (redirectParam as AppRoute)
       : null;
 
-  return { mode, accountType, redirectTarget };
+  return {
+    mode,
+    redirectTarget,
+    initialEmail: emailParam,
+    initialError,
+    initialConfirmationHint,
+  };
 }
 
 export function AuthPage({ onNavigate }: AuthPageProps) {
@@ -65,16 +98,42 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
 
   const initial = readInitialAuthState();
   const [mode, setMode] = useState<AuthMode>(initial.mode);
-  const [accountType, setAccountType] = useState<'creator' | 'client'>(initial.accountType);
   const [redirectTarget] = useState<AppRoute | null>(initial.redirectTarget);
   const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initial.initialEmail);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [busy, setBusy] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(initial.initialError);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
-  const [needsConfirmationHint, setNeedsConfirmationHint] = useState(false);
+  const [needsConfirmationHint, setNeedsConfirmationHint] = useState(
+    initial.initialConfirmationHint
+  );
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.location.hash.includes('error') || window.location.search.includes('error_')) {
+      const params = new URLSearchParams(window.location.search);
+      params.delete('error');
+      params.delete('error_code');
+      params.delete('error_description');
+      const remaining = params.toString();
+      window.history.replaceState(
+        {},
+        '',
+        `${window.location.pathname}${remaining ? `?${remaining}` : ''}`
+      );
+    }
+  }, []);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendCooldown((prev) => (prev > 1 ? prev - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendCooldown]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -94,7 +153,7 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
         } else if (redirectTarget) {
           onNavigate(redirectTarget);
         } else {
-          onNavigate(accountType === 'client' ? '/client' : '/workspace');
+          onNavigate('/workspace');
         }
       } else if (mode === 'signup') {
         if (fullName.trim().length < 2) {
@@ -105,15 +164,20 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
           setErrorMsg('Password must be at least 6 characters.');
           return;
         }
-        const res = await signUpWithEmail(fullName, email, password, accountType);
+        const res = await signUpWithEmail(fullName, email, password, 'creator');
         if (res.error) {
           setErrorMsg(res.error);
+          if (res.existingAccount) {
+            setNeedsConfirmationHint(true);
+          }
         } else if (res.needsEmailVerification) {
+          if (res.info) setInfoMsg(res.info);
+          setResendCooldown(60);
           setMode('verify');
         } else if (redirectTarget) {
           onNavigate(redirectTarget);
         } else {
-          onNavigate(accountType === 'client' ? '/client' : '/onboarding');
+          onNavigate('/onboarding');
         }
       } else if (mode === 'forgot') {
         const res = await sendPasswordReset(email);
@@ -165,11 +229,21 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
   const handleResendVerification = async () => {
     setErrorMsg(null);
     setInfoMsg(null);
+    if (!email.trim()) {
+      setErrorMsg('Enter your account email address first.');
+      return;
+    }
     setBusy(true);
     try {
-      const res = await resendVerificationEmail(email);
-      if (res.error) setErrorMsg(res.error);
-      else setInfoMsg('A fresh verification link was sent to your inbox.');
+      const res = await resendVerificationEmail(email, 'creator');
+      if (res.error) {
+        setErrorMsg(res.error);
+      } else {
+        setInfoMsg(
+          `A fresh verification link was requested for ${email.trim()}. Check Inbox and Spam/Promotions.`
+        );
+        setResendCooldown(60);
+      }
     } finally {
       setBusy(false);
     }
@@ -207,8 +281,8 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
             Create boldly. Collaborate clearly. Deliver exceptionally.
           </p>
           <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#C5C8CE] max-w-sm">
-            Creators manage bespoke project websites and storage vaults; clients review invited
-            presentations and authorized zero-loss originals in one focused portal.
+            Creators manage bespoke project websites and original storage vaults. Clients view and
+            download shared work directly via their studio link—no sign-in required.
           </p>
         </div>
       </div>
@@ -256,11 +330,28 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                   Check your email inbox
                 </h1>
                 <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
-                  We sent a verification link to{' '}
-                  <strong className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">{email}</strong>. Confirm
-                  your address to activate your{' '}
-                  {accountType === 'client' ? 'client portal' : 'studio workspace'}.
+                  We requested a verification link for{' '}
+                  <strong className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">
+                    {email || 'your email address'}
+                  </strong>
+                  . Confirm your address to activate your studio workspace.
                 </p>
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="verify-email"
+                  className="block text-[0.75rem] font-medium leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]"
+                >
+                  Verification Email Address
+                </label>
+                <input
+                  id="verify-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="studio@example.com"
+                  className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal text-[#24262B] dark:text-[#F6F3ED] focus:border-[#315BDB] dark:focus:border-[#4D74EA] focus:outline-none"
+                />
               </div>
               {errorMsg && (
                 <div className="rounded-xl border border-[#D77B60]/45 bg-[#D77B60]/12 dark:bg-[#D77B60]/20 p-3 text-[0.8125rem] font-normal leading-[1.5] text-[#7F301B] dark:text-[#FAD2C5]">
@@ -272,18 +363,35 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                   {infoMsg}
                 </div>
               )}
-              <div className="flex flex-col gap-3 pt-2">
+              <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-3.5 text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE] space-y-1">
+                <p className="font-semibold text-[#24262B] dark:text-[#F6F3ED]">
+                  Did not receive the email?
+                </p>
+                <p>
+                  Check Spam or Promotions. If using Supabase&apos;s default email sender, delivery
+                  is limited to 2 emails/hour unless Custom SMTP (such as Resend) and your app
+                  Redirect URLs are configured in Supabase Auth Settings.
+                </p>
+              </div>
+              <div className="flex flex-col gap-3 pt-1">
                 <button
                   type="button"
-                  disabled={busy}
+                  disabled={busy || resendCooldown > 0}
                   onClick={handleResendVerification}
                   className="w-full rounded-[10px] bg-[#315BDB] py-2.5 px-4 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] studio-transition disabled:opacity-50"
                 >
-                  {busy ? 'Sending...' : 'Resend Verification Email'}
+                  {busy
+                    ? 'Sending...'
+                    : resendCooldown > 0
+                      ? `Resend Verification Email (${resendCooldown}s)`
+                      : 'Resend Verification Email'}
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMode('signin')}
+                  onClick={() => {
+                    setErrorMsg(null);
+                    setMode('signin');
+                  }}
                   className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 py-2.5 px-4 text-[0.875rem] font-semibold leading-[1.2] text-[#24262B] dark:text-[#F6F3ED] hover:bg-[#F6F3ED] dark:hover:bg-white/5 studio-transition"
                 >
                   Return to Sign In
@@ -356,73 +464,30 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
               </form>
               <button
                 type="button"
-                onClick={() => onNavigate(accountType === 'client' ? '/client' : '/workspace')}
+                onClick={() => onNavigate('/workspace')}
                 className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 py-2.5 px-4 text-[0.875rem] font-semibold leading-[1.2] hover:bg-[#F6F3ED] dark:hover:bg-white/5"
               >
-                Continue to Account
+                Continue to Workspace
               </button>
             </div>
           ) : (
             <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-8 space-y-6 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
-              {/* Role selector for Creator Studio vs Client Portal */}
-              {mode !== 'forgot' && (
-                <div
-                  role="tablist"
-                  aria-label="Account role"
-                  className="grid grid-cols-2 gap-1.5 rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-1"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountType === 'creator'}
-                    onClick={() => setAccountType('creator')}
-                    className={`flex items-center justify-center gap-1.5 rounded-[8px] py-2 px-3 text-[0.875rem] font-semibold leading-[1.2] studio-transition ${
-                      accountType === 'creator'
-                        ? 'bg-[#24262B] dark:bg-[#315BDB] text-white'
-                        : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-white'
-                    }`}
-                  >
-                    <Briefcase className="w-3.5 h-3.5" />
-                    <span>Creator Studio</span>
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={accountType === 'client'}
-                    onClick={() => setAccountType('client')}
-                    className={`flex items-center justify-center gap-1.5 rounded-[8px] py-2 px-3 text-[0.875rem] font-semibold leading-[1.2] studio-transition ${
-                      accountType === 'client'
-                        ? 'bg-[#24262B] dark:bg-[#315BDB] text-white'
-                        : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-white'
-                    }`}
-                  >
-                    <UserCheck className="w-3.5 h-3.5" />
-                    <span>Client Portal</span>
-                  </button>
-                </div>
-              )}
-
               <div className="space-y-1.5">
+                <p className="text-[0.75rem] font-medium leading-[1.35] text-[#315BDB] dark:text-[#B8CBFF]">
+                  Creator Studio Account
+                </p>
                 <h1 className="text-[1.875rem] font-semibold leading-[1.2] tracking-[-0.01em] text-[#24262B] dark:text-[#F6F3ED]">
                   {mode === 'signin'
-                    ? accountType === 'client'
-                      ? 'Client Portal Sign In'
-                      : 'Welcome back'
+                    ? 'Welcome back'
                     : mode === 'signup'
-                      ? accountType === 'client'
-                        ? 'Create your client account'
-                        : 'Create your studio account'
+                      ? 'Create your studio account'
                       : 'Reset your password'}
                 </h1>
                 <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE]">
                   {mode === 'signin'
-                    ? accountType === 'client'
-                      ? 'Access your invited studio projects, presentations, and authorized deliverables.'
-                      : 'Sign in to access your projects, uploads, and client deliveries.'
+                    ? 'Sign in to access your projects, uploads, and client deliveries.'
                     : mode === 'signup'
-                      ? accountType === 'client'
-                        ? 'Create a client account to accept project invitations and explore work from your studios.'
-                        : 'Start presenting creative deliverables with zero-loss storage.'
+                      ? 'Start presenting creative deliverables with zero-loss storage. Only creators need an account.'
                       : 'Enter your account email and we will send a secure reset link.'}
                 </p>
               </div>
@@ -495,7 +560,7 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder={accountType === 'client' ? 'Ama Mensah' : 'David Osei'}
+                      placeholder="David Osei"
                       className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal text-[#24262B] dark:text-[#F6F3ED] focus:border-[#315BDB] dark:focus:border-[#4D74EA] focus:outline-none"
                     />
                   </div>
@@ -514,9 +579,7 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder={
-                      accountType === 'client' ? 'client@company.com' : 'studio@example.com'
-                    }
+                    placeholder="studio@example.com"
                     className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal text-[#24262B] dark:text-[#F6F3ED] focus:border-[#315BDB] dark:focus:border-[#4D74EA] focus:outline-none"
                   />
                 </div>
@@ -565,13 +628,9 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                   {busy
                     ? 'Please wait...'
                     : mode === 'signin'
-                      ? accountType === 'client'
-                        ? 'Sign In to Client Portal'
-                        : 'Sign In'
+                      ? 'Sign In'
                       : mode === 'signup'
-                        ? accountType === 'client'
-                          ? 'Create Client Account'
-                          : 'Create Account'
+                        ? 'Create Studio Account'
                         : 'Send Reset Link'}
                 </button>
               </form>
@@ -580,7 +639,7 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                 <div>
                   {mode === 'signin' ? (
                     <>
-                      New to CREOVIO?{' '}
+                      New creator on CREOVIO?{' '}
                       <button
                         type="button"
                         onClick={() => {
@@ -590,12 +649,12 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                         }}
                         className="text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#B8CBFF] hover:underline"
                       >
-                        Create an account
+                        Create a studio account
                       </button>
                     </>
                   ) : (
                     <>
-                      Already have an account?{' '}
+                      Already have a creator account?{' '}
                       <button
                         type="button"
                         onClick={() => {
@@ -611,13 +670,18 @@ export function AuthPage({ onNavigate }: AuthPageProps) {
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/guest')}
-                  className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] py-2.5 px-4 text-[0.875rem] font-semibold leading-[1.2] text-[#24262B] dark:text-[#F6F3ED] hover:bg-[#DCE5F8]/50 dark:hover:bg-[#24262B] studio-transition"
-                >
-                  Continue as Guest (No Sign-In Required)
-                </button>
+                <div className="space-y-1.5 pt-1">
+                  <p className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1]">
+                    Are you a client checking your work? Clients do not need an account.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/guest')}
+                    className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] py-2.5 px-4 text-[0.875rem] font-semibold leading-[1.2] text-[#24262B] dark:text-[#F6F3ED] hover:bg-[#DCE5F8]/50 dark:hover:bg-[#24262B] studio-transition"
+                  >
+                    Open Client Project Link (No Sign-In Required)
+                  </button>
+                </div>
               </div>
             </div>
           )}
