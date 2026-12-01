@@ -3,6 +3,7 @@ import { Router, type NextFunction, type Request, type Response } from 'express'
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getEmailProviderStatus, sendTransactionalEmail } from './emailService.ts';
 import { dispatchNotification } from './notificationService.ts';
+import { checkWorkspaceTeamQuota } from './billingService.ts';
 import {
   logWorkspaceActivity,
   normalizeAppOrigin,
@@ -289,6 +290,19 @@ export function createTeamRouter({
       const memberCtx = await resolveWorkspaceMemberContext(client, req.authUser.id);
       if (!memberCtx || !memberCtx.canManageTeam) {
         res.status(403).json({ error: 'Only workspace owners and admins can invite team members.' });
+        return;
+      }
+      if (memberCtx.workspace.is_suspended) {
+        res.status(403).json({ error: 'This workspace is currently suspended.' });
+        return;
+      }
+
+      const seatQuota = await checkWorkspaceTeamQuota(client, memberCtx.workspaceId);
+      if (!seatQuota.allowed) {
+        res.status(402).json({
+          error: `Team seat limit reached (${seatQuota.usedSeats}/${seatQuota.limit} on ${seatQuota.planName} plan). Upgrade in Plan & Billing to invite more collaborators.`,
+          code: 'PLAN_QUOTA_EXCEEDED',
+        });
         return;
       }
 

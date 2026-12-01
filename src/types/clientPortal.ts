@@ -204,6 +204,11 @@ export interface ClientProjectDeliverySummary {
   zipDownloadEnabled: boolean;
   defaultExpiration: string | null;
   deliveryInstructions: string | null;
+  paymentRequired?: boolean;
+  paymentAmountKobo?: number;
+  paymentCurrency?: string;
+  paymentDescription?: string | null;
+  paymentVerified?: boolean;
 }
 
 export interface ClientProjectExperiencePayload {

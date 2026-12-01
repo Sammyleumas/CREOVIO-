@@ -26,6 +26,9 @@ import { createDeliveryRouter } from './server/deliveryRoutes.ts';
 import { createAnalyticsRouter } from './server/analyticsRoutes.ts';
 import { createTeamRouter } from './server/teamRoutes.ts';
 import { createNotificationRouter } from './server/notificationRoutes.ts';
+import { createBillingRouter } from './server/billingRoutes.ts';
+import { createAdminRouter } from './server/adminRoutes.ts';
+import { checkWorkspaceProjectQuota } from './server/billingService.ts';
 import {
   logWorkspaceActivity,
   resolveActorDisplayName,
@@ -92,7 +95,7 @@ function sanitizeImageInput(val: unknown): string | null {
     trimmed.startsWith('/assets/') ||
     trimmed.startsWith('/src/assets/images/')
   ) {
-    return trimmed.slice(0, 7_500_000);
+    return trimmed.slice(0, 14_500_000);
   }
   return null;
 }
@@ -195,6 +198,7 @@ function slugifyStudioName(raw: string): string {
 }
 
 interface AuthenticatedRequest extends Request {
+  rawBody?: Buffer;
   authToken?: string;
   authUser?: {
     id: string;
@@ -281,7 +285,9 @@ async function computeWorkspaceStats(admin: AdminClient, workspaceId: string) {
     await Promise.all([
       admin
         .from('subscriptions')
-        .select('plan_code, plan_name, status, storage_limit_bytes, active_projects_limit')
+        .select(
+          'plan_code, plan_name, status, billing_interval, storage_limit_bytes, active_projects_limit, team_members_limit, custom_branding_enabled, custom_domain_enabled, cancel_at_period_end, current_period_end'
+        )
         .eq('workspace_id', workspaceId)
         .maybeSingle(),
       admin
@@ -363,7 +369,14 @@ export async function createApiApp() {
   const app = express();
   app.set('trust proxy', 1);
 
-  app.use(express.json({ limit: '20mb' }));
+  app.use(
+    express.json({
+      limit: '20mb',
+      verify: (req, _res, buf) => {
+        (req as Request & { rawBody?: Buffer }).rawBody = buf;
+      },
+    })
+  );
 
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -490,6 +503,11 @@ export async function createApiApp() {
       'project_team_assignments',
       'notification_preferences',
       'email_notification_logs',
+      'subscriptions',
+      'payment_transactions',
+      'platform_settings',
+      'payment_webhook_events',
+      'platform_audit_logs',
     ];
 
     const client = createClient(url, activeKey, {
@@ -613,11 +631,11 @@ export async function createApiApp() {
 
     const cleanAvatar =
       typeof avatarUrl === 'string' && (avatarUrl.startsWith('https://') || avatarUrl.startsWith('data:image/'))
-        ? avatarUrl.slice(0, 7_500_000)
+        ? avatarUrl.slice(0, 14_500_000)
         : null;
     const cleanLogo =
       typeof logoUrl === 'string' && (logoUrl.startsWith('https://') || logoUrl.startsWith('data:image/'))
-        ? logoUrl.slice(0, 7_500_000)
+        ? logoUrl.slice(0, 14_500_000)
         : null;
 
     const userId = req.authUser.id;
@@ -1193,6 +1211,25 @@ export async function createApiApp() {
     }
 
     const workspace = memberCtx.workspace as Record<string, any>;
+    if (workspace.is_suspended) {
+      res.status(403).json({
+        error: workspace.suspended_reason
+          ? `This workspace is currently suspended: ${workspace.suspended_reason}`
+          : 'This workspace is currently suspended. Contact platform support.',
+      });
+      return;
+    }
+
+    const projectQuota = await checkWorkspaceProjectQuota(admin, memberCtx.workspaceId);
+    if (!projectQuota.allowed) {
+      res.status(402).json({
+        code: 'PLAN_QUOTA_EXCEEDED',
+        error: `Active project limit reached for your ${projectQuota.planName} plan (${projectQuota.activeCount}/${projectQuota.limit} active projects). Archive an older project or upgrade in Billing.`,
+        quota: projectQuota,
+      });
+      return;
+    }
+
     const defaults = (workspace.default_project_settings as Record<string, any>) || {};
 
     const {
@@ -2228,6 +2265,26 @@ export async function createApiApp() {
     '/api',
     createNotificationRouter({
       getSupabaseForRequest,
+      requireSupabaseUser,
+    })
+  );
+
+  // Phase 9: Paystack Billing, Subscriptions, Client Payment Gates & Webhooks
+  app.use(
+    '/api',
+    createBillingRouter({
+      getSupabaseForRequest,
+      getSupabaseAdmin,
+      requireSupabaseUser,
+    })
+  );
+
+  // Phase 10: Custom Domain DNS Verification & Super Admin Platform Console
+  app.use(
+    '/api',
+    createAdminRouter({
+      getSupabaseForRequest,
+      getSupabaseAdmin,
       requireSupabaseUser,
     })
   );

@@ -339,7 +339,7 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                       <span>Upload portrait</span>
                     </div>
                     <div className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1] mt-1 tabular-nums">
-                      PNG, JPG or WebP up to 5 MB
+                      PNG, JPG or WebP up to 10 MB
                     </div>
                   </div>
                   <input
@@ -367,7 +367,7 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                       <span>Upload studio mark</span>
                     </div>
                     <div className="text-[0.75rem] font-medium leading-[1.35] text-[#727680] dark:text-[#9397A1] mt-1 tabular-nums">
-                      PNG, SVG, JPG or WebP up to 5 MB
+                      PNG, SVG, JPG or WebP up to 10 MB
                     </div>
                   </div>
                   <input

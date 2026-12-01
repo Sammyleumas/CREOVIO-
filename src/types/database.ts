@@ -87,6 +87,11 @@ export interface Workspace {
   accent_color: string;
   background_color: string;
   custom_domain: string | null;
+  custom_domain_status?: 'none' | 'pending' | 'verified' | 'failed';
+  custom_domain_verification_token?: string | null;
+  custom_domain_verified_at?: string | null;
+  is_suspended?: boolean;
+  suspended_reason?: string | null;
   storage_quota_bytes: number;
   team_members_limit?: number;
   default_project_settings?: DefaultProjectSettings;
@@ -401,8 +406,14 @@ export interface WorkspaceBootstrapData {
     plan_code: string;
     plan_name: string;
     status: string;
+    billing_interval?: 'monthly' | 'annual';
     storage_limit_bytes: number;
     active_projects_limit: number;
+    team_members_limit?: number;
+    custom_branding_enabled?: boolean;
+    custom_domain_enabled?: boolean;
+    cancel_at_period_end?: boolean;
+    current_period_end?: string | null;
   } | null;
   stats: WorkspaceStats;
 }

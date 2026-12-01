@@ -38,6 +38,7 @@ import {
   updateProject,
 } from '../../lib/workspaceApi';
 import { fetchProjectTeam, saveProjectTeam } from '../../lib/phase8Api';
+import { processProfileOrLogoFile } from '../../lib/imageUploadHelper';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ProjectFilesManager } from './ProjectFilesManager';
 import { ProjectClientAccessPanel } from './ProjectClientAccessPanel';
@@ -351,20 +352,16 @@ export function ProjectDetailView({
     }
   };
 
-  const handleCoverUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleCoverUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 450 * 1024) {
-      setErrorMsg('Cover image upload must be under 450 KB.');
+    setErrorMsg(null);
+    const res = await processProfileOrLogoFile(file, { allowSvg: false });
+    if (res.error || !res.dataUrl) {
+      setErrorMsg(res.error || 'Cover image upload must be 10 MB or smaller.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setCoverImageUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    setCoverImageUrl(res.dataUrl);
   };
 
   if (loading && !project) {
@@ -674,11 +671,11 @@ export function ProjectDetailView({
               <div className="flex items-center justify-between text-[0.75rem] font-medium leading-[1.35]">
                 <span>Cover Image</span>
                 <label className="cursor-pointer text-[#315BDB] dark:text-[#7D9CF4] hover:underline">
-                  Upload new
+                  Upload new (up to 10 MB)
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
-                    onChange={handleCoverUpload}
+                    onChange={(e) => void handleCoverUpload(e)}
                     className="sr-only"
                   />
                 </label>

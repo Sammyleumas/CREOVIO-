@@ -36,6 +36,9 @@ export interface ProjectDownloadSettingsRecord {
   zip_download_enabled: boolean;
   default_expiration: string | null;
   delivery_instructions: string | null;
+  payment_amount_kobo?: number;
+  payment_currency?: string;
+  payment_description?: string | null;
   updated_at?: string;
 }
 
@@ -93,6 +96,10 @@ export interface PaymentEntitlementRecord {
   project_id: string;
   file_id: string | null;
   client_user_id: string | null;
+  guest_access_id?: string | null;
+  payer_email?: string | null;
+  amount_kobo?: number | null;
+  currency?: string | null;
   entitlement_status: PaymentEntitlementStatus;
   provider: string;
   provider_reference: string | null;
@@ -136,6 +143,11 @@ export interface ClientDeliveryStatusPayload {
   zipDownloadEnabled: boolean;
   defaultExpiration: string | null;
   deliveryInstructions: string | null;
+  paymentRequired?: boolean;
+  paymentAmountKobo?: number;
+  paymentCurrency?: string;
+  paymentDescription?: string | null;
+  paymentVerified?: boolean;
   evaluations: Record<string, EffectiveDownloadEvaluation>;
   downloadHistory: DownloadRecordItem[];
 }

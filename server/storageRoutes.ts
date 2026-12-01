@@ -107,7 +107,8 @@ async function resolveWorkspaceAccessForProject(
 
   const subLimit = Number(subscription?.storage_limit_bytes ?? 0);
   const wsLimit = Number(teamAccess.workspace.storage_quota_bytes ?? 0);
-  const quotaBytes = Math.max(subLimit, wsLimit, DEFAULT_QUOTA_BYTES);
+  const quotaBytes =
+    subLimit > 0 ? subLimit : wsLimit > 0 ? wsLimit : DEFAULT_QUOTA_BYTES;
 
   return {
     project: teamAccess.project,
@@ -118,7 +119,8 @@ async function resolveWorkspaceAccessForProject(
       role: teamAccess.effectiveRole,
       canManage: teamAccess.canEdit,
       quotaBytes,
-    },
+      isSuspended: Boolean(teamAccess.workspace.is_suspended),
+    } as WorkspaceAccessContext & { isSuspended?: boolean },
   };
 }
 
@@ -261,6 +263,10 @@ export function createStorageRouter({ getSupabaseForRequest, requireSupabaseUser
     }
     if (!resolved.access.canManage) {
       res.status(403).json({ error: 'Your workspace role (viewer) cannot upload files.' });
+      return;
+    }
+    if ((resolved.access as WorkspaceAccessContext & { isSuspended?: boolean }).isSuspended) {
+      res.status(403).json({ error: 'This workspace is currently suspended. Contact platform support.' });
       return;
     }
 

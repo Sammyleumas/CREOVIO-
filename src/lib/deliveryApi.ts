@@ -58,6 +58,9 @@ export async function updateProjectDeliverySettings(
     zipDownloadEnabled: boolean;
     defaultExpiration: string | null;
     deliveryInstructions: string | null;
+    paymentAmountKobo?: number;
+    paymentCurrency?: string;
+    paymentDescription?: string | null;
     syncVisibleFiles?: boolean;
   }
 ) {

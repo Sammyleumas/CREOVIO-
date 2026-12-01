@@ -357,6 +357,7 @@ async function hydrateClientDeliverables(
             approval: deliveryCtx.approvalMap.get(`${fid}:${versionNumber}`) ?? null,
             entitlements: deliveryCtx.entitlements,
             clientUserId: options?.clientUserId ?? null,
+            guestAccessId: options?.guestAccessId ?? null,
             guestExpiresAt: options?.guestExpiresAt ?? null,
           })
         : null;
@@ -380,6 +381,10 @@ async function hydrateClientDeliverables(
     })
   );
 
+  const paymentVerified = hydrated.some(
+    (item) => item.download_evaluation?.paymentRequired && item.download_evaluation?.isPaymentVerified
+  );
+
   return {
     deliverables: hydrated,
     deliverySummary: {
@@ -388,6 +393,11 @@ async function hydrateClientDeliverables(
       ),
       defaultExpiration: deliveryCtx?.projectSettings.default_expiration ?? null,
       deliveryInstructions: deliveryCtx?.projectSettings.delivery_instructions ?? null,
+      paymentRequired: Boolean(deliveryCtx?.projectSettings.payment_required),
+      paymentAmountKobo: Number(deliveryCtx?.projectSettings.payment_amount_kobo ?? 0),
+      paymentCurrency: deliveryCtx?.projectSettings.payment_currency ?? 'NGN',
+      paymentDescription: deliveryCtx?.projectSettings.payment_description ?? null,
+      paymentVerified,
     },
   };
 }
@@ -450,7 +460,7 @@ function sanitizeImageDataOrUrl(val: unknown): string | null {
     trimmed.startsWith('data:image/') ||
     trimmed.startsWith('/src/assets/images/')
   ) {
-    return trimmed.slice(0, 7_500_000);
+    return trimmed.slice(0, 14_500_000);
   }
   return null;
 }
@@ -2586,6 +2596,7 @@ export function createClientPortalRouter({
     const deliverablesBundle = await hydrateClientDeliverables(admin, String(guest.project_id), {
       workspaceId: String(guest.workspace_id),
       clientUserId: null,
+      guestAccessId: String(guest.id),
       guestExpiresAt: (guest.expires_at as string | null) ?? null,
     });
 

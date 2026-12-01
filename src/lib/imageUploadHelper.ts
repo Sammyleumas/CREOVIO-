@@ -1,4 +1,5 @@
-export const MAX_PROFILE_LOGO_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_PROFILE_LOGO_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_PREVIEW_IMAGE_FILE_BYTES = MAX_PROFILE_LOGO_FILE_BYTES;
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -61,13 +62,13 @@ export async function processProfileOrLogoFile(
 ): Promise<{ dataUrl?: string; error?: string }> {
   const allowSvg = options?.allowSvg ?? false;
   if (file.size > MAX_PROFILE_LOGO_FILE_BYTES) {
-    return { error: 'Image must be 5 MB or smaller.' };
+    return { error: 'Image must be 10 MB or smaller.' };
   }
 
   const mime = (file.type || '').toLowerCase();
   const isSvg = mime === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
   if (isSvg && !allowSvg) {
-    return { error: 'Please select a PNG, JPG, or WebP image under 5 MB.' };
+    return { error: 'Please select a PNG, JPG, or WebP image under 10 MB.' };
   }
 
   try {

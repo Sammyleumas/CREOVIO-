@@ -25,6 +25,7 @@ import {
   type WorkspaceMember,
 } from '../../types/database';
 import { createClient, createProject, fetchTemplates } from '../../lib/workspaceApi';
+import { processProfileOrLogoFile } from '../../lib/imageUploadHelper';
 import { EmptyStage3D } from '../three/EmptyStage3D';
 import { Button } from '../ui';
 import {
@@ -141,20 +142,16 @@ export function CreateProjectWizard({
     }
   };
 
-  const handleCoverUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleCoverUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 450 * 1024) {
-      setErrorMsg('Cover image upload must be under 450 KB.');
+    setErrorMsg(null);
+    const res = await processProfileOrLogoFile(file, { allowSvg: false });
+    if (res.error || !res.dataUrl) {
+      setErrorMsg(res.error || 'Cover image upload must be 10 MB or smaller.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setCoverImageUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    setCoverImageUrl(res.dataUrl);
   };
 
   const handleQuickCreateClient = async () => {
@@ -414,11 +411,11 @@ export function CreateProjectWizard({
                     <span>Cover Image</span>
                     <label className="inline-flex items-center gap-1.5 cursor-pointer text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline">
                       <ImagePlus className="w-3.5 h-3.5" />
-                      <span>Upload custom cover</span>
+                      <span>Upload custom cover (up to 10 MB)</span>
                       <input
                         type="file"
                         accept="image/png,image/jpeg,image/webp"
-                        onChange={handleCoverUpload}
+                        onChange={(e) => void handleCoverUpload(e)}
                         className="sr-only"
                       />
                     </label>

@@ -53,6 +53,9 @@ export interface ProjectDownloadSettingsRecord {
   default_permission_mode: DownloadPermissionMode;
   approval_required: boolean;
   payment_required: boolean;
+  payment_amount_kobo: number;
+  payment_currency: string;
+  payment_description: string | null;
   zip_download_enabled: boolean;
   default_expiration: string | null;
   delivery_instructions: string | null;
@@ -77,9 +80,13 @@ export interface PaymentEntitlementRecord {
   project_id: string;
   file_id: string | null;
   client_user_id: string | null;
+  guest_access_id?: string | null;
+  payer_email?: string | null;
   entitlement_status: PaymentEntitlementStatus;
   provider: string;
   provider_reference: string | null;
+  amount_kobo?: number | null;
+  currency?: string | null;
   verified_at: string | null;
   expires_at: string | null;
   revoked_at: string | null;
@@ -177,13 +184,18 @@ export function checkPaymentEntitlementStatus(
   entitlements: PaymentEntitlementRecord[],
   fileId: string,
   clientUserId: string | null,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  guestAccessId: string | null | undefined = undefined
 ): { isVerified: boolean; status: PaymentEntitlementStatus } {
   const relevant = entitlements.filter((e) => {
     const matchesFile = e.file_id === null || e.file_id === fileId;
-    const matchesClient =
-      e.client_user_id === null || (clientUserId !== null && e.client_user_id === clientUserId);
-    return matchesFile && matchesClient;
+    const matchesActor =
+      clientUserId !== null
+        ? e.client_user_id === clientUserId || (e.client_user_id === null && !e.guest_access_id)
+        : guestAccessId
+          ? (e.client_user_id === null && (!e.guest_access_id || e.guest_access_id === guestAccessId))
+          : e.client_user_id === null;
+    return matchesFile && matchesActor;
   });
 
   if (relevant.length === 0) {
@@ -240,6 +252,7 @@ export function resolveEffectiveFileDownloadPolicy(input: {
   approval: ApprovalStateSnapshot | null;
   entitlements: PaymentEntitlementRecord[];
   clientUserId?: string | null;
+  guestAccessId?: string | null;
   guestExpiresAt?: string | null;
   nowMs?: number;
 }): EffectiveDownloadEvaluation {
@@ -252,7 +265,8 @@ export function resolveEffectiveFileDownloadPolicy(input: {
     input.entitlements,
     fileId,
     input.clientUserId ?? null,
-    nowMs
+    nowMs,
+    input.guestAccessId
   );
 
   // Determine raw effective mode & flags
@@ -402,6 +416,9 @@ export async function loadOrInitializeProjectDownloadSettings(
       default_permission_mode: normalizeLegacyPolicyMode(existing.default_permission_mode),
       approval_required: Boolean(existing.approval_required),
       payment_required: Boolean(existing.payment_required),
+      payment_amount_kobo: Math.max(0, Number(existing.payment_amount_kobo ?? 0)),
+      payment_currency: String(existing.payment_currency || 'NGN').toUpperCase(),
+      payment_description: (existing.payment_description as string | null) ?? null,
       zip_download_enabled: Boolean(existing.zip_download_enabled),
       default_expiration: (existing.default_expiration as string | null) ?? null,
       delivery_instructions: (existing.delivery_instructions as string | null) ?? null,
@@ -428,6 +445,9 @@ export async function loadOrInitializeProjectDownloadSettings(
     default_permission_mode: defaultMode,
     approval_required: legacy ? Boolean(legacy.require_client_approval) : flags.approvalRequired,
     payment_required: legacy ? Boolean(legacy.require_verified_payment) : flags.paymentRequired,
+    payment_amount_kobo: 0,
+    payment_currency: 'NGN',
+    payment_description: null,
     zip_download_enabled: legacy ? Boolean(legacy.allow_zip_download) : true,
     default_expiration: (legacy?.link_expires_at as string | null) ?? null,
     delivery_instructions: null,
@@ -532,9 +552,13 @@ export async function loadProjectDownloadContext(
     project_id: String(row.project_id),
     file_id: (row.file_id as string | null) ?? null,
     client_user_id: (row.client_user_id as string | null) ?? null,
+    guest_access_id: (row.guest_access_id as string | null) ?? null,
+    payer_email: (row.payer_email as string | null) ?? null,
     entitlement_status: String(row.entitlement_status) as PaymentEntitlementStatus,
     provider: String(row.provider || 'paystack_pending'),
     provider_reference: (row.provider_reference as string | null) ?? null,
+    amount_kobo: typeof row.amount_kobo === 'number' ? row.amount_kobo : null,
+    currency: (row.currency as string | null) ?? null,
     verified_at: (row.verified_at as string | null) ?? null,
     expires_at: (row.expires_at as string | null) ?? null,
     revoked_at: (row.revoked_at as string | null) ?? null,
@@ -667,6 +691,7 @@ export async function authorizeAndSignSingleDownload(
     approval,
     entitlements: ctx.entitlements,
     clientUserId: params.clientUserId ?? null,
+    guestAccessId: params.guestAccessId ?? null,
     guestExpiresAt: params.guestExpiresAt ?? null,
   });
 

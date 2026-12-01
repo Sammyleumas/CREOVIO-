@@ -316,6 +316,18 @@ export function createDeliveryRouter({
         typeof body.deliveryInstructions === 'string'
           ? body.deliveryInstructions.trim().slice(0, 2000) || null
           : null;
+      const paymentAmountKobo =
+        typeof body.paymentAmountKobo === 'number' && Number.isFinite(body.paymentAmountKobo)
+          ? Math.max(0, Math.round(body.paymentAmountKobo))
+          : 0;
+      const paymentCurrency =
+        typeof body.paymentCurrency === 'string' && ['NGN', 'USD', 'GHS', 'KES'].includes(body.paymentCurrency.toUpperCase())
+          ? body.paymentCurrency.toUpperCase()
+          : 'NGN';
+      const paymentDescription =
+        typeof body.paymentDescription === 'string'
+          ? body.paymentDescription.trim().slice(0, 300) || null
+          : null;
 
       const workspaceId = String(accessCtx.workspace.id);
 
@@ -329,6 +341,9 @@ export function createDeliveryRouter({
             default_permission_mode: requestedMode,
             approval_required: approvalRequired,
             payment_required: paymentRequired,
+            payment_amount_kobo: paymentAmountKobo,
+            payment_currency: paymentCurrency,
+            payment_description: paymentDescription,
             zip_download_enabled: zipDownloadEnabled,
             default_expiration: defaultExpiration,
             delivery_instructions: deliveryInstructions,
@@ -922,6 +937,11 @@ export function createDeliveryRouter({
         zipDownloadEnabled: ctx.projectSettings.zip_download_enabled && ctx.projectSettings.downloads_enabled,
         defaultExpiration: ctx.projectSettings.default_expiration,
         deliveryInstructions: ctx.projectSettings.delivery_instructions,
+        paymentRequired: ctx.projectSettings.payment_required,
+        paymentAmountKobo: ctx.projectSettings.payment_amount_kobo,
+        paymentCurrency: ctx.projectSettings.payment_currency,
+        paymentDescription: ctx.projectSettings.payment_description,
+        paymentVerified: Object.values(evaluations).some((ev) => ev.paymentRequired && ev.isPaymentVerified),
         evaluations,
         downloadHistory: myHistory ?? [],
       });

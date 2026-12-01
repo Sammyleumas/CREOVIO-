@@ -146,7 +146,7 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
     setErrorMsg(null);
     const res = await processProfileOrLogoFile(file, { allowSvg: false });
     if (res.error || !res.dataUrl) {
-      setErrorMsg(res.error || 'Profile image upload must be under 5 MB.');
+      setErrorMsg(res.error || 'Profile image upload must be under 10 MB.');
       return;
     }
     setAvatarUrl(res.dataUrl);
@@ -1061,7 +1061,7 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                     <div className="space-y-1.5">
                       <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">Client Profile</h2>
                       <label className="inline-block cursor-pointer text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline">
-                        Upload avatar photo (max 5 MB)
+                        Upload avatar photo (max 10 MB)
                         <input
                           type="file"
                           accept="image/png,image/jpeg,image/webp"
