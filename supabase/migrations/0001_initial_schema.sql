@@ -651,12 +651,14 @@ alter table public.platform_settings enable row level security;
 -- profiles
 create policy "profiles_select_own_or_admin" on public.profiles
   for select using (id = auth.uid() or public.is_super_admin());
+create policy "profiles_insert_own" on public.profiles
+  for insert with check (id = auth.uid());
 create policy "profiles_update_own" on public.profiles
   for update using (id = auth.uid()) with check (id = auth.uid());
 
 -- workspaces
 create policy "workspaces_select_member" on public.workspaces
-  for select using (public.has_workspace_access(id));
+  for select using (owner_id = auth.uid() or public.has_workspace_access(id));
 create policy "workspaces_insert_owner" on public.workspaces
   for insert with check (owner_id = auth.uid());
 create policy "workspaces_update_owner" on public.workspaces
@@ -805,12 +807,21 @@ create policy "notifications_own" on public.notifications
 
 create policy "subscriptions_workspace" on public.subscriptions
   for select using (public.has_workspace_access(workspace_id));
+create policy "subscriptions_insert_owner" on public.subscriptions
+  for insert with check (
+    plan_code = 'starter'
+    and exists (select 1 from public.workspaces w where w.id = workspace_id and w.owner_id = auth.uid())
+  );
 
 create policy "transactions_workspace" on public.payment_transactions
   for select using (public.has_workspace_access(workspace_id));
 
 create policy "storage_workspace" on public.storage_usage
   for select using (public.has_workspace_access(workspace_id));
+create policy "storage_usage_insert_owner" on public.storage_usage
+  for insert with check (
+    exists (select 1 from public.workspaces w where w.id = workspace_id and w.owner_id = auth.uid())
+  );
 
 create policy "analytics_workspace" on public.analytics_events
   for select using (public.has_workspace_access(workspace_id));

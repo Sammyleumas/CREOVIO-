@@ -49,6 +49,28 @@ export interface Profile {
   updated_at: string;
 }
 
+export type DownloadPermissionModeSetting =
+  | 'free'
+  | 'approval_required'
+  | 'payment_required'
+  | 'approval_and_payment'
+  | 'disabled';
+
+export interface DefaultProjectSettings {
+  default_visibility: ProjectVisibility;
+  default_revision_limit: number;
+  default_download_permission_mode: DownloadPermissionModeSetting;
+  default_template_category: TemplateCategory;
+  notify_client_on_share: boolean;
+}
+
+export interface TeamGovernanceSettings {
+  require_assignment_for_members: boolean;
+  allow_managers_to_invite_clients: boolean;
+  allow_editors_to_publish_websites: boolean;
+  invitation_expiry_days: number;
+}
+
 export interface Workspace {
   id: string;
   owner_id: string;
@@ -66,18 +88,40 @@ export interface Workspace {
   background_color: string;
   custom_domain: string | null;
   storage_quota_bytes: number;
+  team_members_limit?: number;
+  default_project_settings?: DefaultProjectSettings;
+  team_settings?: TeamGovernanceSettings;
   created_at: string;
   updated_at: string;
 }
+
+export type WorkspaceMemberRole =
+  | 'owner'
+  | 'admin'
+  | 'project_manager'
+  | 'editor'
+  | 'viewer';
 
 export interface WorkspaceMember {
   id: string;
   workspace_id: string;
   user_id: string | null;
   invited_email: string;
-  role: 'owner' | 'admin' | 'editor' | 'viewer';
+  role: WorkspaceMemberRole;
   assigned_project_ids: string[];
   status: 'pending' | 'active' | 'revoked';
+  joined_at?: string | null;
+  last_active_at?: string | null;
+  full_name?: string;
+  avatar_url?: string | null;
+  creative_profession?: CreativeProfession | null;
+  assigned_projects?: Array<{
+    project_id: string;
+    title: string;
+    status: string;
+    assignment_role: string;
+  }>;
+  assigned_project_count?: number;
   created_at: string;
   updated_at: string;
 }

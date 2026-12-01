@@ -70,6 +70,7 @@ function readInitialAuthState(): {
   const redirectTarget =
     redirectParam &&
     (redirectParam.startsWith('/invite/') ||
+      redirectParam.startsWith('/team-invite/') ||
       redirectParam.startsWith('/client') ||
       redirectParam.startsWith('/workspace'))
       ? (redirectParam as AppRoute)

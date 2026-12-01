@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import { randomUUID } from 'crypto';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -22,6 +23,16 @@ import { createWebsiteRouter } from './server/websiteRoutes.ts';
 import { createClientPortalRouter } from './server/clientPortalRoutes.ts';
 import { createCollaborationRouter } from './server/collaborationRoutes.ts';
 import { createDeliveryRouter } from './server/deliveryRoutes.ts';
+import { createAnalyticsRouter } from './server/analyticsRoutes.ts';
+import { createTeamRouter } from './server/teamRoutes.ts';
+import { createNotificationRouter } from './server/notificationRoutes.ts';
+import {
+  logWorkspaceActivity,
+  resolveActorDisplayName,
+  resolveProjectTeamAccess,
+  resolveWorkspaceMemberContext,
+  syncProjectTeamAssignments,
+} from './server/teamAuth.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -475,6 +486,10 @@ export async function createApiApp() {
       'file_download_settings',
       'payment_entitlements',
       'download_records',
+      'workspace_invitations',
+      'project_team_assignments',
+      'notification_preferences',
+      'email_notification_logs',
     ];
 
     const client = createClient(url, activeKey, {
@@ -665,9 +680,11 @@ export async function createApiApp() {
           return;
         }
       } else {
-        const { data: createdWs, error: wsCreateError } = await admin
+        const candidateWorkspaceId = randomUUID();
+        const { error: wsCreateError } = await admin
           .from('workspaces')
           .insert({
+            id: candidateWorkspaceId,
             owner_id: userId,
             studio_name: studioName.trim(),
             slug: slugifyStudioName(studioName.trim()),
@@ -685,41 +702,45 @@ export async function createApiApp() {
             accent_color: safeAccent,
             background_color: safeBg,
             logo_url: cleanLogo,
-          })
-          .select('id')
-          .single();
+          });
 
-        if (wsCreateError || !createdWs) {
-          res.status(500).json({ error: `Failed to create workspace: ${wsCreateError?.message}` });
+        if (wsCreateError) {
+          const isRls = wsCreateError.message.toLowerCase().includes('row-level security');
+          res.status(500).json({
+            error: isRls
+              ? `Failed to create workspace: ${wsCreateError.message}. Run the Supabase RLS onboarding policy patch (0008 migration) in Supabase Dashboard -> SQL Editor.`
+              : `Failed to create workspace: ${wsCreateError.message}`,
+          });
           return;
         }
-        workspaceId = createdWs.id;
+        workspaceId = candidateWorkspaceId;
 
-        await admin.from('workspace_members').upsert(
-          {
-            workspace_id: workspaceId,
-            user_id: userId,
-            invited_email: userEmail,
-            role: 'owner',
-            status: 'active',
-          },
-          { onConflict: 'workspace_id,invited_email' }
-        );
-
-        await admin.from('subscriptions').upsert(
-          {
-            workspace_id: workspaceId,
-            plan_code: 'starter',
-            plan_name: 'Starter',
-            status: 'active',
-          },
-          { onConflict: 'workspace_id' }
-        );
-
-        await admin.from('storage_usage').upsert(
-          { workspace_id: workspaceId },
-          { onConflict: 'workspace_id' }
-        );
+        const seedResults = await Promise.allSettled([
+          admin.from('workspace_members').upsert(
+            {
+              workspace_id: workspaceId,
+              user_id: userId,
+              invited_email: userEmail,
+              role: 'owner',
+              status: 'active',
+            },
+            { onConflict: 'workspace_id,invited_email' }
+          ),
+          admin.from('subscriptions').upsert(
+            {
+              workspace_id: workspaceId,
+              plan_code: 'starter',
+              plan_name: 'Starter',
+              status: 'active',
+            },
+            { onConflict: 'workspace_id' }
+          ),
+          admin.from('storage_usage').upsert(
+            { workspace_id: workspaceId },
+            { onConflict: 'workspace_id' }
+          ),
+        ]);
+        void seedResults;
       }
 
       res.json({ ok: true, workspaceId });
@@ -875,7 +896,7 @@ export async function createApiApp() {
     }
   });
 
-  // Protected: Phase 2 Workspace Settings & Profile Update
+  // Protected: Phase 2 & Phase 8 Workspace Settings & Profile Update
   app.patch('/api/workspace/settings', requireSupabaseUser, async (req: AuthenticatedRequest, res) => {
     const admin = getSupabaseForRequest(req);
     if (!admin || !req.authUser) {
@@ -883,15 +904,16 @@ export async function createApiApp() {
       return;
     }
 
-    const workspace = await resolveUserWorkspace(admin, req.authUser.id);
-    if (!workspace) {
+    const memberCtx = await resolveWorkspaceMemberContext(admin, req.authUser.id);
+    if (!memberCtx) {
       res.status(404).json({ error: 'Workspace not found.' });
       return;
     }
-    if (workspace.owner_id !== req.authUser.id) {
-      res.status(403).json({ error: 'Only the workspace owner can modify workspace settings.' });
+    if (!memberCtx.canManageWorkspaceSettings) {
+      res.status(403).json({ error: 'Only workspace owners or admins can modify workspace settings.' });
       return;
     }
+    const workspace = memberCtx.workspace as Record<string, any>;
 
     const {
       fullName,
@@ -908,6 +930,8 @@ export async function createApiApp() {
       accentColor,
       backgroundColor,
       logoUrl,
+      defaultProjectSettings,
+      teamSettings,
     } = req.body ?? {};
 
     if (typeof studioName !== 'string' || studioName.trim().length < 2 || studioName.trim().length > 100) {
@@ -925,7 +949,7 @@ export async function createApiApp() {
       return;
     }
 
-    const cleanSlug = typeof slug === 'string' && slug.trim() ? sanitizeSlugInput(slug.trim()) : workspace.slug;
+    const cleanSlug = typeof slug === 'string' && slug.trim() ? sanitizeSlugInput(slug.trim()) : String(workspace.slug || '');
     if (cleanSlug.length < 3) {
       res.status(400).json({ error: 'Workspace handle/slug must be at least 3 characters.' });
       return;
@@ -988,25 +1012,76 @@ export async function createApiApp() {
         return;
       }
 
+      const wsUpdate: Record<string, unknown> = {
+        studio_name: studioName.trim(),
+        slug: cleanSlug,
+        tagline: typeof tagline === 'string' ? tagline.trim().slice(0, 160) : '',
+        description: typeof description === 'string' ? description.trim().slice(0, 1200) : '',
+        profession,
+        contact_email:
+          typeof contactEmail === 'string' && contactEmail.trim()
+            ? contactEmail.trim().slice(0, 120)
+            : null,
+        contact_phone: typeof contactPhone === 'string' ? contactPhone.trim().slice(0, 40) || null : null,
+        website_url: cleanWebsite,
+        primary_color: safePrimary,
+        accent_color: safeAccent,
+        background_color: safeBg,
+        logo_url: cleanLogo,
+      };
+
+      if (defaultProjectSettings && typeof defaultProjectSettings === 'object') {
+        const currentDps = (workspace.default_project_settings as Record<string, unknown>) || {};
+        wsUpdate.default_project_settings = {
+          default_visibility: ALLOWED_VISIBILITIES.has(defaultProjectSettings.default_visibility)
+            ? defaultProjectSettings.default_visibility
+            : currentDps.default_visibility || 'private',
+          default_revision_limit:
+            typeof defaultProjectSettings.default_revision_limit === 'number' &&
+            Number.isFinite(defaultProjectSettings.default_revision_limit)
+              ? Math.max(0, Math.min(50, Math.floor(defaultProjectSettings.default_revision_limit)))
+              : currentDps.default_revision_limit ?? 3,
+          default_download_permission_mode: ['free', 'approval_required', 'payment_required', 'approval_and_payment', 'disabled'].includes(
+            String(defaultProjectSettings.default_download_permission_mode)
+          )
+            ? defaultProjectSettings.default_download_permission_mode
+            : currentDps.default_download_permission_mode || 'approval_required',
+          default_template_category: ALLOWED_CATEGORIES.has(defaultProjectSettings.default_template_category)
+            ? defaultProjectSettings.default_template_category
+            : currentDps.default_template_category || 'photography',
+          notify_client_on_share:
+            typeof defaultProjectSettings.notify_client_on_share === 'boolean'
+              ? defaultProjectSettings.notify_client_on_share
+              : currentDps.notify_client_on_share ?? true,
+        };
+      }
+
+      if (teamSettings && typeof teamSettings === 'object') {
+        const currentTs = (workspace.team_settings as Record<string, unknown>) || {};
+        wsUpdate.team_settings = {
+          require_assignment_for_members:
+            typeof teamSettings.require_assignment_for_members === 'boolean'
+              ? teamSettings.require_assignment_for_members
+              : currentTs.require_assignment_for_members ?? true,
+          allow_managers_to_invite_clients:
+            typeof teamSettings.allow_managers_to_invite_clients === 'boolean'
+              ? teamSettings.allow_managers_to_invite_clients
+              : currentTs.allow_managers_to_invite_clients ?? true,
+          allow_editors_to_publish_websites:
+            typeof teamSettings.allow_editors_to_publish_websites === 'boolean'
+              ? teamSettings.allow_editors_to_publish_websites
+              : currentTs.allow_editors_to_publish_websites ?? true,
+          invitation_expiry_days:
+            typeof teamSettings.invitation_expiry_days === 'number' &&
+            Number.isFinite(teamSettings.invitation_expiry_days)
+              ? Math.max(1, Math.min(30, Math.floor(teamSettings.invitation_expiry_days)))
+              : currentTs.invitation_expiry_days ?? 7,
+        };
+      }
+
       const { data: updatedWs, error: wsErr } = await admin
         .from('workspaces')
-        .update({
-          studio_name: studioName.trim(),
-          slug: cleanSlug,
-          tagline: typeof tagline === 'string' ? tagline.trim().slice(0, 160) : '',
-          description: typeof description === 'string' ? description.trim().slice(0, 1200) : '',
-          profession,
-          contact_email:
-            typeof contactEmail === 'string' && contactEmail.trim()
-              ? contactEmail.trim().slice(0, 120)
-              : null,
-          contact_phone: typeof contactPhone === 'string' ? contactPhone.trim().slice(0, 40) || null : null,
-          website_url: cleanWebsite,
-          primary_color: safePrimary,
-          accent_color: safeAccent,
-          background_color: safeBg,
-          logo_url: cleanLogo,
-        })
+        .update(wsUpdate)
         .eq('id', workspace.id)
         .select('*')
         .single();
@@ -1015,6 +1090,19 @@ export async function createApiApp() {
         res.status(500).json({ error: wsErr.message });
         return;
       }
+
+      const actorName = await resolveActorDisplayName(admin, req.authUser.id, req.authUser.email);
+      await logWorkspaceActivity(admin, {
+        workspaceId: String(workspace.id),
+        actorUserId: req.authUser.id,
+        actorName,
+        actionType: 'workspace_settings_updated',
+        summary: `Updated workspace settings for "${studioName.trim()}"`,
+        eventCategory: 'settings',
+        resourceType: 'workspace',
+        resourceId: String(workspace.id),
+        isClientVisible: false,
+      });
 
       res.json({ workspace: updatedWs });
     } catch (err) {
@@ -1047,7 +1135,7 @@ export async function createApiApp() {
     res.json({ templates: data ?? [] });
   });
 
-  // Protected: List Projects
+  // Protected: List Projects (scoped by RBAC & project team assignments)
   app.get('/api/projects', requireSupabaseUser, async (req: AuthenticatedRequest, res) => {
     const admin = getSupabaseForRequest(req);
     if (!admin || !req.authUser) {
@@ -1055,19 +1143,29 @@ export async function createApiApp() {
       return;
     }
 
-    const workspace = await resolveUserWorkspace(admin, req.authUser.id);
-    if (!workspace) {
+    const memberCtx = await resolveWorkspaceMemberContext(admin, req.authUser.id);
+    if (!memberCtx) {
       res.status(404).json({ error: 'Workspace not found.' });
       return;
     }
 
-    const { data, error } = await admin
+    if (!memberCtx.canAccessAllProjects && memberCtx.assignedProjectIds.length === 0) {
+      res.json({ projects: [] });
+      return;
+    }
+
+    let query = admin
       .from('projects')
       .select(
         '*, client:clients(id, full_name, company_name, email), template:project_templates(id, slug, name, category)'
       )
-      .eq('workspace_id', workspace.id)
-      .order('updated_at', { ascending: false });
+      .eq('workspace_id', memberCtx.workspaceId);
+
+    if (!memberCtx.canAccessAllProjects) {
+      query = query.in('id', memberCtx.assignedProjectIds);
+    }
+
+    const { data, error } = await query.order('updated_at', { ascending: false });
 
     if (error) {
       res.status(500).json({ error: error.message });
@@ -1084,11 +1182,18 @@ export async function createApiApp() {
       return;
     }
 
-    const workspace = await resolveUserWorkspace(admin, req.authUser.id);
-    if (!workspace) {
+    const memberCtx = await resolveWorkspaceMemberContext(admin, req.authUser.id);
+    if (!memberCtx) {
       res.status(404).json({ error: 'Workspace not found.' });
       return;
     }
+    if (memberCtx.role === 'viewer') {
+      res.status(403).json({ error: 'Viewers cannot create new projects.' });
+      return;
+    }
+
+    const workspace = memberCtx.workspace as Record<string, any>;
+    const defaults = (workspace.default_project_settings as Record<string, any>) || {};
 
     const {
       title,
@@ -1113,17 +1218,27 @@ export async function createApiApp() {
       return;
     }
 
+    const defaultCat = ALLOWED_CATEGORIES.has(defaults.default_template_category)
+      ? defaults.default_template_category
+      : 'photography';
+    const defaultVis = ALLOWED_VISIBILITIES.has(defaults.default_visibility)
+      ? defaults.default_visibility
+      : 'private';
+    const defaultRev =
+      typeof defaults.default_revision_limit === 'number' ? defaults.default_revision_limit : 3;
+    const defaultDlMode = String(defaults.default_download_permission_mode || 'approval_required');
+
     const safeCategory: TemplateCategory = ALLOWED_CATEGORIES.has(template_category)
       ? template_category
-      : 'photography';
+      : defaultCat;
     const safeStatus: ProjectStatus = ALLOWED_STATUSES.has(status) ? status : 'draft';
     const safeVisibility: ProjectVisibility = ALLOWED_VISIBILITIES.has(visibility)
       ? visibility
-      : 'private';
+      : defaultVis;
     const safeRevisionLimit =
       typeof revision_limit === 'number' && Number.isFinite(revision_limit)
         ? Math.max(0, Math.min(50, Math.floor(revision_limit)))
-        : 3;
+        : defaultRev;
 
     let validClientId: string | null = null;
     if (typeof client_id === 'string' && UUID_RE.test(client_id)) {
@@ -1131,7 +1246,7 @@ export async function createApiApp() {
         .from('clients')
         .select('id')
         .eq('id', client_id)
-        .eq('workspace_id', workspace.id)
+        .eq('workspace_id', memberCtx.workspaceId)
         .maybeSingle();
       if (!clientRow) {
         res.status(400).json({ error: 'Selected client does not belong to this workspace.' });
@@ -1157,9 +1272,12 @@ export async function createApiApp() {
       if (tplBySlug) validTemplateId = tplBySlug.id;
     }
 
-    const safeMemberIds = Array.isArray(assigned_member_ids)
+    const requestedMemberIds = Array.isArray(assigned_member_ids)
       ? assigned_member_ids.filter((id): id is string => typeof id === 'string' && UUID_RE.test(id))
       : [];
+    if (!memberCtx.canAccessAllProjects && !requestedMemberIds.includes(req.authUser.id)) {
+      requestedMemberIds.push(req.authUser.id);
+    }
 
     const cleanCover = sanitizeImageInput(cover_image_url);
     const cleanStart = typeof start_date === 'string' && DATE_RE.test(start_date) ? start_date : null;
@@ -1169,7 +1287,7 @@ export async function createApiApp() {
       const { data: created, error } = await admin
         .from('projects')
         .insert({
-          workspace_id: workspace.id,
+          workspace_id: memberCtx.workspaceId,
           created_by: req.authUser.id,
           client_id: validClientId,
           template_id: validTemplateId,
@@ -1184,7 +1302,7 @@ export async function createApiApp() {
           deadline: cleanDeadline,
           revision_limit: safeRevisionLimit,
           visibility: safeVisibility,
-          assigned_member_ids: safeMemberIds,
+          assigned_member_ids: requestedMemberIds,
           archived_at: safeStatus === 'archived' ? new Date().toISOString() : null,
         })
         .select(
@@ -1197,11 +1315,39 @@ export async function createApiApp() {
         return;
       }
 
+      if (requestedMemberIds.length > 0) {
+        await syncProjectTeamAssignments(admin, {
+          projectId: created.id,
+          workspaceId: memberCtx.workspaceId,
+          actorUserId: req.authUser.id,
+          assignments: requestedMemberIds.map((uid) => ({
+            userId: uid,
+            assignmentRole:
+              uid === req.authUser?.id && memberCtx.role === 'project_manager'
+                ? 'project_manager'
+                : 'editor',
+          })),
+        });
+      }
+
+      const approvalReq =
+        defaultDlMode === 'approval_required' || defaultDlMode === 'approval_and_payment';
+      const paymentReq =
+        defaultDlMode === 'payment_required' || defaultDlMode === 'approval_and_payment';
+
       await Promise.all([
         admin.from('download_policies').upsert(
           {
             project_id: created.id,
-            policy_mode: 'after_approval',
+            policy_mode:
+              defaultDlMode === 'free'
+                ? 'always_open'
+                : defaultDlMode === 'disabled'
+                  ? 'locked'
+                  : 'after_approval',
+            allow_all_downloads: defaultDlMode !== 'disabled',
+            require_client_approval: approvalReq,
+            require_verified_payment: paymentReq,
             updated_by: req.authUser.id,
           },
           { onConflict: 'project_id' }
@@ -1209,11 +1355,11 @@ export async function createApiApp() {
         admin.from('project_download_settings').upsert(
           {
             project_id: created.id,
-            workspace_id: workspace.id,
-            downloads_enabled: true,
-            default_permission_mode: 'approval_required',
-            approval_required: true,
-            payment_required: false,
+            workspace_id: memberCtx.workspaceId,
+            downloads_enabled: defaultDlMode !== 'disabled',
+            default_permission_mode: defaultDlMode,
+            approval_required: approvalReq,
+            payment_required: paymentReq,
             zip_download_enabled: true,
             updated_by: req.authUser.id,
           },
@@ -1221,19 +1367,17 @@ export async function createApiApp() {
         ),
       ]);
 
-      const { data: actorProfile } = await admin
-        .from('profiles')
-        .select('full_name')
-        .eq('id', req.authUser.id)
-        .maybeSingle();
-
-      await logActivity(admin, {
+      const actorName = await resolveActorDisplayName(admin, req.authUser.id, req.authUser.email);
+      await logWorkspaceActivity(admin, {
         projectId: created.id,
-        workspaceId: workspace.id,
+        workspaceId: memberCtx.workspaceId,
         actorUserId: req.authUser.id,
-        actorName: actorProfile?.full_name || req.authUser.email || 'Creator',
+        actorName,
         actionType: 'project_created',
         summary: `Created project "${created.title}" (${safeCategory.replace(/_/g, ' ')})`,
+        eventCategory: 'project',
+        resourceType: 'project',
+        resourceId: created.id,
       });
 
       res.status(201).json({ project: created });
@@ -1256,9 +1400,9 @@ export async function createApiApp() {
       return;
     }
 
-    const workspace = await resolveUserWorkspace(admin, req.authUser.id);
-    if (!workspace) {
-      res.status(404).json({ error: 'Workspace not found.' });
+    const access = await resolveProjectTeamAccess(admin, projectId, req.authUser.id);
+    if (!access) {
+      res.status(404).json({ error: 'Project not found or you are not assigned to this project.' });
       return;
     }
 
@@ -1269,7 +1413,7 @@ export async function createApiApp() {
           '*, client:clients(id, full_name, company_name, email, phone), template:project_templates(id, slug, name, category)'
         )
         .eq('id', projectId)
-        .eq('workspace_id', workspace.id)
+        .eq('workspace_id', access.workspaceId)
         .maybeSingle(),
       admin
         .from('project_activity')
@@ -1293,7 +1437,17 @@ export async function createApiApp() {
       return;
     }
 
-    res.json({ project, activity: activity ?? [], revisions: revisions ?? [] });
+    res.json({
+      project,
+      activity: activity ?? [],
+      revisions: revisions ?? [],
+      permissions: {
+        effectiveRole: access.effectiveRole,
+        canEdit: access.canEdit,
+        canManageProject: access.canManageProject,
+        canManageTeam: access.canManageTeam,
+      },
+    });
   });
 
   // Protected: Update Project
@@ -1309,23 +1463,16 @@ export async function createApiApp() {
       return;
     }
 
-    const workspace = await resolveUserWorkspace(admin, req.authUser.id);
-    if (!workspace) {
-      res.status(404).json({ error: 'Workspace not found.' });
-      return;
-    }
-
-    const { data: existing } = await admin
-      .from('projects')
-      .select('*')
-      .eq('id', projectId)
-      .eq('workspace_id', workspace.id)
-      .maybeSingle();
-
-    if (!existing) {
+    const access = await resolveProjectTeamAccess(admin, projectId, req.authUser.id);
+    if (!access) {
       res.status(404).json({ error: 'Project not found in your workspace.' });
       return;
     }
+    if (!access.canEdit) {
+      res.status(403).json({ error: 'Viewers have read-only access to this project.' });
+      return;
+    }
+    const existing = access.project as Record<string, any>;
 
     const body = req.body ?? {};
     const updates: Record<string, unknown> = {};
@@ -1364,7 +1511,7 @@ export async function createApiApp() {
           .from('clients')
           .select('id')
           .eq('id', body.client_id)
-          .eq('workspace_id', workspace.id)
+          .eq('workspace_id', access.workspaceId)
           .maybeSingle();
         if (!clientRow) {
           res.status(400).json({ error: 'Client not found in this workspace.' });
@@ -1390,10 +1537,12 @@ export async function createApiApp() {
     if (body.visibility !== undefined && ALLOWED_VISIBILITIES.has(body.visibility)) {
       updates.visibility = body.visibility;
     }
+    let nextAssignedIds: string[] | null = null;
     if (Array.isArray(body.assigned_member_ids)) {
-      updates.assigned_member_ids = body.assigned_member_ids.filter(
+      nextAssignedIds = body.assigned_member_ids.filter(
         (id: unknown): id is string => typeof id === 'string' && UUID_RE.test(id)
       );
+      updates.assigned_member_ids = nextAssignedIds;
     }
     if (body.status !== undefined && ALLOWED_STATUSES.has(body.status)) {
       updates.status = body.status;
@@ -1408,7 +1557,7 @@ export async function createApiApp() {
       .from('projects')
       .update(updates)
       .eq('id', projectId)
-      .eq('workspace_id', workspace.id)
+      .eq('workspace_id', access.workspaceId)
       .select(
         '*, client:clients(id, full_name, company_name, email), template:project_templates(id, slug, name, category)'
       )
@@ -1419,22 +1568,29 @@ export async function createApiApp() {
       return;
     }
 
-    const { data: actorProfile } = await admin
-      .from('profiles')
-      .select('full_name')
-      .eq('id', req.authUser.id)
-      .maybeSingle();
+    if (nextAssignedIds && access.canManageProject) {
+      await syncProjectTeamAssignments(admin, {
+        projectId: updated.id,
+        workspaceId: access.workspaceId,
+        actorUserId: req.authUser.id,
+        assignments: nextAssignedIds.map((uid) => ({ userId: uid, assignmentRole: 'editor' })),
+      });
+    }
 
+    const actorName = await resolveActorDisplayName(admin, req.authUser.id, req.authUser.email);
     const statusChanged = updates.status && updates.status !== existing.status;
-    await logActivity(admin, {
+    await logWorkspaceActivity(admin, {
       projectId: updated.id,
-      workspaceId: workspace.id,
+      workspaceId: access.workspaceId,
       actorUserId: req.authUser.id,
-      actorName: actorProfile?.full_name || req.authUser.email || 'Creator',
+      actorName,
       actionType: statusChanged ? 'status_changed' : 'project_updated',
       summary: statusChanged
         ? `Updated status of "${updated.title}" to ${String(updates.status).replace(/_/g, ' ')}`
         : `Updated project details for "${updated.title}"`,
+      eventCategory: 'project',
+      resourceType: 'project',
+      resourceId: updated.id,
     });
 
     res.json({ project: updated });
@@ -1453,29 +1609,22 @@ export async function createApiApp() {
       return;
     }
 
-    const workspace = await resolveUserWorkspace(admin, req.authUser.id);
-    if (!workspace) {
-      res.status(404).json({ error: 'Workspace not found.' });
-      return;
-    }
-
-    const { data: source } = await admin
-      .from('projects')
-      .select('*')
-      .eq('id', projectId)
-      .eq('workspace_id', workspace.id)
-      .maybeSingle();
-
-    if (!source) {
+    const access = await resolveProjectTeamAccess(admin, projectId, req.authUser.id);
+    if (!access) {
       res.status(404).json({ error: 'Source project not found.' });
       return;
     }
+    if (!access.canEdit) {
+      res.status(403).json({ error: 'Viewers cannot duplicate projects.' });
+      return;
+    }
+    const source = access.project as Record<string, any>;
 
     const copyTitle = `Copy of ${source.title}`.slice(0, 140);
     const { data: duplicated, error } = await admin
       .from('projects')
       .insert({
-        workspace_id: workspace.id,
+        workspace_id: access.workspaceId,
         created_by: req.authUser.id,
         client_id: source.client_id,
         template_id: source.template_id,
@@ -1506,6 +1655,18 @@ export async function createApiApp() {
       return;
     }
 
+    const assignedIds = Array.isArray(source.assigned_member_ids)
+      ? (source.assigned_member_ids as string[])
+      : [];
+    if (assignedIds.length > 0) {
+      await syncProjectTeamAssignments(admin, {
+        projectId: duplicated.id,
+        workspaceId: access.workspaceId,
+        actorUserId: req.authUser.id,
+        assignments: assignedIds.map((uid) => ({ userId: uid, assignmentRole: 'editor' })),
+      });
+    }
+
     await admin.from('download_policies').upsert(
       {
         project_id: duplicated.id,
@@ -1515,19 +1676,17 @@ export async function createApiApp() {
       { onConflict: 'project_id' }
     );
 
-    const { data: actorProfile } = await admin
-      .from('profiles')
-      .select('full_name')
-      .eq('id', req.authUser.id)
-      .maybeSingle();
-
-    await logActivity(admin, {
+    const actorName = await resolveActorDisplayName(admin, req.authUser.id, req.authUser.email);
+    await logWorkspaceActivity(admin, {
       projectId: duplicated.id,
-      workspaceId: workspace.id,
+      workspaceId: access.workspaceId,
       actorUserId: req.authUser.id,
-      actorName: actorProfile?.full_name || req.authUser.email || 'Creator',
+      actorName,
       actionType: 'project_duplicated',
       summary: `Duplicated "${source.title}" as "${duplicated.title}"`,
+      eventCategory: 'project',
+      resourceType: 'project',
+      resourceId: duplicated.id,
     });
 
     res.status(201).json({ project: duplicated });
@@ -1546,9 +1705,13 @@ export async function createApiApp() {
       return;
     }
 
-    const workspace = await resolveUserWorkspace(admin, req.authUser.id);
-    if (!workspace) {
-      res.status(404).json({ error: 'Workspace not found.' });
+    const access = await resolveProjectTeamAccess(admin, projectId, req.authUser.id);
+    if (!access) {
+      res.status(404).json({ error: 'Project not found.' });
+      return;
+    }
+    if (!access.canManageProject) {
+      res.status(403).json({ error: 'Only workspace owners, admins, or project managers can delete projects.' });
       return;
     }
 
@@ -1556,7 +1719,7 @@ export async function createApiApp() {
       .from('projects')
       .delete()
       .eq('id', projectId)
-      .eq('workspace_id', workspace.id);
+      .eq('workspace_id', access.workspaceId);
 
     if (error) {
       res.status(500).json({ error: error.message });
@@ -1927,7 +2090,7 @@ export async function createApiApp() {
       res.status(400).json({ error: 'Please enter a valid team member email.' });
       return;
     }
-    const safeRole = ['admin', 'editor', 'viewer'].includes(role) ? role : 'editor';
+    const safeRole = ['admin', 'project_manager', 'editor', 'viewer'].includes(role) ? role : 'editor';
     const cleanEmail = email.trim().toLowerCase();
 
     const { data: existingProfile } = await admin
@@ -2036,6 +2199,35 @@ export async function createApiApp() {
     createDeliveryRouter({
       getSupabaseForRequest,
       getSupabaseAdmin,
+      requireSupabaseUser,
+    })
+  );
+
+  // Phase 8: Advanced Analytics, Team RBAC & Invitations, Workspace Activity & Unified Notifications
+  app.use(
+    '/api',
+    createAnalyticsRouter({
+      getSupabaseForRequest,
+      getSupabaseAdmin,
+      getSupabasePublicClient,
+      requireSupabaseUser,
+    })
+  );
+
+  app.use(
+    '/api',
+    createTeamRouter({
+      getSupabaseForRequest,
+      getSupabaseAdmin,
+      getSupabasePublicClient,
+      requireSupabaseUser,
+    })
+  );
+
+  app.use(
+    '/api',
+    createNotificationRouter({
+      getSupabaseForRequest,
       requireSupabaseUser,
     })
   );

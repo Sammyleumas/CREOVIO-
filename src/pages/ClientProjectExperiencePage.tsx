@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeft,
@@ -29,6 +29,7 @@ import {
   downloadClientSelectedZip,
   fetchClientDeliveryStatus,
 } from '../lib/deliveryApi';
+import { trackAnalyticsEvent } from '../lib/phase8Api';
 import type { DownloadRecordItem } from '../types/delivery';
 import { ProjectWebsiteRenderer } from '../components/websites/ProjectWebsiteRenderer';
 import { ClientDeliverablesLibrary } from '../components/client/ClientDeliverablesLibrary';
@@ -78,6 +79,7 @@ export function ClientProjectExperiencePage({
   const [tab, setTab] = useState<ProjectTab>('overview');
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const trackedProjectRef = useRef<string | null>(null);
 
   const accessToken = session?.access_token ?? '';
   const currentUserId = user?.id ?? '';
@@ -102,6 +104,13 @@ export function ClientProjectExperiencePage({
       setPayload(res.data);
       if (statusRes.data?.downloadHistory) {
         setDownloadHistory(statusRes.data.downloadHistory);
+      }
+      if (trackedProjectRef.current !== res.data.project.id) {
+        trackedProjectRef.current = res.data.project.id;
+        void trackAnalyticsEvent(
+          { projectId: res.data.project.id, eventType: 'client_portal_view' },
+          accessToken
+        );
       }
     },
     [accessToken, projectId]
@@ -368,6 +377,17 @@ export function ClientProjectExperiencePage({
                 const res = await getClientDeliverablePreviewUrl(accessToken, project.id, file.id);
                 if (res.error) return { previewable: false, error: res.error };
                 return res.data ?? { previewable: false };
+              }}
+              onTrackPreview={(file) => {
+                void trackAnalyticsEvent(
+                  {
+                    projectId: project.id,
+                    eventType: 'file_preview_view',
+                    resourceType: 'project_file',
+                    resourceId: file.id,
+                  },
+                  accessToken
+                );
               }}
               onDownloadOriginal={async (file) => {
                 const res = await getClientDeliverableDownloadUrl(accessToken, project.id, file.id);

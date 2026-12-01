@@ -15,6 +15,7 @@ import {
   Settings,
   Shield,
   Sun,
+  Trash2,
   User,
   X,
 } from 'lucide-react';
@@ -30,6 +31,7 @@ import {
   markClientNotificationRead,
   updateClientProfile,
 } from '../lib/clientPortalApi';
+import { dismissClientNotification } from '../lib/phase8Api';
 import { getSupabaseClient } from '../lib/supabase';
 import { processProfileOrLogoFile } from '../lib/imageUploadHelper';
 import {
@@ -281,6 +283,11 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
 
   const handleMarkNotificationRead = async (id: string) => {
     await markClientNotificationRead(accessToken, id);
+    await loadPortal();
+  };
+
+  const handleDismissNotification = async (id: string) => {
+    await dismissClientNotification(accessToken, id);
     await loadPortal();
   };
 
@@ -1015,6 +1022,15 @@ export function ClientPortalPage({ onNavigate }: ClientPortalPageProps) {
                                 Mark Read
                               </button>
                             )}
+                            <button
+                              type="button"
+                              onClick={() => void handleDismissNotification(notif.id)}
+                              aria-label="Dismiss notification"
+                              title="Dismiss notification"
+                              className="p-1.5 rounded-lg text-[#5B5F68] dark:text-[#9397A1] hover:text-[#24262B] dark:hover:text-white hover:bg-[#F6F3ED] dark:hover:bg-white/10 studio-transition"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           </div>
                         </div>
                       ))}

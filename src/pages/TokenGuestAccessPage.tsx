@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   Calendar,
@@ -22,6 +22,7 @@ import {
   verifyGuestAccessToken,
 } from '../lib/clientPortalApi';
 import { downloadGuestSelectedZip } from '../lib/deliveryApi';
+import { trackAnalyticsEvent } from '../lib/phase8Api';
 import { ProjectWebsiteRenderer } from '../components/websites/ProjectWebsiteRenderer';
 import { ClientDeliverablesLibrary } from '../components/client/ClientDeliverablesLibrary';
 import {
@@ -59,6 +60,7 @@ export function TokenGuestAccessPage({ token, onNavigate }: TokenGuestAccessPage
 
   const [passwordInput, setPasswordInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
+  const trackedGuestRef = useRef<string | null>(null);
 
   const verify = useCallback(
     async (factors?: { password?: string; email?: string; guestSessionToken?: string }) => {
@@ -70,6 +72,13 @@ export function TokenGuestAccessPage({ token, onNavigate }: TokenGuestAccessPage
         setPayload(res.data);
         if (res.data.guestSessionToken) {
           setGuestSessionToken(res.data.guestSessionToken);
+        }
+        if (res.data.status === 'ok' && res.data.project?.id) {
+          const pid = res.data.project.id;
+          if (trackedGuestRef.current !== pid) {
+            trackedGuestRef.current = pid;
+            void trackAnalyticsEvent({ projectId: pid, eventType: 'guest_portal_view' });
+          }
         }
         return;
       }
@@ -361,6 +370,14 @@ export function TokenGuestAccessPage({ token, onNavigate }: TokenGuestAccessPage
             <ClientDeliverablesLibrary
               deliverables={deliverables}
               deliverySummary={payload.deliverySummary}
+              onTrackPreview={(file) => {
+                void trackAnalyticsEvent({
+                  projectId: project.id,
+                  eventType: 'file_preview_view',
+                  resourceType: 'project_file',
+                  resourceId: file.id,
+                });
+              }}
               onDownloadOriginal={async (file) => {
                 const res = await getGuestDeliverableDownloadUrl(
                   token,

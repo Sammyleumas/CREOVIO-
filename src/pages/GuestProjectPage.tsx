@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   Download,
@@ -20,6 +20,7 @@ import {
   type PublicProjectPayload,
 } from '../data/publicShowcases';
 import { fetchPublicPublishedWebsite } from '../lib/websiteApi';
+import { trackAnalyticsEvent } from '../lib/phase8Api';
 import type { PublicWebsitePayload } from '../types/websiteBuilder';
 import { ProjectWebsiteRenderer } from '../components/websites/ProjectWebsiteRenderer';
 import { useAuth } from '../context/AuthContext';
@@ -67,6 +68,7 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
   const [commentBody, setCommentBody] = useState('');
   const [submittingNote, setSubmittingNote] = useState(false);
   const [noteBanner, setNoteBanner] = useState<string | null>(null);
+  const trackedSlugRef = useRef<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -127,6 +129,19 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
   }, [slug, activePasscode]);
 
   useEffect(() => {
+    const viewKey = publishedSite ? publishedSite.slug : !data?.requiresPasscode ? data?.project?.id : null;
+    if (!viewKey) return;
+    const dedupeKey = `${slug}:${viewKey}`;
+    if (trackedSlugRef.current === dedupeKey) return;
+    trackedSlugRef.current = dedupeKey;
+    void trackAnalyticsEvent({
+      slug,
+      projectId: data?.project?.id,
+      eventType: 'project_website_view',
+    });
+  }, [slug, publishedSite, data]);
+
+  useEffect(() => {
     if (!publishedSite || typeof document === 'undefined') return;
     const prevTitle = document.title;
     const seo = publishedSite.seo_settings;
@@ -144,6 +159,17 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
       document.title = prevTitle;
     };
   }, [publishedSite]);
+
+  const handleSelectFile = (file: PublicDeliverableFile) => {
+    setSelectedFile(file);
+    void trackAnalyticsEvent({
+      slug,
+      projectId: data?.project?.id,
+      eventType: 'file_preview_view',
+      resourceType: 'project_file',
+      resourceId: file.id,
+    });
+  };
 
   const toggleFavorite = (fileId: string) => {
     setFavorites((prev) => ({ ...prev, [fileId]: !prev[fileId] }));
@@ -475,7 +501,7 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
                   >
                     <button
                       type="button"
-                      onClick={() => setSelectedFile(file)}
+                      onClick={() => handleSelectFile(file)}
                       className="w-full sm:w-36 h-24 rounded-xl overflow-hidden bg-[#24262B] shrink-0 text-left"
                     >
                       <img
@@ -491,7 +517,7 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
                         <div className="flex items-center justify-between gap-2">
                           <button
                             type="button"
-                            onClick={() => setSelectedFile(file)}
+                            onClick={() => handleSelectFile(file)}
                             className="text-[1rem] font-semibold leading-[1.35] truncate hover:text-[#315BDB] dark:hover:text-[#7D9CF4] text-left"
                           >
                             {file.original_filename}

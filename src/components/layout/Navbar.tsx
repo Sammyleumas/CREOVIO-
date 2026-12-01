@@ -14,6 +14,7 @@ export type AppRoute =
   | '/guest'
   | `/guest/${string}`
   | `/invite/${string}`
+  | `/team-invite/${string}`
   | `/p/${string}`;
 
 interface NavbarProps {

@@ -188,7 +188,7 @@ export function SetupSchemaModal({ isOpen, onClose, configStatus }: SetupSchemaM
               <p className="text-[0.8125rem] text-[#9A4229] dark:text-[#F5B5A2] leading-[1.5]">
                 Missing tables on your Supabase database:{' '}
                 <code className="font-mono">{verification.missingTables.join(', ')}</code>. Run the
-                7 SQL migrations below in your Supabase SQL Editor without resetting existing data.
+                8 SQL migrations below in your Supabase SQL Editor without resetting existing data.
               </p>
             )}
           </div>
@@ -243,13 +243,17 @@ export function SetupSchemaModal({ isOpen, onClose, configStatus }: SetupSchemaM
               <code className="font-mono text-[0.75rem] px-1.5 py-0.5 rounded bg-[#F6F3ED] dark:bg-white/10">
                 0006_phase6_collaboration_messaging_revisions_approvals.sql
               </code>
-              , and{' '}
+              ,{' '}
               <code className="font-mono text-[0.75rem] px-1.5 py-0.5 rounded bg-[#F6F3ED] dark:bg-white/10">
                 0007_phase7_secure_delivery_and_permissions.sql
               </code>
+              , and{' '}
+              <code className="font-mono text-[0.75rem] px-1.5 py-0.5 rounded bg-[#F6F3ED] dark:bg-white/10">
+                0008_phase8_analytics_team_notifications.sql
+              </code>
               . This creates all CREOVIO tables, the <span className="font-semibold">private</span>{' '}
               <code className="font-mono text-[0.75rem]">creovio-files</code> bucket, tenant-isolated
-              RLS policies, and Phase 7 download permissions &amp; audit logs.
+              RLS policies, and Phase 7–8 delivery permissions, team RBAC, analytics, and notifications.
             </p>
           </div>
 

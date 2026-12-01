@@ -3,6 +3,7 @@ import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
+  BarChart3,
   Calendar,
   Copy,
   Edit3,
@@ -29,12 +30,14 @@ import {
   type TemplateCategory,
   type WorkspaceMember,
 } from '../../types/database';
+import type { ProjectTeamRosterItem } from '../../types/phase8';
 import {
   deleteProject,
   duplicateProject,
   fetchProjectDetail,
   updateProject,
 } from '../../lib/workspaceApi';
+import { fetchProjectTeam, saveProjectTeam } from '../../lib/phase8Api';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ProjectFilesManager } from './ProjectFilesManager';
 import { ProjectClientAccessPanel } from './ProjectClientAccessPanel';
@@ -78,6 +81,7 @@ interface ProjectDetailViewProps {
   onDeleted: (projectId: string) => void;
   onStorageChanged?: () => void;
   onOpenSetupGuide?: () => void;
+  onOpenAnalytics?: (projectId: string) => void;
   initialDetailTab?: 'files' | 'collaboration' | 'delivery' | 'client_access' | 'overview';
 }
 
@@ -99,6 +103,7 @@ export function ProjectDetailView({
   onDeleted,
   onStorageChanged,
   onOpenSetupGuide,
+  onOpenAnalytics,
   initialDetailTab = 'files',
 }: ProjectDetailViewProps) {
   const [project, setProject] = useState<ProjectRecord | null>(initialProject ?? null);
@@ -134,6 +139,9 @@ export function ProjectDetailView({
   const [revisionLimit, setRevisionLimit] = useState(3);
   const [coverImageUrl, setCoverImageUrl] = useState('');
   const [assignedMemberIds, setAssignedMemberIds] = useState<string[]>([]);
+  const [projectRoster, setProjectRoster] = useState<ProjectTeamRosterItem[]>([]);
+  const [canManageProjectTeam, setCanManageProjectTeam] = useState(false);
+  const [savingTeam, setSavingTeam] = useState(false);
 
   const syncForm = (p: ProjectRecord) => {
     setTitle(p.title);
@@ -154,7 +162,10 @@ export function ProjectDetailView({
   useEffect(() => {
     let active = true;
     setLoading(true);
-    fetchProjectDetail(accessToken, projectId).then((res) => {
+    Promise.all([
+      fetchProjectDetail(accessToken, projectId),
+      fetchProjectTeam(accessToken, projectId),
+    ]).then(([res, teamRes]) => {
       if (!active) return;
       setLoading(false);
       if (res.error) {
@@ -167,6 +178,10 @@ export function ProjectDetailView({
       }
       setActivity(res.activity ?? []);
       setRevisions(res.revisions ?? []);
+      if (teamRes.data) {
+        setProjectRoster(teamRes.data.workspaceRoster);
+        setCanManageProjectTeam(teamRes.data.canManageProject);
+      }
     });
     return () => {
       active = false;
@@ -277,6 +292,65 @@ export function ProjectDetailView({
     }
   };
 
+  const handleToggleRosterAssignment = (targetUserId: string) => {
+    setProjectRoster((prev) =>
+      prev.map((row) =>
+        row.user_id === targetUserId
+          ? { ...row, explicitly_assigned: !row.explicitly_assigned }
+          : row
+      )
+    );
+  };
+
+  const handleChangeRosterRole = (
+    targetUserId: string,
+    assignmentRole: 'project_manager' | 'editor' | 'viewer'
+  ) => {
+    setProjectRoster((prev) =>
+      prev.map((row) =>
+        row.user_id === targetUserId
+          ? { ...row, assignment_role: assignmentRole, explicitly_assigned: true }
+          : row
+      )
+    );
+  };
+
+  const handleSaveProjectTeam = async () => {
+    if (!project) return;
+    setErrorMsg(null);
+    setInfoMsg(null);
+    setSavingTeam(true);
+    try {
+      const assignments = projectRoster
+        .filter((row) => row.explicitly_assigned && row.workspace_role !== 'owner')
+        .map((row) => ({
+          userId: row.user_id,
+          assignmentRole: row.assignment_role,
+        }));
+      const res = await saveProjectTeam(accessToken, project.id, assignments);
+      if (res.error || !res.data) {
+        setErrorMsg(res.error || 'Could not update project team assignments.');
+        return;
+      }
+      const [detailRes, refreshedTeam] = await Promise.all([
+        fetchProjectDetail(accessToken, project.id),
+        fetchProjectTeam(accessToken, project.id),
+      ]);
+      if (detailRes.project) {
+        setProject(detailRes.project);
+        syncForm(detailRes.project);
+        onUpdated(detailRes.project);
+      }
+      if (detailRes.activity) setActivity(detailRes.activity);
+      if (refreshedTeam.data) {
+        setProjectRoster(refreshedTeam.data.workspaceRoster);
+      }
+      setInfoMsg('Project team assignments saved.');
+    } finally {
+      setSavingTeam(false);
+    }
+  };
+
   const handleCoverUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -371,6 +445,18 @@ export function ProjectDetailView({
           >
             Build Project Website
           </Button>
+
+          {onOpenAnalytics && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              icon={<BarChart3 className="w-3.5 h-3.5" />}
+              onClick={() => onOpenAnalytics(project.id)}
+            >
+              Analytics
+            </Button>
+          )}
 
           <Button
             variant="outline"
@@ -897,11 +983,24 @@ export function ProjectDetailView({
 
               <div className="lg:col-span-5 space-y-6">
                 <Card padding="lg" tone="white" className="space-y-4">
-                  <h2 className="text-[1rem] font-semibold leading-[1.35] flex items-center gap-2">
-                    <Layers className="w-4 h-4 text-[#315BDB]" />
-                    <span>Template &amp; Team</span>
-                  </h2>
-                  <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <h2 className="text-[1rem] font-semibold leading-[1.35] flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-[#315BDB]" />
+                      <span>Template &amp; Project Team</span>
+                    </h2>
+                    {canManageProjectTeam && projectRoster.some((r) => r.workspace_role !== 'owner') && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        loading={savingTeam}
+                        icon={<Save className="w-3.5 h-3.5" />}
+                        onClick={() => void handleSaveProjectTeam()}
+                      >
+                        {savingTeam ? 'Saving...' : 'Save Team'}
+                      </Button>
+                    )}
+                  </div>
+                  <div className="space-y-4">
                     <div>
                       <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                         Presentation Template
@@ -910,22 +1009,83 @@ export function ProjectDetailView({
                         {project.template?.name || `${getCategoryLabel(project.template_category)} Template`}
                       </div>
                     </div>
-                    <div>
+
+                    <div className="pt-3 border-t border-[#E7E5DF] dark:border-white/10 space-y-2.5">
                       <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
-                        Assigned Team Members
+                        Project Team Assignments
                       </div>
-                      {assignedMembersList.length === 0 ? (
-                        <div className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE] mt-0.5">
-                          Workspace owner only
-                        </div>
+                      {projectRoster.length === 0 ? (
+                        assignedMembersList.length === 0 ? (
+                          <div className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#C5C8CE]">
+                            Workspace owner only
+                          </div>
+                        ) : (
+                          <ul className="space-y-1 text-[0.8125rem] leading-[1.5]">
+                            {assignedMembersList.map((m) => (
+                              <li key={m.id} className="font-medium">
+                                {m.invited_email} ({m.role})
+                              </li>
+                            ))}
+                          </ul>
+                        )
                       ) : (
-                        <ul className="mt-1 space-y-1 text-[0.8125rem] leading-[1.5]">
-                          {assignedMembersList.map((m) => (
-                            <li key={m.id} className="font-medium">
-                              {m.invited_email} ({m.role})
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="space-y-2">
+                          {projectRoster.map((member) => {
+                            const isOwnerRow = member.workspace_role === 'owner';
+                            return (
+                              <div
+                                key={member.member_id}
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] px-3 py-2"
+                              >
+                                <label className="flex items-center gap-2.5 min-w-0 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    disabled={isOwnerRow || !canManageProjectTeam}
+                                    checked={isOwnerRow ? true : member.explicitly_assigned}
+                                    onChange={() => handleToggleRosterAssignment(member.user_id)}
+                                    className="h-4 w-4 accent-[#315BDB]"
+                                  />
+                                  <div className="min-w-0">
+                                    <div className="text-[0.8125rem] font-semibold truncate">
+                                      {member.full_name}
+                                    </div>
+                                    <div className="text-[0.75rem] text-[#5B5F68] dark:text-[#9397A1] truncate">
+                                      {member.email} &middot; {member.workspace_role.replace(/_/g, ' ')}
+                                    </div>
+                                  </div>
+                                </label>
+
+                                {isOwnerRow ? (
+                                  <span className="text-[0.75rem] font-medium text-[#5B5F68] dark:text-[#9397A1]">
+                                    Full Owner Access
+                                  </span>
+                                ) : canManageProjectTeam ? (
+                                  <select
+                                    value={member.assignment_role}
+                                    disabled={!member.explicitly_assigned}
+                                    onChange={(e) =>
+                                      handleChangeRosterRole(
+                                        member.user_id,
+                                        e.target.value as 'project_manager' | 'editor' | 'viewer'
+                                      )
+                                    }
+                                    className="rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-1 text-[0.75rem] font-medium disabled:opacity-50"
+                                  >
+                                    <option value="project_manager">Project Manager</option>
+                                    <option value="editor">Editor</option>
+                                    <option value="viewer">Viewer</option>
+                                  </select>
+                                ) : (
+                                  <span className="text-[0.75rem] font-medium text-[#5B5F68] dark:text-[#9397A1]">
+                                    {member.explicitly_assigned
+                                      ? member.assignment_role.replace(/_/g, ' ')
+                                      : 'Not assigned'}
+                                  </span>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
                       )}
                     </div>
                   </div>

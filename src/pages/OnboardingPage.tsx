@@ -108,28 +108,42 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
           return;
         }
 
-        const slug = `${studioName
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-+|-+$/g, '')
-          .slice(0, 36)}-${Math.random().toString(36).slice(2, 6)}`;
+        const { data: existingWs } = await supabaseClient
+          .from('workspaces')
+          .select('id')
+          .eq('owner_id', user.id)
+          .maybeSingle();
 
-        const { error: wErr } = await supabaseClient.from('workspaces').insert({
-          owner_id: user.id,
-          studio_name: studioName.trim(),
-          slug,
-          profession,
-          contact_email: contactEmail.trim(),
-          contact_phone: phone.trim() || null,
-          website_url: websiteUrl.trim().startsWith('https://') ? websiteUrl.trim() : null,
-          primary_color: primaryColor,
-          accent_color: accentColor,
-          background_color: backgroundColor,
-          logo_url: logoPreview,
-        });
-        if (wErr) {
-          setErrorMsg(wErr.message);
-          return;
+        if (!existingWs) {
+          const slug = `${studioName
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+          const wsId =
+            typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+              ? crypto.randomUUID()
+              : undefined;
+
+          const { error: wErr } = await supabaseClient.from('workspaces').insert({
+            ...(wsId ? { id: wsId } : {}),
+            owner_id: user.id,
+            studio_name: studioName.trim(),
+            slug,
+            profession,
+            contact_email: contactEmail.trim(),
+            contact_phone: phone.trim() || null,
+            website_url: websiteUrl.trim().startsWith('https://') ? websiteUrl.trim() : null,
+            primary_color: primaryColor,
+            accent_color: accentColor,
+            background_color: backgroundColor,
+            logo_url: logoPreview,
+          });
+          if (wErr) {
+            setErrorMsg(wErr.message);
+            return;
+          }
         }
 
         await refreshWorkspace();

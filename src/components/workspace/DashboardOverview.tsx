@@ -25,6 +25,7 @@ import type {
   WorkspaceBootstrapData,
 } from '../../types/database';
 import type { CreatorNotificationRecord } from '../../types/collaboration';
+import type { Phase8NotificationItem } from '../../types/phase8';
 import { EmptyStage3D } from '../three/EmptyStage3D';
 import { Button, Card, ErrorState, StatusIndicator, getProjectStatusTone, getStatusIcon } from '../ui';
 import { CREATIVE_STUDIO_COLORS } from '../../styles/tokens';
@@ -47,6 +48,7 @@ export type WorkspaceSection =
   | 'templates'
   | 'analytics'
   | 'team'
+  | 'notifications'
   | 'billing'
   | 'settings'
   | 'admin';
@@ -57,7 +59,7 @@ interface DashboardOverviewProps {
   bootstrap: WorkspaceBootstrapData | null;
   snapshot: DashboardSnapshot | null;
   projects?: ProjectRecord[];
-  notifications?: CreatorNotificationRecord[];
+  notifications?: Array<CreatorNotificationRecord | Phase8NotificationItem>;
   loading: boolean;
   error: string | null;
   configStatus: ServiceConfigStatus;
@@ -662,9 +664,13 @@ export function DashboardOverview({
               <Bell className="w-4 h-4 text-[#315BDB]" />
               <span>Notifications</span>
             </h2>
-            <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
-              {notifications.filter((n) => !n.read_at).length} unread
-            </span>
+            <button
+              type="button"
+              onClick={() => onNavigateSection('notifications')}
+              className="text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline tabular-nums"
+            >
+              Open Center ({notifications.filter((n) => !n.read_at).length})
+            </button>
           </div>
 
           {notifications.length === 0 ? (

@@ -3,10 +3,12 @@ import type {
   ClientRecord,
   CreativeProfession,
   DashboardSnapshot,
+  DefaultProjectSettings,
   ProjectRecord,
   ProjectStatus,
   ProjectTemplate,
   ProjectVisibility,
+  TeamGovernanceSettings,
   TemplateCategory,
   Workspace,
   WorkspaceMember,
@@ -29,6 +31,8 @@ export interface WorkspaceSettingsPayload {
   accentColor: string;
   backgroundColor: string;
   logoUrl: string | null;
+  defaultProjectSettings?: DefaultProjectSettings;
+  teamSettings?: TeamGovernanceSettings;
 }
 
 export interface ProjectMutationPayload {
@@ -214,22 +218,30 @@ export async function updateWorkspaceSettings(
 
   if (pErr) return { error: pErr.message };
 
+  const wsPayload: Record<string, unknown> = {
+    studio_name: payload.studioName.trim(),
+    slug: payload.slug.trim().toLowerCase(),
+    tagline: payload.tagline.trim(),
+    description: payload.description.trim(),
+    profession: payload.profession,
+    contact_email: payload.contactEmail.trim() || null,
+    contact_phone: payload.contactPhone.trim() || null,
+    website_url: payload.websiteUrl.trim() || null,
+    primary_color: payload.primaryColor,
+    accent_color: payload.accentColor,
+    background_color: payload.backgroundColor,
+    logo_url: payload.logoUrl,
+  };
+  if (payload.defaultProjectSettings) {
+    wsPayload.default_project_settings = payload.defaultProjectSettings;
+  }
+  if (payload.teamSettings) {
+    wsPayload.team_settings = payload.teamSettings;
+  }
+
   const { data: ws, error: wErr } = await supabase
     .from('workspaces')
-    .update({
-      studio_name: payload.studioName.trim(),
-      slug: payload.slug.trim().toLowerCase(),
-      tagline: payload.tagline.trim(),
-      description: payload.description.trim(),
-      profession: payload.profession,
-      contact_email: payload.contactEmail.trim() || null,
-      contact_phone: payload.contactPhone.trim() || null,
-      website_url: payload.websiteUrl.trim() || null,
-      primary_color: payload.primaryColor,
-      accent_color: payload.accentColor,
-      background_color: payload.backgroundColor,
-      logo_url: payload.logoUrl,
-    })
+    .update(wsPayload)
     .eq('id', workspaceId)
     .select('*')
     .single();

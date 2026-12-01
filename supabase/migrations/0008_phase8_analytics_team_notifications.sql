@@ -706,6 +706,32 @@ create policy "email_logs_select" on public.email_notification_logs
     or (workspace_id is not null and public.can_manage_workspace_team(workspace_id))
   );
 
+-- Repair onboarding RLS policies idempotently on existing live databases
+drop policy if exists "profiles_insert_own" on public.profiles;
+create policy "profiles_insert_own" on public.profiles
+  for insert with check (id = auth.uid());
+
+drop policy if exists "workspaces_select_member" on public.workspaces;
+create policy "workspaces_select_member" on public.workspaces
+  for select using (owner_id = auth.uid() or public.has_workspace_access(id));
+
+drop policy if exists "workspaces_insert_owner" on public.workspaces;
+create policy "workspaces_insert_owner" on public.workspaces
+  for insert with check (owner_id = auth.uid());
+
+drop policy if exists "subscriptions_insert_owner" on public.subscriptions;
+create policy "subscriptions_insert_owner" on public.subscriptions
+  for insert with check (
+    plan_code = 'starter'
+    and exists (select 1 from public.workspaces w where w.id = workspace_id and w.owner_id = auth.uid())
+  );
+
+drop policy if exists "storage_usage_insert_owner" on public.storage_usage;
+create policy "storage_usage_insert_owner" on public.storage_usage
+  for insert with check (
+    exists (select 1 from public.workspaces w where w.id = workspace_id and w.owner_id = auth.uid())
+  );
+
 -- ============================================================================
 -- 12. Realtime Publication Additions (Non-destructive)
 -- ============================================================================

@@ -20,6 +20,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sun,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
@@ -32,8 +33,7 @@ import type {
   ProjectRecord,
   WorkspaceMember,
 } from '../types/database';
-import { PROJECT_STATUSES } from '../types/database';
-import type { CreatorNotificationRecord } from '../types/collaboration';
+import type { Phase8NotificationItem } from '../types/phase8';
 import {
   fetchClients,
   fetchDashboardSnapshot,
@@ -41,10 +41,11 @@ import {
   fetchTeamMembers,
 } from '../lib/workspaceApi';
 import {
-  fetchCreatorNotifications,
-  markAllCreatorNotificationsRead,
-  markCreatorNotificationRead,
-} from '../lib/collaborationApi';
+  dismissPhase8Notification,
+  fetchPhase8Notifications,
+  markAllPhase8NotificationsRead,
+  markPhase8NotificationRead,
+} from '../lib/phase8Api';
 import { getSupabaseClient } from '../lib/supabase';
 import { TEMPLATE_BLUEPRINTS } from '../lib/websiteTemplates';
 import {
@@ -56,6 +57,8 @@ import { ProjectsManagerView } from '../components/workspace/ProjectsManagerView
 import { ProjectDetailView } from '../components/workspace/ProjectDetailView';
 import { ClientsManagerView } from '../components/workspace/ClientsManagerView';
 import { TeamManagerView } from '../components/workspace/TeamManagerView';
+import { AnalyticsDashboardView } from '../components/workspace/AnalyticsDashboardView';
+import { NotificationsCenterView } from '../components/workspace/NotificationsCenterView';
 import { CreateProjectWizard } from '../components/workspace/CreateProjectWizard';
 import { ProjectFilesManager } from '../components/workspace/ProjectFilesManager';
 import { ProjectCollaborationHub } from '../components/collaboration/ProjectCollaborationHub';
@@ -108,13 +111,14 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
   const [dataError, setDataError] = useState<string | null>(null);
 
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
+  const [analyticsProjectId, setAnalyticsProjectId] = useState<string | null>(null);
   const [projectInitialTab, setProjectInitialTab] = useState<'files' | 'collaboration'>('files');
   const [uploadProjectId, setUploadProjectId] = useState<string>('');
   const [messagesProjectId, setMessagesProjectId] = useState<string>('');
   const [wizardOpen, setWizardOpen] = useState(false);
   const [openAddClientFlag, setOpenAddClientFlag] = useState(false);
 
-  const [notifications, setNotifications] = useState<CreatorNotificationRecord[]>([]);
+  const [notifications, setNotifications] = useState<Phase8NotificationItem[]>([]);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
 
@@ -130,10 +134,16 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
   const userId = user?.id || '';
   const actorName = profile?.full_name || user?.email || 'Creator';
   const isSuperAdmin = profile?.role === 'super_admin';
+  const currentTeamMember = teamMembers.find((m) => m.user_id === userId);
+  const canViewEmailLogs =
+    isSuperAdmin ||
+    workspace?.owner_id === userId ||
+    currentTeamMember?.role === 'owner' ||
+    currentTeamMember?.role === 'admin';
 
   const loadNotifications = useCallback(async () => {
     if (!accessToken) return;
-    const res = await fetchCreatorNotifications(accessToken);
+    const res = await fetchPhase8Notifications(accessToken, { limit: 25 });
     if (res.data) {
       setNotifications(res.data.notifications);
       setUnreadNotifCount(res.data.unreadCount);
@@ -212,6 +222,7 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
     { id: 'team', label: 'Team', icon: ShieldCheck },
     { id: 'templates', label: 'Templates', icon: LayoutTemplate },
     { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'notifications', label: 'Notifications', icon: Bell },
     { id: 'settings', label: 'Settings', icon: Settings },
     ...(isSuperAdmin
       ? [{ id: 'admin' as WorkspaceSection, label: 'Admin Console', icon: ShieldAlert }]
@@ -223,6 +234,9 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
     setNotifDropdownOpen(false);
     if (section !== 'projects') {
       setSelectedProjectId(null);
+    }
+    if (section !== 'analytics') {
+      setAnalyticsProjectId(null);
     }
     setMobileMenuOpen(false);
   };
@@ -239,12 +253,17 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
   };
 
   const handleMarkNotifRead = async (notifId: string) => {
-    await markCreatorNotificationRead(accessToken, notifId);
+    await markPhase8NotificationRead(accessToken, notifId);
     await loadNotifications();
   };
 
   const handleMarkAllNotifsRead = async () => {
-    await markAllCreatorNotificationsRead(accessToken);
+    await markAllPhase8NotificationsRead(accessToken);
+    await loadNotifications();
+  };
+
+  const handleDismissNotif = async (notifId: string) => {
+    await dismissPhase8Notification(accessToken, notifId);
     await loadNotifications();
   };
 
@@ -512,32 +531,51 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
                             {n.body}
                           </p>
                         )}
-                        <div className="flex items-center gap-3 pt-0.5">
-                          {n.project_id && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (!n.read_at) void handleMarkNotifRead(n.id);
-                                handleOpenProjectDetail(n.project_id!, 'collaboration');
-                              }}
-                              className="text-[0.8125rem] font-semibold text-[#315BDB] dark:text-[#7D9CF4] hover:underline"
-                            >
-                              Open Project
-                            </button>
-                          )}
-                          {!n.read_at && (
-                            <button
-                              type="button"
-                              onClick={() => void handleMarkNotifRead(n.id)}
-                              className="text-[0.8125rem] font-medium text-[#5B5F68] dark:text-[#9397A1] hover:underline"
-                            >
-                              Mark read
-                            </button>
-                          )}
+                        <div className="flex items-center justify-between gap-3 pt-0.5">
+                          <div className="flex items-center gap-3">
+                            {n.project_id && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (!n.read_at) void handleMarkNotifRead(n.id);
+                                  handleOpenProjectDetail(n.project_id!, 'collaboration');
+                                }}
+                                className="text-[0.8125rem] font-semibold text-[#315BDB] dark:text-[#7D9CF4] hover:underline"
+                              >
+                                Open Project
+                              </button>
+                            )}
+                            {!n.read_at && (
+                              <button
+                                type="button"
+                                onClick={() => void handleMarkNotifRead(n.id)}
+                                className="text-[0.8125rem] font-medium text-[#5B5F68] dark:text-[#9397A1] hover:underline"
+                              >
+                                Mark read
+                              </button>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void handleDismissNotif(n.id)}
+                            aria-label="Dismiss notification"
+                            className="p-1 rounded text-[#727680] hover:text-[#24262B] dark:hover:text-white"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
                       </div>
                     ))
                   )}
+                </div>
+                <div className="px-4 py-2.5 border-t border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] flex items-center justify-between">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectNav('notifications')}
+                    className="text-[0.8125rem] font-semibold text-[#315BDB] dark:text-[#7D9CF4] hover:underline"
+                  >
+                    Open Notification Center &amp; Preferences
+                  </button>
                 </div>
               </div>
             )}
@@ -632,6 +670,10 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
                       await Promise.all([loadAllWorkspaceRecords(), refreshWorkspace()]);
                     }}
                     onOpenSetupGuide={onOpenSetupGuide}
+                    onOpenAnalytics={(pid) => {
+                      setAnalyticsProjectId(pid);
+                      setActiveNav('analytics');
+                    }}
                   />
                 ) : (
                   <ProjectsManagerView
@@ -775,11 +817,13 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
 
               {activeNav === 'team' && (
                 <TeamManagerView
-                  members={teamMembers}
                   accessToken={accessToken}
-                  workspaceId={workspaceId}
-                  userId={userId}
-                  onTeamChanged={loadAllWorkspaceRecords}
+                  currentUserId={userId}
+                  projects={projects}
+                  onOpenProject={(proj) => handleOpenProjectDetail(proj.id, 'files')}
+                  onTeamChanged={() => {
+                    void loadAllWorkspaceRecords();
+                  }}
                 />
               )}
 
@@ -1020,124 +1064,21 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
               )}
 
               {activeNav === 'analytics' && (
-                <div className="space-y-6">
-                  <div>
-                    <h1 className="text-[1.875rem] font-semibold leading-[1.2] tracking-[-0.01em]">
-                      Workspace Analytics
-                    </h1>
-                    <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#5B5F68] dark:text-[#C5C8CE] mt-1">
-                      Live breakdowns derived directly from your studio projects, revision cycles, and storage vault.
-                    </p>
-                  </div>
+                <AnalyticsDashboardView
+                  accessToken={accessToken}
+                  projects={projects}
+                  initialProjectId={analyticsProjectId}
+                  onOpenProject={(proj) => handleOpenProjectDetail(proj.id, 'files')}
+                />
+              )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <Card padding="md" tone="white">
-                      <div className="text-[0.75rem] font-medium text-[#5B5F68] dark:text-[#9397A1]">
-                        Total Projects
-                      </div>
-                      <div className="text-[1.875rem] font-semibold mt-1 tabular-nums">
-                        {projects.length}
-                      </div>
-                      <div className="text-[0.8125rem] text-[#5B5F68] dark:text-[#9397A1] mt-1 tabular-nums">
-                        {stats?.completedProjects ?? 0} approved or completed
-                      </div>
-                    </Card>
-                    <Card padding="md" tone="white">
-                      <div className="text-[0.75rem] font-medium text-[#5B5F68] dark:text-[#9397A1]">
-                        Connected Clients
-                      </div>
-                      <div className="text-[1.875rem] font-semibold mt-1 tabular-nums">
-                        {clients.length}
-                      </div>
-                      <div className="text-[0.8125rem] text-[#5B5F68] dark:text-[#9397A1] mt-1 tabular-nums">
-                        {clients.filter((c) => c.invite_status === 'accepted').length} portal accounts active
-                      </div>
-                    </Card>
-                    <Card padding="md" tone="white">
-                      <div className="text-[0.75rem] font-medium text-[#5B5F68] dark:text-[#9397A1]">
-                        Total Revisions Logged
-                      </div>
-                      <div className="text-[1.875rem] font-semibold mt-1 tabular-nums">
-                        {projects.reduce((acc, p) => acc + (p.revisions_used || 0), 0)}
-                      </div>
-                      <div className="text-[0.8125rem] text-[#5B5F68] dark:text-[#9397A1] mt-1 tabular-nums">
-                        {stats?.pendingRevisionsCount ?? 0} currently open
-                      </div>
-                    </Card>
-                    <Card padding="md" tone="white">
-                      <div className="text-[0.75rem] font-medium text-[#5B5F68] dark:text-[#9397A1]">
-                        Storage Utilized
-                      </div>
-                      <div className="text-[1.875rem] font-semibold mt-1 tabular-nums">
-                        {formatBytes(usedBytes)}
-                      </div>
-                      <div className="text-[0.8125rem] text-[#5B5F68] dark:text-[#9397A1] mt-1 tabular-nums">
-                        {quotaBytes > 0 ? Math.round((usedBytes / quotaBytes) * 100) : 0}% of {formatBytes(quotaBytes)}
-                      </div>
-                    </Card>
-                  </div>
-
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <Card padding="lg" tone="white" className="space-y-4">
-                      <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">
-                        Project Status Distribution
-                      </h2>
-                      <div className="space-y-3">
-                        {PROJECT_STATUSES.map((st) => {
-                          const count = projects.filter((p) => p.status === st.value).length;
-                          const pct = projects.length > 0 ? Math.round((count / projects.length) * 100) : 0;
-                          return (
-                            <div key={st.value} className="space-y-1.5">
-                              <div className="flex items-center justify-between text-[0.8125rem]">
-                                <span className="font-medium text-[#24262B] dark:text-[#F6F3ED]">
-                                  {st.label}
-                                </span>
-                                <span className="tabular-nums text-[#5B5F68] dark:text-[#9397A1]">
-                                  {count} ({pct}%)
-                                </span>
-                              </div>
-                              <div className="h-2 w-full rounded-full bg-[#F6F3ED] dark:bg-white/10 overflow-hidden">
-                                <div
-                                  className="h-full rounded-full bg-[#315BDB]"
-                                  style={{ width: `${pct}%` }}
-                                />
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </Card>
-
-                    <Card padding="lg" tone="white" className="space-y-4">
-                      <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">
-                        Recent Studio Audit Events
-                      </h2>
-                      {(snapshot?.recentActivity ?? []).length === 0 ? (
-                        <p className="text-[0.8125rem] text-[#5B5F68] dark:text-[#9397A1]">
-                          No audit events recorded yet.
-                        </p>
-                      ) : (
-                        <ul className="divide-y divide-[#E7E5DF] dark:divide-white/10">
-                          {(snapshot?.recentActivity ?? []).slice(0, 8).map((item) => (
-                            <li key={item.id} className="py-2.5 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
-                              <div className="min-w-0">
-                                <div className="text-[0.8125rem] font-medium truncate">
-                                  {item.summary}
-                                </div>
-                                <div className="text-[0.75rem] text-[#5B5F68] dark:text-[#9397A1]">
-                                  {item.actor_name}
-                                </div>
-                              </div>
-                              <span className="text-[0.75rem] text-[#5B5F68] dark:text-[#9397A1] shrink-0 tabular-nums">
-                                {formatRelativeTime(item.created_at)}
-                              </span>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </Card>
-                  </div>
-                </div>
+              {activeNav === 'notifications' && (
+                <NotificationsCenterView
+                  accessToken={accessToken}
+                  canViewEmailLogs={canViewEmailLogs}
+                  onOpenProjectId={(projectId) => handleOpenProjectDetail(projectId, 'collaboration')}
+                  onUnreadCountChange={(count) => setUnreadNotifCount(count)}
+                />
               )}
 
               {activeNav === 'billing' && (

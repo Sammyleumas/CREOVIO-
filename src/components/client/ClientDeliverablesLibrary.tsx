@@ -39,6 +39,7 @@ interface ClientDeliverablesLibraryProps {
     reason?: string;
     error?: string;
   }>;
+  onTrackPreview?: (file: ClientDeliverableItem) => void;
 }
 
 function formatBytes(bytes: number): string {
@@ -96,6 +97,7 @@ export function ClientDeliverablesLibrary({
   onDownloadOriginal,
   onDownloadZip,
   onPreviewFile,
+  onTrackPreview,
 }: ClientDeliverablesLibraryProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | 'image' | 'video' | 'other'>('all');
@@ -197,6 +199,7 @@ export function ClientDeliverablesLibrary({
     setErrorMsg(null);
     if (file.preview_url) {
       setPreviewModal({ file, url: file.preview_url, mimeType: file.mime_type });
+      onTrackPreview?.(file);
       return;
     }
     if (!onPreviewFile) {
@@ -219,6 +222,7 @@ export function ClientDeliverablesLibrary({
         url: res.url,
         mimeType: res.mimeType || file.mime_type,
       });
+      onTrackPreview?.(file);
     } finally {
       setBusyFileId(null);
     }

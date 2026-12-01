@@ -1,13 +1,27 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   Building2,
+  FolderKanban,
   Palette,
   Save,
+  ShieldCheck,
   Trash2,
   Upload,
   User,
 } from 'lucide-react';
-import { CREATIVE_PROFESSIONS, type CreativeProfession, type Profile, type Workspace } from '../../types/database';
+import {
+  CREATIVE_PROFESSIONS,
+  PROJECT_CATEGORIES,
+  PROJECT_VISIBILITIES,
+  type CreativeProfession,
+  type DefaultProjectSettings,
+  type DownloadPermissionModeSetting,
+  type Profile,
+  type ProjectVisibility,
+  type TeamGovernanceSettings,
+  type TemplateCategory,
+  type Workspace,
+} from '../../types/database';
 import { updateWorkspaceSettings } from '../../lib/workspaceApi';
 import { processProfileOrLogoFile } from '../../lib/imageUploadHelper';
 import { BRAND_PALETTE_PRESETS } from '../../styles/tokens';
@@ -57,6 +71,35 @@ export function WorkspaceSettingsView({
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile?.avatar_url || null);
   const [logoUrl, setLogoUrl] = useState<string | null>(workspace?.logo_url || null);
 
+  const [defaultVisibility, setDefaultVisibility] = useState<ProjectVisibility>(
+    workspace?.default_project_settings?.default_visibility || 'private'
+  );
+  const [defaultRevisionLimit, setDefaultRevisionLimit] = useState<number>(
+    workspace?.default_project_settings?.default_revision_limit ?? 3
+  );
+  const [defaultDownloadMode, setDefaultDownloadMode] = useState<DownloadPermissionModeSetting>(
+    workspace?.default_project_settings?.default_download_permission_mode || 'approval_required'
+  );
+  const [defaultTemplateCategory, setDefaultTemplateCategory] = useState<TemplateCategory>(
+    workspace?.default_project_settings?.default_template_category || 'photography'
+  );
+  const [notifyClientOnShare, setNotifyClientOnShare] = useState<boolean>(
+    workspace?.default_project_settings?.notify_client_on_share ?? true
+  );
+
+  const [requireAssignmentForMembers, setRequireAssignmentForMembers] = useState<boolean>(
+    workspace?.team_settings?.require_assignment_for_members ?? true
+  );
+  const [allowManagersInviteClients, setAllowManagersInviteClients] = useState<boolean>(
+    workspace?.team_settings?.allow_managers_to_invite_clients ?? true
+  );
+  const [allowEditorsPublishWebsites, setAllowEditorsPublishWebsites] = useState<boolean>(
+    workspace?.team_settings?.allow_editors_to_publish_websites ?? true
+  );
+  const [invitationExpiryDays, setInvitationExpiryDays] = useState<number>(
+    workspace?.team_settings?.invitation_expiry_days ?? 7
+  );
+
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
@@ -93,6 +136,20 @@ export function WorkspaceSettingsView({
 
     setSaving(true);
     try {
+      const defaultProjectSettings: DefaultProjectSettings = {
+        default_visibility: defaultVisibility,
+        default_revision_limit: Math.max(0, Math.min(50, defaultRevisionLimit)),
+        default_download_permission_mode: defaultDownloadMode,
+        default_template_category: defaultTemplateCategory,
+        notify_client_on_share: notifyClientOnShare,
+      };
+      const teamSettings: TeamGovernanceSettings = {
+        require_assignment_for_members: requireAssignmentForMembers,
+        allow_managers_to_invite_clients: allowManagersInviteClients,
+        allow_editors_to_publish_websites: allowEditorsPublishWebsites,
+        invitation_expiry_days: Math.max(1, Math.min(60, invitationExpiryDays)),
+      };
+
       const res = await updateWorkspaceSettings(accessToken, userId, workspace.id, {
         fullName,
         avatarUrl,
@@ -108,6 +165,8 @@ export function WorkspaceSettingsView({
         accentColor,
         backgroundColor,
         logoUrl,
+        defaultProjectSettings,
+        teamSettings,
       });
 
       if (res.error) {
@@ -512,6 +571,188 @@ export function WorkspaceSettingsView({
               Approve Deliverables
             </span>
           </div>
+        </div>
+      </div>
+
+      {/* Default Project Preferences */}
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 space-y-5 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+        <div className="flex items-center gap-2 text-[#24262B] dark:text-[#F6F3ED]">
+          <FolderKanban className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
+          <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">
+            Default Project Preferences
+          </h2>
+        </div>
+        <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
+          Pre-populate newly created studio projects with consistent visibility, revision limits, presentation layout, and original download rules.
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="space-y-1.5">
+            <label htmlFor="ws-default-visibility" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
+              Default Project Visibility
+            </label>
+            <select
+              id="ws-default-visibility"
+              value={defaultVisibility}
+              onChange={(e) => setDefaultVisibility(e.target.value as ProjectVisibility)}
+              className={inputClass}
+            >
+              {PROJECT_VISIBILITIES.map((vis) => (
+                <option key={vis.value} value={vis.value}>
+                  {vis.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="ws-default-category" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
+              Default Presentation Template
+            </label>
+            <select
+              id="ws-default-category"
+              value={defaultTemplateCategory}
+              onChange={(e) => setDefaultTemplateCategory(e.target.value as TemplateCategory)}
+              className={inputClass}
+            >
+              {PROJECT_CATEGORIES.map((cat) => (
+                <option key={cat.value} value={cat.value}>
+                  {cat.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="ws-default-download-mode" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
+              Default Download Permission Mode
+            </label>
+            <select
+              id="ws-default-download-mode"
+              value={defaultDownloadMode}
+              onChange={(e) => setDefaultDownloadMode(e.target.value as DownloadPermissionModeSetting)}
+              className={inputClass}
+            >
+              <option value="free">Immediate Downloads Unlocked</option>
+              <option value="approval_required">Require Client Approval</option>
+              <option value="payment_required">Require Payment Verification</option>
+              <option value="approval_and_payment">Require Approval &amp; Payment</option>
+              <option value="disabled">Preview Only (Downloads Locked)</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="ws-default-revisions" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
+              Default Revision Allowance (Rounds)
+            </label>
+            <input
+              id="ws-default-revisions"
+              type="number"
+              min={0}
+              max={50}
+              value={defaultRevisionLimit}
+              onChange={(e) => setDefaultRevisionLimit(Math.max(0, Number(e.target.value) || 0))}
+              className={`${inputClass} tabular-nums`}
+            />
+          </div>
+        </div>
+
+        <label className="flex items-start gap-3 rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={notifyClientOnShare}
+            onChange={(e) => setNotifyClientOnShare(e.target.checked)}
+            className="mt-1 h-4 w-4 accent-[#315BDB]"
+          />
+          <div>
+            <div className="text-[0.875rem] font-semibold text-[#24262B] dark:text-[#F6F3ED]">
+              Automatically alert clients when deliverables are published or shared
+            </div>
+            <div className="text-[0.8125rem] text-[#5B5F68] dark:text-[#9397A1] mt-0.5">
+              Triggers portal and email notifications (subject to client preference settings) when a project moves into client review.
+            </div>
+          </div>
+        </label>
+      </div>
+
+      {/* Team Governance Policies */}
+      <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-6 space-y-5 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+        <div className="flex items-center gap-2 text-[#24262B] dark:text-[#F6F3ED]">
+          <ShieldCheck className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
+          <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">
+            Team Governance &amp; Access Policies
+          </h2>
+        </div>
+        <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
+          Enforce server-side role boundaries across project managers, editors, and viewers inside this workspace.
+        </p>
+
+        <div className="space-y-3">
+          <label className="flex items-start gap-3 rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={requireAssignmentForMembers}
+              onChange={(e) => setRequireAssignmentForMembers(e.target.checked)}
+              className="mt-1 h-4 w-4 accent-[#315BDB]"
+            />
+            <div>
+              <div className="text-[0.875rem] font-semibold text-[#24262B] dark:text-[#F6F3ED]">
+                Restrict Editors &amp; Viewers to explicitly assigned projects
+              </div>
+              <div className="text-[0.8125rem] text-[#5B5F68] dark:text-[#9397A1] mt-0.5">
+                When enabled, non-admin team members only view and edit projects listed in their Project Team Assignments.
+              </div>
+            </div>
+          </label>
+
+          <label className="flex items-start gap-3 rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={allowManagersInviteClients}
+              onChange={(e) => setAllowManagersInviteClients(e.target.checked)}
+              className="mt-1 h-4 w-4 accent-[#315BDB]"
+            />
+            <div>
+              <div className="text-[0.875rem] font-semibold text-[#24262B] dark:text-[#F6F3ED]">
+                Allow Project Managers to invite &amp; manage clients
+              </div>
+              <div className="text-[0.8125rem] text-[#5B5F68] dark:text-[#9397A1] mt-0.5">
+                Grants Project Managers permission to send client portal invitations for their assigned deliverables.
+              </div>
+            </div>
+          </label>
+
+          <label className="flex items-start gap-3 rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={allowEditorsPublishWebsites}
+              onChange={(e) => setAllowEditorsPublishWebsites(e.target.checked)}
+              className="mt-1 h-4 w-4 accent-[#315BDB]"
+            />
+            <div>
+              <div className="text-[0.875rem] font-semibold text-[#24262B] dark:text-[#F6F3ED]">
+                Allow Editors to publish project presentation websites
+              </div>
+              <div className="text-[0.8125rem] text-[#5B5F68] dark:text-[#9397A1] mt-0.5">
+                If unchecked, only Owners, Admins, and Project Managers may push live showcase website updates.
+              </div>
+            </div>
+          </label>
+        </div>
+
+        <div className="max-w-xs space-y-1.5">
+          <label htmlFor="ws-invite-expiry" className="block text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE]">
+            Team Invitation Expiry (Days)
+          </label>
+          <input
+            id="ws-invite-expiry"
+            type="number"
+            min={1}
+            max={60}
+            value={invitationExpiryDays}
+            onChange={(e) => setInvitationExpiryDays(Math.max(1, Math.min(60, Number(e.target.value) || 7)))}
+            className={`${inputClass} tabular-nums`}
+          />
         </div>
       </div>
     </form>

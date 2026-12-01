@@ -10,6 +10,7 @@ import { GuestProjectPage } from './pages/GuestProjectPage';
 import { ClientPortalPage } from './pages/ClientPortalPage';
 import { ClientProjectExperiencePage } from './pages/ClientProjectExperiencePage';
 import { InvitationAcceptPage } from './pages/InvitationAcceptPage';
+import { TeamInviteAcceptPage } from './pages/TeamInviteAcceptPage';
 import { TokenGuestAccessPage } from './pages/TokenGuestAccessPage';
 import { SetupSchemaModal } from './components/modals/SetupSchemaModal';
 import { Preloader } from './components/common/Preloader';
@@ -26,6 +27,10 @@ function resolveRouteFromPath(pathname: string): AppRoute {
   if (pathname.startsWith('/invite/')) {
     const token = pathname.slice('/invite/'.length).split('/')[0];
     if (token) return `/invite/${token}`;
+  }
+  if (pathname.startsWith('/team-invite/')) {
+    const token = pathname.slice('/team-invite/'.length).split('/')[0];
+    if (token) return `/team-invite/${token}`;
   }
   if (pathname.startsWith('/guest/')) {
     const token = pathname.slice('/guest/'.length).split('/')[0];
@@ -95,10 +100,21 @@ function CreovioRouter() {
     }
 
     if (route === '/auth' && user) {
-      const isPasswordResetFlow =
-        typeof window !== 'undefined' &&
-        new URLSearchParams(window.location.search).get('mode') === 'reset';
+      const searchParams =
+        typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+      const isPasswordResetFlow = searchParams?.get('mode') === 'reset';
       if (isPasswordResetFlow) {
+        return;
+      }
+      const redirectParam = searchParams?.get('redirect');
+      if (
+        redirectParam &&
+        (redirectParam.startsWith('/team-invite/') ||
+          redirectParam.startsWith('/invite/') ||
+          redirectParam.startsWith('/client') ||
+          redirectParam.startsWith('/workspace'))
+      ) {
+        navigate(redirectParam as AppRoute);
         return;
       }
       if (isClientOnlyUser) {
@@ -116,6 +132,9 @@ function CreovioRouter() {
     ? route.slice('/client/projects/'.length)
     : null;
   const inviteToken = route.startsWith('/invite/') ? route.slice('/invite/'.length) : null;
+  const teamInviteToken = route.startsWith('/team-invite/')
+    ? route.slice('/team-invite/'.length)
+    : null;
   const guestAccessToken = route.startsWith('/guest/') ? route.slice('/guest/'.length) : null;
 
   return (
@@ -163,6 +182,10 @@ function CreovioRouter() {
           )}
 
           {inviteToken && <InvitationAcceptPage token={inviteToken} onNavigate={navigate} />}
+
+          {teamInviteToken && (
+            <TeamInviteAcceptPage token={teamInviteToken} onNavigate={navigate} />
+          )}
 
           {guestAccessToken && (
             <TokenGuestAccessPage token={guestAccessToken} onNavigate={navigate} />
