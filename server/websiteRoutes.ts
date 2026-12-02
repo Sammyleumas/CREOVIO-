@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createSignedDownloadUrl } from './supabaseStorage.ts';
 import { hashIpAddress } from './fileSecurity.ts';
 import { resolveProjectTeamAccess, trackAnalyticsEvent } from './teamAuth.ts';
+import { hydrateClientDeliverables } from './clientPortalRoutes.ts';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,78}[a-z0-9]$/;
@@ -1341,6 +1342,27 @@ export function createWebsiteRouter({
       : null;
     const ogFile = ogMatch?.file as { preview_url?: string | null } | undefined;
 
+    const deliverablesBundle = site.project_id
+      ? await hydrateClientDeliverables(reader, String(site.project_id), {
+          workspaceId: String(site.workspace_id || ''),
+          clientUserId: null,
+        }).catch(() => ({
+          deliverables: [],
+          deliverySummary: {
+            zipDownloadEnabled: false,
+            defaultExpiration: null,
+            deliveryInstructions: null,
+          },
+        }))
+      : {
+          deliverables: [],
+          deliverySummary: {
+            zipDownloadEnabled: false,
+            defaultExpiration: null,
+            deliveryInstructions: null,
+          },
+        };
+
     res.json({
       slug: site.slug,
       template_type: snap.template_type || site.template_type,
@@ -1359,6 +1381,8 @@ export function createWebsiteRouter({
       project: snap.project || { title: site.website_title, description: site.website_description, cover_image_url: null },
       sections: Array.isArray(snap.sections) ? snap.sections : [],
       media: signedMedia,
+      deliverables: deliverablesBundle.deliverables,
+      deliverySummary: deliverablesBundle.deliverySummary,
     });
   });
 

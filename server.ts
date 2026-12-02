@@ -29,6 +29,8 @@ import { createNotificationRouter } from './server/notificationRoutes.ts';
 import { createBillingRouter } from './server/billingRoutes.ts';
 import { createAdminRouter } from './server/adminRoutes.ts';
 import { checkWorkspaceProjectQuota } from './server/billingService.ts';
+import { authorizeAndSignSingleDownload } from './server/deliveryService.ts';
+import { hashIpAddress } from './server/fileSecurity.ts';
 import {
   logWorkspaceActivity,
   resolveActorDisplayName,
@@ -2434,6 +2436,135 @@ export async function createApiApp() {
       return;
     }
     res.json(showcase);
+  });
+
+  // Public Guest Original File Download (supports both project_shares and published project_websites slugs)
+  app.get('/api/public/projects/:slug/files/:fileId/download', async (req, res) => {
+    const slug = String(req.params.slug || '').trim().toLowerCase();
+    const fileId = String(req.params.fileId || '').trim();
+    if (!/^[a-z0-9-]{2,80}$/.test(slug) || !UUID_RE.test(fileId)) {
+      res.status(400).json({ error: 'Invalid public file download request.' });
+      return;
+    }
+
+    const admin = getSupabaseAdmin();
+    if (!admin || !isSupabaseStorageConfigured()) {
+      res.status(503).json({ error: 'File download service is unavailable.' });
+      return;
+    }
+
+    try {
+      let projectId: string | null = null;
+      let workspaceId: string | null = null;
+
+      const { data: share } = await admin
+        .from('project_shares')
+        .select('id, project_id, passcode_hash, expires_at, is_active')
+        .eq('share_slug', slug)
+        .eq('is_active', true)
+        .maybeSingle();
+
+      if (share) {
+        if (share.expires_at && new Date(share.expires_at).getTime() < Date.now()) {
+          res.status(410).json({ error: 'This shared project link has expired.' });
+          return;
+        }
+        if (share.passcode_hash) {
+          const { createHash, scryptSync, timingSafeEqual } = await import('crypto');
+          const supplied = String(req.headers['x-share-passcode'] || '');
+          let passcodeValid = false;
+          if (supplied) {
+            if (share.passcode_hash.includes(':')) {
+              const [salt, storedHex] = share.passcode_hash.split(':');
+              if (salt && storedHex) {
+                const derived = scryptSync(supplied, salt, 32);
+                const storedBuf = Buffer.from(storedHex, 'hex');
+                passcodeValid =
+                  derived.length === storedBuf.length && timingSafeEqual(derived, storedBuf);
+              }
+            } else {
+              const a = createHash('sha256').update(supplied).digest();
+              const b = createHash('sha256').update(share.passcode_hash).digest();
+              passcodeValid = timingSafeEqual(a, b);
+            }
+          }
+          if (!passcodeValid) {
+            res.status(403).json({ error: 'Valid passcode required to download files.' });
+            return;
+          }
+        }
+        projectId = String(share.project_id);
+      } else {
+        const { data: website } = await admin
+          .from('project_websites')
+          .select('project_id, workspace_id, website_status')
+          .eq('slug', slug)
+          .eq('website_status', 'published')
+          .maybeSingle();
+        if (website?.project_id) {
+          projectId = String(website.project_id);
+          workspaceId = String(website.workspace_id || '');
+        }
+      }
+
+      if (!projectId) {
+        res.status(404).json({ error: 'Published project or share link not found.' });
+        return;
+      }
+
+      const [{ data: project }, { data: file }] = await Promise.all([
+        admin
+          .from('projects')
+          .select('id, workspace_id, status')
+          .eq('id', projectId)
+          .maybeSingle(),
+        admin
+          .from('project_files')
+          .select('*')
+          .eq('id', fileId)
+          .eq('project_id', projectId)
+          .eq('storage_status', 'stored')
+          .is('deleted_at', null)
+          .maybeSingle(),
+      ]);
+
+      if (!project || project.status === 'archived') {
+        res.status(404).json({ error: 'Project is unavailable.' });
+        return;
+      }
+      if (!file || !file.storage_key) {
+        res.status(404).json({ error: 'Original deliverable file not found.' });
+        return;
+      }
+
+      const authz = await authorizeAndSignSingleDownload(admin, {
+        projectId,
+        workspaceId: workspaceId || String(project.workspace_id),
+        file: file as Record<string, unknown>,
+        clientUserId: null,
+        guestAccessId: null,
+        requesterLabel: `Public Link (${slug})`,
+        ipHash: hashIpAddress(req.ip),
+        userAgentSummary: String(req.headers['user-agent'] || '').slice(0, 180),
+      });
+
+      if (!authz.allowed) {
+        res.status(authz.httpStatus).json({ error: authz.error });
+        return;
+      }
+
+      res.json({
+        url: authz.url,
+        expiresAt: authz.expiresAt,
+        originalFilename: authz.originalFilename,
+        fileSizeBytes: authz.fileSizeBytes,
+        sha256Checksum: authz.sha256Checksum,
+      });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : 'Unable to generate download link.',
+      });
+    }
   });
 
   // Public Guest Feedback submission (no login required when guest comments are allowed)

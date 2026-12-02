@@ -196,6 +196,51 @@ html.dark {
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Frosted Glassmorphism Surfaces */
+.creovio-glass {
+  background-color: rgba(255, 255, 255, 0.74);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  box-shadow: 0 12px 32px rgba(21, 19, 19, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+}
+
+html.dark .creovio-glass {
+  background-color: rgba(30, 32, 37, 0.72);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.creovio-glass-subtle {
+  background-color: rgba(255, 255, 255, 0.6);
+  -webkit-backdrop-filter: blur(14px) saturate(135%);
+  backdrop-filter: blur(14px) saturate(135%);
+  border: 1px solid rgba(231, 229, 223, 0.78);
+  box-shadow: 0 8px 24px rgba(21, 19, 19, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+}
+
+html.dark .creovio-glass-subtle {
+  background-color: rgba(30, 32, 37, 0.58);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.creovio-glass-dark {
+  background-color: rgba(32, 29, 29, 0.68);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.creovio-glass-cobalt {
+  background-color: rgba(49, 91, 219, 0.88);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  backdrop-filter: blur(20px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  box-shadow: 0 16px 40px rgba(49, 91, 219, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
 @keyframes osmo-radial-orbit {
   from {
     transform: rotate(0deg);

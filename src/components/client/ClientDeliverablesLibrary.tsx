@@ -255,7 +255,7 @@ export function ClientDeliverablesLibrary({
     <div className="space-y-6">
       {/* Delivery Instructions & Expiration Notice */}
       {(deliverySummary?.deliveryInstructions || deliverySummary?.defaultExpiration) && (
-        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+        <div className="creovio-glass rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             {deliverySummary.deliveryInstructions && (
               <p className="text-[0.8125rem] font-normal text-[#5B5F68] dark:text-[#C5C8CE] leading-[1.5]">
@@ -370,7 +370,7 @@ export function ClientDeliverablesLibrary({
       )}
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-12 text-center space-y-2 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+        <div className="creovio-glass rounded-2xl p-12 text-center space-y-2">
           <p className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
             No deliverables available
           </p>
@@ -396,7 +396,7 @@ export function ClientDeliverablesLibrary({
             return (
               <div
                 key={file.id}
-                className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
+                className="creovio-glass-subtle rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 hover:border-[#315BDB]/35 studio-transition"
               >
                 {/* Selection Checkbox (enabled only for authorized files when ZIP is allowed) */}
                 {onDownloadZip && (
@@ -571,9 +571,9 @@ export function ClientDeliverablesLibrary({
           role="dialog"
           aria-modal="true"
           aria-label={`Preview ${previewModal.file.display_name}`}
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
         >
-          <div className="max-w-5xl w-full rounded-2xl border border-white/15 bg-[#1E2025] text-[#F6F3ED] overflow-hidden flex flex-col max-h-[90vh]">
+          <div className="creovio-glass-dark max-w-5xl w-full rounded-2xl text-[#F6F3ED] overflow-hidden flex flex-col max-h-[90vh]">
             <div className="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-4">
               <div className="min-w-0">
                 <div className="text-[1rem] font-semibold leading-[1.35] truncate">

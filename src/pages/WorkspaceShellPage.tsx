@@ -1220,6 +1220,9 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
           userId={userId}
           actorName={actorName}
           workspaceId={workspaceId}
+          studioName={workspace?.studio_name}
+          contactEmail={workspace?.contact_email || undefined}
+          websiteUrl={workspace?.website_url || undefined}
           clients={clients}
           teamMembers={teamMembers}
           onClientAdded={(client) => {
@@ -1230,6 +1233,7 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
             setSelectedProjectId(created.id);
             setActiveNav('projects');
           }}
+          onOpenRoute={(route) => onNavigate(route)}
           onClose={() => setWizardOpen(false)}
         />
       )}

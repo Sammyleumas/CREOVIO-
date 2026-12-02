@@ -11,7 +11,6 @@ import {
   ShieldCheck,
   UploadCloud,
 } from 'lucide-react';
-import { FloatingCameraHero } from '../components/hero/FloatingCameraHero';
 import type { AppRoute } from '../components/layout/Navbar';
 import { Footer } from '../components/layout/Footer';
 import {
@@ -25,7 +24,6 @@ import {
   type ShowcaseDisciplineKey,
 } from '../components/landing/RadialShowcaseDeck';
 import { TemplateDeckSection } from '../components/landing/TemplateDeckSection';
-import { useAuth } from '../context/AuthContext';
 import { MouseTracker } from '../components/common/MouseTracker';
 import { OSMO_MOTION, OSMO_TYPOGRAPHY } from '../styles/tokens';
 
@@ -206,7 +204,6 @@ function CreovioShutterMark() {
 }
 
 export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: LandingPageProps) {
-  const { theme } = useAuth();
   const prefersReduced = useReducedMotion();
   const heroSectionRef = useRef<HTMLElement | null>(null);
   const [activeTemplate, setActiveTemplate] = useState<ShowcaseDisciplineKey>('photography');
@@ -344,49 +341,6 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
           </div>
         </section>
 
-        {/* 2. ARCHITECTURAL STUDIO STAGE & HARDWARE HERO CARRIER */}
-        <section className="relative bg-[var(--osmo-bg)] text-[var(--osmo-text)] py-20 lg:py-28 border-b border-[var(--osmo-border)] overflow-hidden">
-          {/* Crosshair hairlines matching Osmo .reel geometry */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-[var(--osmo-border)] opacity-70"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-[var(--osmo-border)] opacity-70"
-          />
-
-          <div className="relative z-10 mx-auto max-w-[1440px] px-5 sm:px-8">
-            <div className="max-w-3xl mx-auto text-center space-y-5 mb-12 sm:mb-14">
-              <div className="osmo-eyebrow text-[var(--osmo-text-dim)]">
-                Studio Hardware &amp; Binary Integrity
-              </div>
-              <OsmoSplitText
-                as="h2"
-                text="Your original files stay untouched from export to final download"
-                className={OSMO_TYPOGRAPHY.sectionDisplay}
-              />
-            </div>
-
-            <div className="relative mx-auto max-w-[920px]">
-              {/* Cobalt micro editorial callout */}
-              <div className="hidden lg:flex items-center gap-2 absolute -top-9 right-4 font-osmo-mono text-[0.75rem] text-[var(--osmo-accent)]">
-                <span>&crarr;</span>
-                <span>Zero compression. Bit-identical.</span>
-              </div>
-
-              <div className="rounded-[16px] border border-[var(--osmo-border)] bg-[var(--osmo-surface)] p-2 sm:p-3 shadow-[var(--osmo-shadow-soft)]">
-                <FloatingCameraHero theme={theme} />
-              </div>
-
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 px-1 osmo-eyebrow text-[var(--osmo-text-dim)]">
-                <span>Private Vault &middot; creovio-files</span>
-                <span>SHA-256 Checksum &middot; Signed URL Release</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
         {/* 3. ASYMMETRIC WORKFLOW INTRO + PLAYFUL STAGGERED CARDS + UNIFIED WORKSPACE FRAME */}
         <section
           id="features"
@@ -419,12 +373,16 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
               </div>
 
               {/* 4 Playful Angled Settling Cards */}
-              <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+              <div className="relative lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-4 rounded-3xl bg-radial from-[#315BDB]/12 via-transparent to-transparent blur-2xl"
+                />
                 {WORKFLOW_STEPS.map((step, idx) => {
                   const Icon = step.icon;
                   return (
                     <OsmoPlayfulCard key={step.num} index={idx}>
-                      <div className="h-full rounded-[16px] border border-[var(--osmo-border)] bg-[var(--osmo-surface)] p-6 sm:p-7 flex flex-col justify-between gap-6 hover:border-[#315BDB] osmo-transition">
+                      <div className="relative h-full creovio-glass rounded-[16px] p-6 sm:p-7 flex flex-col justify-between gap-6 hover:border-[#315BDB] osmo-transition">
                         <div className="flex items-center justify-between">
                           <span className="osmo-eyebrow text-[var(--osmo-text-dim)] tabular-nums">
                             {step.num}
@@ -447,8 +405,12 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
             </div>
 
             {/* Dark Vault Architecture Window */}
-            <div className="mt-14 lg:mt-20 rounded-[16px] bg-[#201D1D] text-[#F4F4F4] border border-white/12 p-6 sm:p-10 lg:p-12 shadow-[var(--osmo-shadow-soft)]">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div className="relative mt-14 lg:mt-20 rounded-[16px] bg-[#201D1D] text-[#F4F4F4] border border-white/12 p-6 sm:p-10 lg:p-12 shadow-[var(--osmo-shadow-soft)] overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-24 right-8 w-80 h-80 rounded-full bg-[#315BDB]/24 blur-3xl"
+              />
+              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
                 <div className="lg:col-span-6 space-y-4">
                   <div className="inline-flex items-center gap-2 osmo-eyebrow text-[#9BB4FF]">
                     <FileCheck2 className="w-4 h-4" />
@@ -464,7 +426,7 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
                 </div>
 
                 <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="rounded-[10px] bg-[#312E2E] border border-white/10 p-5 space-y-2">
+                  <div className="creovio-glass-dark rounded-[12px] p-5 space-y-2">
                     <div className="osmo-eyebrow text-[#9BB4FF]">SHA-256 Verified</div>
                     <div className="font-osmo-display font-medium text-[1.125rem] text-[#F4F4F4]">
                       Checksum Per Cut
@@ -473,7 +435,7 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
                       Every upload version computes and persists a cryptographic digest.
                     </p>
                   </div>
-                  <div className="rounded-[10px] bg-[#312E2E] border border-white/10 p-5 space-y-2">
+                  <div className="creovio-glass-dark rounded-[12px] p-5 space-y-2">
                     <div className="osmo-eyebrow text-[#9BB4FF]">Policy Enforced</div>
                     <div className="font-osmo-display font-medium text-[1.125rem] text-[#F4F4F4]">
                       Time-Limited Signed URLs
@@ -804,8 +766,12 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
             </div>
 
             {/* Osmo .try-vault Dark Rounded Bottom Callout Card */}
-            <div className="rounded-[16px] bg-[#201D1D] text-[#F4F4F4] border border-white/12 p-7 sm:p-10 lg:p-14 overflow-hidden">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <div className="relative rounded-[16px] bg-[#201D1D] text-[#F4F4F4] border border-white/12 p-7 sm:p-10 lg:p-14 overflow-hidden">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-24 -right-16 w-80 h-80 rounded-full bg-[#315BDB]/25 blur-3xl"
+              />
+              <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                 <div className="lg:col-span-7 space-y-6">
                   <div className="flex flex-wrap items-center gap-2">
                     <button
@@ -880,7 +846,7 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
                 </div>
 
                 <div className="lg:col-span-5">
-                  <div className="rounded-[12px] bg-[#312E2E] border border-white/10 p-6 space-y-5">
+                  <div className="creovio-glass-dark rounded-[14px] p-6 space-y-5">
                     <div className="flex items-center justify-between osmo-eyebrow text-[#B8B8B8]">
                       <span>Policy Verification</span>
                       <span className="text-[#9BB4FF]">Active</span>

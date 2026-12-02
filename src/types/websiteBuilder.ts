@@ -1,5 +1,10 @@
 import type { CreativeFileCategory } from './database';
 
+import type {
+  ClientDeliverableItem,
+  ClientProjectDeliverySummary,
+} from './clientPortal';
+
 export type WebsiteTemplateType =
   | 'photography'
   | 'videography'
@@ -203,4 +208,6 @@ export interface PublicWebsitePayload {
   };
   sections: WebsiteSectionRecord[];
   media: WebsiteMediaRecord[];
+  deliverables?: ClientDeliverableItem[];
+  deliverySummary?: ClientProjectDeliverySummary;
 }

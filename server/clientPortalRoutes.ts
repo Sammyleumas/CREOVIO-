@@ -201,7 +201,7 @@ async function ensureClientProfileRow(
   return inserted;
 }
 
-async function hydrateClientDeliverables(
+export async function hydrateClientDeliverables(
   client: SupabaseClient,
   projectId: string,
   options?: {

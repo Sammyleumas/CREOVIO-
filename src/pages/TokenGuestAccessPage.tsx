@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
+  Archive,
   ArrowLeft,
   Calendar,
+  Download,
   ExternalLink,
   FileCheck2,
   Globe,
@@ -60,6 +62,8 @@ export function TokenGuestAccessPage({ token, onNavigate }: TokenGuestAccessPage
 
   const [passwordInput, setPasswordInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
+  const [overviewZipBusy, setOverviewZipBusy] = useState(false);
+  const [overviewDownloadError, setOverviewDownloadError] = useState<string | null>(null);
   const trackedGuestRef = useRef<string | null>(null);
 
   const verify = useCallback(
@@ -149,7 +153,7 @@ export function TokenGuestAccessPage({ token, onNavigate }: TokenGuestAccessPage
       <div className="min-h-screen flex items-center justify-center bg-[#F6F3ED] dark:bg-[#16181C] text-[#24262B] dark:text-[#F6F3ED] p-6">
         <form
           onSubmit={handleFactorSubmit}
-          className="max-w-md w-full rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-8 space-y-5 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
+          className="creovio-glass max-w-md w-full rounded-2xl p-8 space-y-5"
         >
           <div className="w-11 h-11 rounded-xl bg-[#DCE5F8] dark:bg-[#315BDB]/20 text-[#315BDB] dark:text-[#B8CBFF] flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
@@ -209,6 +213,33 @@ export function TokenGuestAccessPage({ token, onNavigate }: TokenGuestAccessPage
   const { project, studio, website, deliverables = [] } = payload;
   if (!project || !studio) return null;
 
+  const downloadableFiles = deliverables.filter((d) =>
+    d.download_evaluation ? d.download_evaluation.canDownload : d.visibility_status === 'downloadable'
+  );
+  const canQuickZip =
+    downloadableFiles.length > 0 && payload.deliverySummary?.zipDownloadEnabled !== false;
+
+  const handleOverviewDownloadAll = async () => {
+    if (!canQuickZip) {
+      setTab('deliverables');
+      return;
+    }
+    setOverviewDownloadError(null);
+    setOverviewZipBusy(true);
+    try {
+      const res = await downloadGuestSelectedZip(
+        token,
+        guestSessionToken,
+        downloadableFiles.map((f) => f.id)
+      );
+      if (!res.ok) {
+        setOverviewDownloadError(res.error || 'Could not download deliverables archive.');
+      }
+    } finally {
+      setOverviewZipBusy(false);
+    }
+  };
+
   const safeExternalUrl =
     studio.website_url &&
     (studio.website_url.startsWith('https://') || studio.website_url.startsWith('http://'))
@@ -218,7 +249,7 @@ export function TokenGuestAccessPage({ token, onNavigate }: TokenGuestAccessPage
 
   return (
     <div className="min-h-screen bg-[#F6F3ED] dark:bg-[#16181C] text-[#24262B] dark:text-[#F6F3ED] studio-transition">
-      <header className="sticky top-0 z-30 border-b border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED]/95 dark:bg-[#16181C]/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-[#E7E5DF]/80 dark:border-white/10 bg-white/78 dark:bg-[#16181C]/78 backdrop-blur-xl">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 h-[64px] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -316,7 +347,7 @@ export function TokenGuestAccessPage({ token, onNavigate }: TokenGuestAccessPage
                 )}
               </div>
 
-              <div className="lg:col-span-5 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-7 flex flex-col justify-between gap-6 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+              <div className="lg:col-span-5 creovio-glass rounded-2xl p-7 flex flex-col justify-between gap-6">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
@@ -339,7 +370,7 @@ export function TokenGuestAccessPage({ token, onNavigate }: TokenGuestAccessPage
                 </div>
 
                 <div className="space-y-4">
-                  <div className="space-y-1.5 pt-3 border-t border-[#E7E5DF] dark:border-white/10">
+                  <div className="space-y-1.5 pt-3 border-t border-[#E7E5DF]/70 dark:border-white/10">
                     <div className="flex items-center justify-between text-[0.75rem] font-medium text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
                       <span>Delivery Progress</span>
                       <span>{progress}%</span>
@@ -351,14 +382,36 @@ export function TokenGuestAccessPage({ token, onNavigate }: TokenGuestAccessPage
                       />
                     </div>
                   </div>
+                  {overviewDownloadError && (
+                    <NotificationBanner
+                      tone="error"
+                      message={overviewDownloadError}
+                      onDismiss={() => setOverviewDownloadError(null)}
+                    />
+                  )}
                   <div className="flex flex-wrap items-center gap-2.5">
+                    {canQuickZip && (
+                      <Button
+                        onClick={() => void handleOverviewDownloadAll()}
+                        disabled={overviewZipBusy}
+                        icon={<Archive className="w-4 h-4" />}
+                      >
+                        {overviewZipBusy
+                          ? 'Preparing ZIP...'
+                          : `Download All (${downloadableFiles.length})`}
+                      </Button>
+                    )}
                     {website && (
-                      <Button onClick={() => setTab('presentation')}>
-                        Open Project Presentation
+                      <Button
+                        variant={canQuickZip ? 'outline' : 'primary'}
+                        onClick={() => setTab('presentation')}
+                      >
+                        Open Presentation
                       </Button>
                     )}
                     <Button variant="outline" onClick={() => setTab('deliverables')}>
-                      View Deliverables ({deliverables.length})
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Deliverables ({deliverables.length})</span>
                     </Button>
                   </div>
                 </div>

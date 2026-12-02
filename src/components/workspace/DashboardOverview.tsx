@@ -189,9 +189,16 @@ export function DashboardOverview({
       )}
 
       {/* 4 Focused KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-3 rounded-3xl bg-gradient-to-r from-[#315BDB]/8 via-transparent to-[#9BB4FF]/10 blur-2xl"
+        />
         {metrics.map((metric) => (
-          <Card key={metric.label} padding="md" tone="white" className="flex flex-col justify-between gap-3">
+          <div
+            key={metric.label}
+            className="relative creovio-glass rounded-2xl p-5 flex flex-col justify-between gap-3"
+          >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                 {metric.label}
@@ -216,7 +223,7 @@ export function DashboardOverview({
                 </div>
               )}
             </div>
-          </Card>
+          </div>
         ))}
       </div>
 

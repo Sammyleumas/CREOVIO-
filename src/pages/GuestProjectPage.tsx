@@ -211,8 +211,17 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
     }
   };
 
-  const handleUnlockCheck = () => {
+  const [downloadingFileId, setDownloadingFileId] = useState<string | null>(null);
+
+  const handleDownloadOriginal = async (file: PublicDeliverableFile) => {
     if (!data) return;
+    setNoteBanner(null);
+
+    if (data.isDemoShowcase) {
+      setNoteBanner('Sample showcase file — upload your own project deliverables in Studio to test signed downloads.');
+      return;
+    }
+
     const { downloadPolicy } = data;
     if (!downloadPolicy.allow_all_downloads) {
       setNoteBanner('Creator has paused downloads for this project.');
@@ -230,9 +239,38 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
       );
       return;
     }
-    setNoteBanner(
-      'Downloads are unlocked. With Supabase Storage (creovio-files) connected, this issues a signed bit-identical original download URL.'
-    );
+
+    setDownloadingFileId(file.id);
+    try {
+      const res = await fetch(
+        `/api/public/projects/${encodeURIComponent(data.slug)}/files/${encodeURIComponent(file.id)}/download`,
+        {
+          headers: activePasscode ? { 'x-share-passcode': activePasscode } : undefined,
+        }
+      );
+      const json = (await res.json().catch(() => ({}))) as {
+        url?: string;
+        originalFilename?: string;
+        error?: string;
+      };
+      if (!res.ok || !json.url) {
+        setNoteBanner(json.error || 'Could not authorize original file download.');
+        return;
+      }
+
+      const anchor = document.createElement('a');
+      anchor.href = json.url;
+      anchor.download = json.originalFilename || file.original_filename;
+      anchor.rel = 'noopener noreferrer';
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      setNoteBanner(`Downloading ${json.originalFilename || file.original_filename}...`);
+    } catch {
+      setNoteBanner('Network error while preparing original file download.');
+    } finally {
+      setDownloadingFileId(null);
+    }
   };
 
   if (loading) {
@@ -320,7 +358,7 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
   return (
     <div className="min-h-screen bg-[#F6F3ED] dark:bg-[#16181C] text-[#24262B] dark:text-[#F6F3ED] studio-transition">
       {/* Guest Client Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED]/95 dark:bg-[#16181C]/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-[#E7E5DF]/80 dark:border-white/10 bg-white/78 dark:bg-[#16181C]/78 backdrop-blur-xl">
         <div className="mx-auto max-w-[1440px] px-5 sm:px-8 h-[64px] flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -366,13 +404,26 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
 
-            <Button size="sm" onClick={handleUnlockCheck}>
+            <Button
+              size="sm"
+              disabled={downloadingFileId !== null}
+              onClick={() => {
+                const target = selectedFile || data.files[0];
+                if (target) void handleDownloadOriginal(target);
+              }}
+            >
               {downloadsUnlocked ? (
                 <Unlock className="w-3.5 h-3.5" />
               ) : (
                 <Lock className="w-3.5 h-3.5" />
               )}
-              <span>{downloadsUnlocked ? 'Download Originals' : 'Delivery Status'}</span>
+              <span>
+                {downloadingFileId
+                  ? 'Preparing...'
+                  : downloadsUnlocked
+                    ? 'Download Original'
+                    : 'Delivery Status'}
+              </span>
             </Button>
           </div>
         </div>
@@ -396,7 +447,7 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
             )}
           </div>
 
-          <div className="lg:col-span-5 rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-7 flex flex-col justify-between gap-6 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+          <div className="lg:col-span-5 creovio-glass rounded-2xl p-7 flex flex-col justify-between gap-6">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
@@ -493,10 +544,10 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
                 return (
                   <div
                     key={file.id}
-                    className={`rounded-2xl border p-4 flex flex-col sm:flex-row gap-4 studio-transition bg-white dark:bg-[#1E2025] shadow-[0_1px_2px_rgba(36,38,43,0.04)] ${
+                    className={`creovio-glass-subtle rounded-2xl p-4 flex flex-col sm:flex-row gap-4 studio-transition ${
                       isSelected
                         ? 'border-[#315BDB] ring-1 ring-[#315BDB]/20'
-                        : 'border-[#E7E5DF] dark:border-white/10'
+                        : 'hover:border-[#315BDB]/40'
                     }`}
                   >
                     <button
@@ -549,9 +600,14 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
                             <span>{isFav ? 'Selected' : 'Favorite'}</span>
                           </Button>
 
-                          <Button size="sm" variant="outline" onClick={handleUnlockCheck}>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={downloadingFileId === file.id}
+                            onClick={() => void handleDownloadOriginal(file)}
+                          >
                             <Download className="w-3.5 h-3.5" />
-                            <span>Original</span>
+                            <span>{downloadingFileId === file.id ? 'Preparing...' : 'Original'}</span>
                           </Button>
                         </div>
                       </div>
@@ -571,7 +627,7 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
 
             <form
               onSubmit={handleGuestComment}
-              className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-5 space-y-3 shadow-[0_1px_2px_rgba(36,38,43,0.04)]"
+              className="creovio-glass rounded-2xl p-5 space-y-3"
             >
               <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1]">
                 Commenting on:{' '}
