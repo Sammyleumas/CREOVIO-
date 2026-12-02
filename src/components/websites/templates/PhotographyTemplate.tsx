@@ -145,24 +145,26 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                 layout_settings.heroHeight === 'fullscreen'
                   ? 'min-h-[78vh]'
                   : layout_settings.heroHeight === 'compact'
-                    ? 'min-h-[420px]'
-                    : 'min-h-[580px]';
+                    ? 'min-h-[400px]'
+                    : 'min-h-[540px]';
 
               return (
                 <section
                   key={section.id}
-                  className={`relative w-full overflow-hidden bg-[#16181C] text-[#F6F3ED] ${heightClass} flex items-end`}
+                  className={`relative w-full overflow-hidden bg-[#16181C] text-[#F6F3ED] ${heightClass} flex items-center`}
                 >
+                  {/* Soft ambient atmospheric backdrop so foreground frame never has to crop */}
                   <img
                     src={heroImageUrl}
-                    alt={String(content.headline || payload.website_title)}
+                    alt=""
+                    aria-hidden="true"
                     referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover opacity-80"
+                    className="absolute inset-0 w-full h-full object-cover opacity-25 blur-2xl scale-110 pointer-events-none"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#16181C] via-[#16181C]/45 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-br from-[#16181C]/90 via-[#16181C]/75 to-[#16181C]/90" />
 
-                  <div className={`relative z-10 mx-auto w-full ${containerClass} px-6 py-12 sm:py-16`}>
-                    <div className="max-w-3xl space-y-4">
+                  <div className={`relative z-10 mx-auto w-full ${containerClass} px-6 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center`}>
+                    <div className="lg:col-span-6 space-y-4">
                       <div className="flex flex-wrap items-center gap-4 text-[0.75rem] font-medium leading-[1.35] text-[#C5C8CE] tabular-nums">
                         <span>{String(content.kicker || 'Photography Monograph')}</span>
                         {Boolean(content.location) && (
@@ -183,6 +185,25 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                           {String(content.lead || payload.website_description)}
                         </p>
                       )}
+                    </div>
+
+                    <div className="lg:col-span-6">
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIdx(0)}
+                        className="group relative w-full rounded-2xl border border-white/10 bg-black/35 p-2 sm:p-3 overflow-hidden flex items-center justify-center"
+                        aria-label="Inspect full resolution cover frame"
+                      >
+                        <img
+                          src={heroImageUrl}
+                          alt={String(content.headline || payload.website_title)}
+                          referrerPolicy="no-referrer"
+                          className="w-full h-auto max-h-[60vh] object-contain rounded-xl transition-transform duration-500 group-hover:scale-[1.01]"
+                        />
+                        <span className="absolute top-4 right-4 p-2 rounded-lg bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Maximize2 className="w-4 h-4" />
+                        </span>
+                      </button>
                     </div>
                   </div>
                 </section>
@@ -354,7 +375,9 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                                 <SafeMediaImage
                                   src={plate.url}
                                   alt={plate.title}
-                                  className="w-full h-auto object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                                  fitMode="adaptive"
+                                  maxNaturalHeightClass="max-h-[75vh]"
+                                  className="w-full h-auto max-h-[75vh] object-contain block mx-auto group-hover:scale-[1.02] transition-transform duration-500"
                                 />
                                 <span className="absolute top-3 right-3 p-1.5 rounded-md bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
                                   <Maximize2 className="w-3.5 h-3.5" />
@@ -390,7 +413,7 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                         })}
                       </div>
                     ) : (
-                      <div className={`grid ${colsClass} gap-6`}>
+                      <div className={`grid ${colsClass} gap-6 items-start`}>
                         {visiblePlates.map((plate) => {
                           const globalIdx = galleryRecords.findIndex((g) => g.id === plate.id);
                           const isFav = Boolean(favorites[plate.id]);
@@ -408,11 +431,17 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                                 <SafeMediaImage
                                   src={plate.url}
                                   alt={plate.title}
-                                  aspectClass={aspectClass || 'aspect-[4/3]'}
-                                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                                  aspectClass={aspectClass}
+                                  fitMode={aspectClass ? 'cover' : 'adaptive'}
+                                  maxNaturalHeightClass="max-h-[460px]"
+                                  className={
+                                    aspectClass
+                                      ? 'w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500'
+                                      : 'w-full h-auto max-h-[460px] object-contain block mx-auto group-hover:scale-[1.02] transition-transform duration-500'
+                                  }
                                 />
                               </button>
-                              <div className="p-3.5 flex items-center justify-between gap-3">
+                              <div className="p-3.5 flex items-center justify-between gap-3 border-t border-current/10">
                                 <div className="min-w-0">
                                   <div className="text-[1rem] font-semibold leading-[1.35] truncate">{plate.title}</div>
                                   {plate.caption && (

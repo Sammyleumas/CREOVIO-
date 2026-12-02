@@ -14,6 +14,7 @@ import {
   SafeMediaImage,
   buildThemeSurfaceProps,
   formatBytesCompact,
+  getAspectRatioClass,
   getContainerWidthClass,
   getSectionPaddingClass,
   pickMediaByRoles,
@@ -207,11 +208,12 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                       {show3d ? (
                         <OptionalBrandEmblem3D accentColor={theme_settings.accentColor} />
                       ) : (
-                        <div className="rounded-2xl overflow-hidden border border-current/10 aspect-[4/3]">
+                        <div className="rounded-2xl overflow-hidden border border-current/10 bg-black/[0.03] dark:bg-white/[0.04]">
                           <SafeMediaImage
                             src={heroUrl || '/src/assets/images/showcase_brand_stationery_1795779084555.jpg'}
                             alt={String(content.headline || payload.website_title)}
-                            className="w-full h-full object-cover"
+                            fitMode="adaptive"
+                            maxNaturalHeightClass="max-h-[520px]"
                           />
                         </div>
                       )}
@@ -294,7 +296,7 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                           className="rounded-2xl border border-current/10 overflow-hidden flex flex-col"
                         >
                           <div
-                            className={`aspect-[4/3] flex items-center justify-center p-8 ${
+                            className={`min-h-[200px] max-h-[280px] flex items-center justify-center p-6 sm:p-8 ${
                               slot.darkSurface
                                 ? 'bg-[#24262B] text-[#F6F3ED]'
                                 : 'bg-black/[0.03]'
@@ -305,7 +307,7 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                                 src={slot.mediaItem.file.preview_url}
                                 alt={slot.label}
                                 referrerPolicy="no-referrer"
-                                className="max-h-full max-w-full object-contain"
+                                className="max-h-[210px] w-auto max-w-full object-contain"
                               />
                             ) : (
                               <div
@@ -552,25 +554,29 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                       </h2>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      {appCards.map((card) => (
-                        <div
-                          key={card.title}
-                          style={themeFx.surfaceStyle}
-                          className="rounded-2xl border border-current/10 overflow-hidden"
-                        >
-                          <SafeMediaImage
-                            src={card.img}
-                            alt={card.title}
-                            aspectClass="aspect-[4/3]"
-                            className="w-full h-full object-cover"
-                          />
-                          <div className="p-5 space-y-1.5">
-                            <div className="text-[1rem] font-semibold leading-[1.35]">{card.title}</div>
-                            <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-70">{card.note}</p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+                      {appCards.map((card) => {
+                        const appAspect = getAspectRatioClass(layout_settings.imageAspectRatio);
+                        return (
+                          <div
+                            key={card.title}
+                            style={themeFx.surfaceStyle}
+                            className="rounded-2xl border border-current/10 overflow-hidden"
+                          >
+                            <SafeMediaImage
+                              src={card.img}
+                              alt={card.title}
+                              aspectClass={appAspect}
+                              fitMode={appAspect ? 'cover' : 'adaptive'}
+                              maxNaturalHeightClass="max-h-[440px]"
+                            />
+                            <div className="p-5 space-y-1.5 border-t border-current/10">
+                              <div className="text-[1rem] font-semibold leading-[1.35]">{card.title}</div>
+                              <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-70">{card.note}</p>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 </section>

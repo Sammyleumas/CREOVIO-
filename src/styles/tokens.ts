@@ -78,3 +78,55 @@ export const STATUS_TONE_CLASSES: Record<SemanticTone, string> = {
   ink:
     'bg-[#24262B] text-[#F6F3ED] border-[#24262B] dark:bg-[#F6F3ED] dark:text-[#24262B] dark:border-[#F6F3ED]',
 };
+
+export const OSMO_DIRECTION_COLORS = {
+  canvasLight: '#F4F4F4',
+  surfaceLight: '#FFFFFF',
+  surfaceMutedLight: '#EAEAEA',
+  hairlineLight: '#E1E1E1',
+  canvasDark: '#201D1D',
+  surfaceDark: '#312E2E',
+  surfaceDeepDark: '#151313',
+  hairlineDark: '#393636',
+  inkDark: '#201D1D',
+  inkMuted: '#4F4C4C',
+  inkDim: '#817F7F',
+  cobalt: '#315BDB',
+  cobaltHover: '#274BB8',
+  cobaltBright: '#4D74EA',
+  cobaltSky: '#7D9CF4',
+  cobaltPowder: '#DCE5F8',
+} as const;
+
+export const OSMO_TYPOGRAPHY = {
+  heroDisplay:
+    'font-osmo-display font-medium leading-[0.96] tracking-[-0.05em] text-[clamp(2.75rem,7.2vw,6.75rem)]',
+  sectionDisplayLarge:
+    'font-osmo-display font-medium leading-[1.0] tracking-[-0.04em] text-[clamp(2.25rem,5vw,4.75rem)]',
+  sectionDisplay:
+    'font-osmo-display font-medium leading-[1.02] tracking-[-0.035em] text-[clamp(1.875rem,3.6vw,3.5rem)]',
+  cardHeading:
+    'font-osmo-display font-medium leading-[1.08] tracking-[-0.025em] text-[clamp(1.25rem,1.9vw,1.75rem)]',
+  leadParagraph:
+    'font-osmo-sans font-normal leading-[1.28] tracking-[-0.015em] text-[1.125rem] sm:text-[1.3125rem]',
+  bodyParagraph:
+    'font-osmo-sans font-normal leading-[1.45] tracking-[-0.01em] text-[0.9375rem] sm:text-[1rem]',
+  eyebrow: 'osmo-eyebrow',
+} as const;
+
+export const OSMO_MOTION = {
+  ease: [0.625, 0.05, 0, 1] as const,
+  easeHover: [0.32, 0.72, 0, 1] as const,
+  easeExpo: [0.16, 1, 0.3, 1] as const,
+  durations: {
+    fast: 0.28,
+    default: 0.5,
+    enter: 0.8,
+    hero: 1.1,
+  },
+  stagger: {
+    text: 0.05,
+    card: 0.1,
+  },
+} as const;
+

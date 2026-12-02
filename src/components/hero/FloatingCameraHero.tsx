@@ -46,6 +46,7 @@ export function FloatingCameraHero({ theme }: FloatingCameraHeroProps) {
       ref={stageRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
+      data-cursor="Tilt Stage"
       className="relative w-full h-full min-h-[340px] sm:min-h-[420px] lg:min-h-[500px] flex flex-col items-center justify-center overflow-hidden rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] select-none shadow-[0_12px_32px_rgba(36,38,43,0.06)]"
     >
       {/* Subtle studio ambient glow matching theme */}

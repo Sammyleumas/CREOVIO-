@@ -381,13 +381,13 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
       <main className="mx-auto max-w-[1440px] p-5 sm:p-8 space-y-10">
         {/* Presentation Hero */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-          <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-[#E7E5DF] dark:border-white/10 bg-[#24262B] min-h-[280px] lg:min-h-[420px] flex items-center justify-center">
+          <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-[#E7E5DF] dark:border-white/10 bg-[#24262B] min-h-[280px] lg:min-h-[420px] max-h-[600px] p-3 sm:p-4 flex items-center justify-center">
             {selectedFile?.preview_url || data.project.cover_image_url ? (
               <img
                 src={selectedFile?.preview_url || data.project.cover_image_url}
                 alt={data.project.title}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
+                className="w-full h-auto max-h-[540px] object-contain rounded-xl"
               />
             ) : (
               <span className="text-[1.25rem] font-semibold text-[#DCE5F8]">

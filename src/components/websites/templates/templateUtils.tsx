@@ -170,6 +170,9 @@ interface SafeMediaImageProps {
   alt: string;
   className?: string;
   aspectClass?: string;
+  fitMode?: 'adaptive' | 'cover' | 'contain';
+  maxNaturalHeightClass?: string;
+  frameClassName?: string;
   labelFallback?: string;
 }
 
@@ -177,26 +180,47 @@ export function SafeMediaImage({
   src,
   fallbackSrc,
   alt,
-  className = 'w-full h-full object-cover',
+  className,
   aspectClass = '',
+  fitMode = 'adaptive',
+  maxNaturalHeightClass = 'max-h-[75vh]',
+  frameClassName = '',
   labelFallback,
 }: SafeMediaImageProps) {
   const [errored, setErrored] = useState(false);
   const activeSrc = !errored && src ? src : fallbackSrc;
+  const hasFixedAspect = Boolean(aspectClass);
 
   if (!activeSrc) {
     return (
       <div
-        className={`flex flex-col items-center justify-center gap-2 bg-black/5 dark:bg-white/5 text-current/60 p-6 text-center ${aspectClass}`}
+        className={`flex flex-col items-center justify-center gap-2 bg-black/5 dark:bg-white/5 text-current/60 p-6 text-center ${
+          aspectClass || 'min-h-[200px]'
+        } ${frameClassName}`}
       >
         <ImageOff className="w-6 h-6 opacity-50" />
-        <span className="text-[0.75rem] font-medium leading-[1.35]">{labelFallback || alt || 'Media preview'}</span>
+        <span className="text-[0.75rem] font-medium leading-[1.35]">
+          {labelFallback || alt || 'Media preview'}
+        </span>
       </div>
     );
   }
 
+  const resolvedImgClass =
+    className ||
+    (hasFixedAspect
+      ? fitMode === 'contain'
+        ? 'w-full h-full object-contain'
+        : 'w-full h-full object-cover'
+      : `w-full h-auto ${maxNaturalHeightClass} object-contain block mx-auto`);
+
+  const containerBg =
+    !hasFixedAspect || fitMode === 'contain'
+      ? 'bg-black/[0.03] dark:bg-white/[0.04] flex items-center justify-center'
+      : '';
+
   return (
-    <div className={`overflow-hidden ${aspectClass}`}>
+    <div className={`overflow-hidden ${aspectClass} ${containerBg} ${frameClassName}`}>
       <img
         src={activeSrc}
         alt={alt}
@@ -207,7 +231,7 @@ export function SafeMediaImage({
             setErrored(true);
           }
         }}
-        className={className}
+        className={resolvedImgClass}
       />
     </div>
   );

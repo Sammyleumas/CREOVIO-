@@ -1,6 +1,8 @@
+import { motion, useReducedMotion } from 'motion/react';
 import { Moon, Sun } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { BrandLogo } from '../common/BrandLogo';
+import { OSMO_MOTION } from '../../styles/tokens';
 import type { AppRoute } from './Navbar';
 
 interface FooterProps {
@@ -8,115 +10,143 @@ interface FooterProps {
   onOpenSetupGuide: () => void;
 }
 
+const CREOVIO_DISPLAY_LETTERS = [
+  { char: 'C', rotate: -24, y: 36 },
+  { char: 'R', rotate: -14, y: 20 },
+  { char: 'E', rotate: -6, y: 10 },
+  { char: 'O', rotate: 0, y: 4 },
+  { char: 'V', rotate: 6, y: 10 },
+  { char: 'I', rotate: 14, y: 20 },
+  { char: 'O', rotate: 24, y: 36 },
+] as const;
+
 export function Footer({ onNavigate, onOpenSetupGuide }: FooterProps) {
   const { theme, toggleTheme } = useAuth();
+  const prefersReduced = useReducedMotion();
 
   return (
-    <footer className="border-t border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#16181C] text-[#5B5F68] dark:text-[#C5C8CE] studio-transition">
-      <div className="mx-auto max-w-[1440px] px-6 py-12">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
-          <div className="space-y-3">
-            <BrandLogo size="md" />
-            <p className="text-[0.8125rem] font-normal text-[#5B5F68] dark:text-[#9397A1] leading-[1.5] max-w-xs">
-              Create boldly. Collaborate clearly. Deliver exceptionally. Bespoke client project
-              websites and zero-loss file delivery in one studio workspace.
+    <footer className="bg-[#151313] text-[#EAEAEA] border-t border-white/10 overflow-hidden">
+      <div className="mx-auto max-w-[1440px] px-5 sm:px-8 pt-16 sm:pt-20 pb-8">
+        <div className="grid grid-cols-1 gap-12 md:grid-cols-12">
+          {/* Studio Identity */}
+          <div className="md:col-span-5 space-y-5">
+            <BrandLogo size="md" surface="dark" />
+            <p className="font-osmo-sans text-[1rem] leading-[1.5] text-[#B8B8B8] max-w-sm">
+              Create boldly. Collaborate clearly. Deliver exceptionally. Turn studio exports into
+              bespoke client presentations and verified zero-loss handovers.
             </p>
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                className="inline-flex items-center gap-2 min-h-[44px] rounded-[4px] border border-white/15 bg-[#201D1D] px-4 py-2 font-osmo-mono text-[0.75rem] uppercase tracking-[0.04em] text-[#F4F4F4] hover:border-[#4D74EA] hover:text-[#9BB4FF] osmo-transition"
+              >
+                {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+                <span>{theme === 'dark' ? 'Switch to Light Canvas' : 'Switch to Dark Canvas'}</span>
+              </button>
+            </div>
           </div>
 
-          <div className="space-y-2.5 text-[0.875rem]">
-            <div className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">Platform</div>
-            <ul className="space-y-2 font-medium text-[#5B5F68] dark:text-[#9397A1]">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/', '#features')}
-                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
-                >
-                  Features
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/', '#templates')}
-                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
-                >
-                  Creative Templates
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/', '#delivery')}
-                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
-                >
-                  Original File Delivery
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/', '#pricing')}
-                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
-                >
-                  Pricing
-                </button>
-              </li>
-            </ul>
-          </div>
+          {/* Navigation Columns */}
+          <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-8">
+            <div className="space-y-4">
+              <div className="osmo-eyebrow text-[#817F7F]">Platform</div>
+              <ul className="space-y-1 font-osmo-display text-[1rem]">
+                {[
+                  { label: 'Workflow', hash: '#features' },
+                  { label: 'Templates', hash: '#templates' },
+                  { label: 'Zero-Loss Delivery', hash: '#delivery' },
+                  { label: 'Pricing', hash: '#pricing' },
+                ].map((item) => (
+                  <li key={item.label}>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('/', item.hash)}
+                      className="min-h-[40px] inline-flex items-center text-[#EAEAEA] hover:text-[#9BB4FF] osmo-transition"
+                    >
+                      {item.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
 
-          <div className="space-y-2.5 text-[0.875rem]">
-            <div className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">Access</div>
-            <ul className="space-y-2 font-medium text-[#5B5F68] dark:text-[#9397A1]">
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/auth')}
-                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
-                >
-                  Creator Sign In
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={() => onNavigate('/auth')}
-                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
-                >
-                  Create Studio Account
-                </button>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  onClick={onOpenSetupGuide}
-                  className="hover:text-[#315BDB] dark:hover:text-[#F6F3ED] studio-transition"
-                >
-                  Supabase &amp; Storage Guide
-                </button>
-              </li>
-            </ul>
-          </div>
+            <div className="space-y-4">
+              <div className="osmo-eyebrow text-[#817F7F]">Studio Access</div>
+              <ul className="space-y-1 font-osmo-display text-[1rem]">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/auth')}
+                    className="min-h-[40px] inline-flex items-center text-[#EAEAEA] hover:text-[#9BB4FF] osmo-transition"
+                  >
+                    Creator Sign In
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('/guest')}
+                    className="min-h-[40px] inline-flex items-center text-[#EAEAEA] hover:text-[#9BB4FF] osmo-transition"
+                  >
+                    Client Guest Link
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={onOpenSetupGuide}
+                    className="min-h-[40px] inline-flex items-center text-[#EAEAEA] hover:text-[#9BB4FF] osmo-transition"
+                  >
+                    Infrastructure Guide
+                  </button>
+                </li>
+              </ul>
+            </div>
 
-          <div className="space-y-3 text-[0.875rem]">
-            <div className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">Appearance</div>
-            <p className="text-[0.8125rem] font-normal text-[#5B5F68] dark:text-[#9397A1] leading-[1.5]">
-              Built on Supabase Auth, PostgreSQL RLS, private lossless storage, and Paystack.
-            </p>
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="inline-flex items-center gap-2 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#24262B] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] text-[#24262B] dark:text-[#F6F3ED] hover:border-[#315BDB]/50 studio-transition"
-            >
-              {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              <span>{theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
-            </button>
+            <div className="space-y-4 col-span-2 sm:col-span-1">
+              <div className="osmo-eyebrow text-[#817F7F]">Stack</div>
+              <ul className="space-y-2 font-osmo-mono text-[0.75rem] text-[#817F7F]">
+                <li>Supabase Vault RLS</li>
+                <li>TUS Resumable Upload</li>
+                <li>SHA-256 Checksums</li>
+                <li>Paystack Unlock Gates</li>
+              </ul>
+            </div>
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-t border-[#E7E5DF] dark:border-white/10 pt-6 text-[0.75rem] font-medium text-[#727680] dark:text-[#9397A1] tabular-nums">
-          <span>&copy; {new Date().getFullYear()} CREOVIO. All rights reserved.</span>
-          <span>Create boldly &middot; Collaborate clearly &middot; Deliver exceptionally</span>
+        {/* Legal Strip */}
+        <div className="mt-14 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-osmo-mono text-[0.75rem] text-[#817F7F] tabular-nums">
+          <span>&copy; {new Date().getFullYear()} CREOVIO STUDIO PLATFORM</span>
+          <span>RAW · PRORES · PSD · VECTOR · ZIP HANDOVER</span>
+        </div>
+
+        {/* Osmo Signature Oversized Architectural Footer Wordmark Unfold */}
+        <div
+          aria-hidden="true"
+          className="mt-10 sm:mt-14 pt-4 select-none flex items-end justify-between w-full overflow-hidden"
+        >
+          {CREOVIO_DISPLAY_LETTERS.map((letter, idx) => (
+            <motion.span
+              key={`${letter.char}-${idx}`}
+              initial={
+                prefersReduced
+                  ? false
+                  : { rotate: letter.rotate, y: letter.y, opacity: 0.35 }
+              }
+              whileInView={{ rotate: 0, y: 0, opacity: 1 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{
+                duration: prefersReduced ? 0 : 0.85,
+                ease: OSMO_MOTION.easeExpo,
+                delay: idx * 0.04,
+              }}
+              className="font-osmo-display font-extrabold text-[clamp(3.25rem,17.5vw,16.5rem)] leading-[0.82] tracking-[-0.06em] text-[#2A2727] hover:text-[#315BDB] osmo-transition"
+            >
+              {letter.char}
+            </motion.span>
+          ))}
         </div>
       </div>
     </footer>

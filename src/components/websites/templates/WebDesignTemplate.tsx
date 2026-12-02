@@ -21,6 +21,7 @@ import {
   SafeMediaImage,
   buildThemeSurfaceProps,
   formatBytesCompact,
+  getAspectRatioClass,
   getContainerWidthClass,
   getGridColsClass,
   getSectionPaddingClass,
@@ -54,6 +55,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
   const padClass = getSectionPaddingClass(layout_settings.sectionSpacing);
 
   const [deviceFrame, setDeviceFrame] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [activeScreenshotIdx, setActiveScreenshotIdx] = useState(0);
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
@@ -160,13 +162,19 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                       )}
                     </div>
 
-                    <div className="rounded-2xl overflow-hidden border border-current/15 bg-[#16181C] aspect-[16/9] max-h-[540px]">
-                      <SafeMediaImage
-                        src={screenshots[0]?.url || project.cover_image_url}
-                        fallbackSrc="/src/assets/images/showcase_web_product_1795864090951.jpg"
-                        alt={String(content.headline || payload.website_title)}
-                        className="w-full h-full object-cover"
-                      />
+                    <div className="rounded-2xl overflow-hidden border border-current/15 bg-[#16181C] shadow-lg">
+                      <div className="h-8 bg-[#1E2025] px-4 flex items-center justify-between text-[0.75rem] font-medium text-[#9397A1] border-b border-white/10">
+                        <span className="truncate">{screenshots[0]?.title || payload.website_title}</span>
+                        <span className="shrink-0 opacity-75">Scrollable UI Preview</span>
+                      </div>
+                      <div className="max-h-[620px] overflow-y-auto bg-[#16181C]">
+                        <SafeMediaImage
+                          src={screenshots[0]?.url || project.cover_image_url}
+                          fallbackSrc="/src/assets/images/showcase_web_product_1795864090951.jpg"
+                          alt={String(content.headline || payload.website_title)}
+                          className="w-full h-auto block"
+                        />
+                      </div>
                     </div>
                   </div>
                 </section>
@@ -195,7 +203,8 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
             }
 
             if (section.section_type === 'device_mockups') {
-              const activeScreenshot = screenshots[0];
+              const safeIdx = activeScreenshotIdx < screenshots.length ? activeScreenshotIdx : 0;
+              const activeScreenshot = screenshots[safeIdx] || screenshots[0];
               const frameWidthClass =
                 deviceFrame === 'mobile'
                   ? 'max-w-[360px]'
@@ -245,27 +254,47 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-current/10 bg-black/[0.03] p-6 sm:p-10 flex justify-center">
+                    {screenshots.length > 1 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        {screenshots.map((shot, sIdx) => (
+                          <button
+                            key={shot.id}
+                            type="button"
+                            onClick={() => setActiveScreenshotIdx(sIdx)}
+                            className={`px-3 py-1.5 rounded-lg border text-[0.75rem] font-medium leading-[1.25] transition-colors truncate max-w-[200px] ${
+                              sIdx === safeIdx
+                                ? 'border-current bg-current/10 font-semibold'
+                                : 'border-current/15 opacity-70 hover:opacity-100'
+                            }`}
+                          >
+                            {shot.title}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    <div className="rounded-2xl border border-current/10 bg-black/[0.03] p-4 sm:p-8 flex justify-center">
                       <div
                         className={`w-full ${frameWidthClass} transition-all duration-300 rounded-2xl border-4 border-[#24262B] bg-[#16181C] overflow-hidden shadow-xl`}
                       >
                         <div className="h-7 bg-[#1E2025] px-3 flex items-center justify-between text-[0.75rem] font-medium leading-[1.35] text-[#9397A1] tabular-nums">
-                          <span>Staging Viewport</span>
-                          <span>
+                          <span className="truncate">{activeScreenshot?.title || 'Staging Viewport'}</span>
+                          <span className="shrink-0">
                             {deviceFrame === 'desktop'
-                              ? '1440 × 900'
+                              ? '1440px · Scroll'
                               : deviceFrame === 'tablet'
-                                ? '768 × 1024'
-                                : '390 × 844'}
+                                ? '768px · Scroll'
+                                : '390px · Scroll'}
                           </span>
                         </div>
-                        <SafeMediaImage
-                          src={activeScreenshot?.url}
-                          fallbackSrc="/src/assets/images/showcase_web_product_1795864090951.jpg"
-                          alt={`${deviceFrame} viewport preview`}
-                          aspectClass={deviceFrame === 'mobile' ? 'aspect-[9/16]' : 'aspect-[16/10]'}
-                          className="w-full h-full object-cover"
-                        />
+                        <div className="max-h-[560px] overflow-y-auto bg-[#16181C]">
+                          <SafeMediaImage
+                            src={activeScreenshot?.url}
+                            fallbackSrc="/src/assets/images/showcase_web_product_1795864090951.jpg"
+                            alt={`${deviceFrame} viewport preview`}
+                            className="w-full h-auto block"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -345,36 +374,45 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                       )}
                     </div>
 
-                    <div className={`grid ${colsClass} gap-6`}>
-                      {screenshots.map((shot, idx) => (
-                        <button
-                          key={shot.id}
-                          type="button"
-                          onClick={() => setLightboxIdx(idx)}
-                          style={themeFx.surfaceStyle}
-                          className="rounded-xl border border-current/10 overflow-hidden text-left group"
-                        >
-                          <div className="relative overflow-hidden">
-                            <SafeMediaImage
-                              src={shot.url}
-                              alt={shot.title}
-                              aspectClass="aspect-[16/10]"
-                              className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                            />
-                            <span className="absolute top-2.5 right-2.5 p-1.5 rounded bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                              <Maximize2 className="w-3.5 h-3.5" />
-                            </span>
-                          </div>
-                          <div className="p-4">
-                            <div className="text-[1rem] font-semibold leading-[1.35] truncate">{shot.title}</div>
-                            {shot.caption && (
-                              <div className="text-[0.8125rem] font-normal leading-[1.5] opacity-65 truncate mt-0.5">
-                                {shot.caption}
-                              </div>
-                            )}
-                          </div>
-                        </button>
-                      ))}
+                    <div className={`grid ${colsClass} gap-6 items-start`}>
+                      {screenshots.map((shot, idx) => {
+                        const shotAspect = getAspectRatioClass(layout_settings.imageAspectRatio);
+                        return (
+                          <button
+                            key={shot.id}
+                            type="button"
+                            onClick={() => setLightboxIdx(idx)}
+                            style={themeFx.surfaceStyle}
+                            className="rounded-xl border border-current/10 overflow-hidden text-left group flex flex-col w-full"
+                          >
+                            <div className="relative w-full overflow-hidden">
+                              <SafeMediaImage
+                                src={shot.url}
+                                alt={shot.title}
+                                aspectClass={shotAspect}
+                                fitMode={shotAspect ? 'cover' : 'adaptive'}
+                                maxNaturalHeightClass="max-h-[460px]"
+                                className={
+                                  shotAspect
+                                    ? 'w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500'
+                                    : 'w-full h-auto max-h-[460px] object-contain block mx-auto group-hover:scale-[1.02] transition-transform duration-500'
+                                }
+                              />
+                              <span className="absolute top-2.5 right-2.5 p-1.5 rounded bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Maximize2 className="w-3.5 h-3.5" />
+                              </span>
+                            </div>
+                            <div className="p-4 border-t border-current/10 w-full">
+                              <div className="text-[1rem] font-semibold leading-[1.35] truncate">{shot.title}</div>
+                              {shot.caption && (
+                                <div className="text-[0.8125rem] font-normal leading-[1.5] opacity-65 truncate mt-0.5">
+                                  {shot.caption}
+                                </div>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </section>

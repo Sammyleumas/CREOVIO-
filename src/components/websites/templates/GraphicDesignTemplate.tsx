@@ -137,11 +137,12 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                       </p>
                     </div>
                     <div className="lg:col-span-6">
-                      <div className="rounded-2xl overflow-hidden border border-current/15 aspect-[4/3]">
+                      <div className="rounded-2xl overflow-hidden border border-current/15 bg-black/[0.03] dark:bg-white/[0.04]">
                         <SafeMediaImage
                           src={heroImageUrl}
                           alt={String(content.headline || payload.website_title)}
-                          className="w-full h-full object-cover"
+                          fitMode="adaptive"
+                          maxNaturalHeightClass="max-h-[560px]"
                         />
                       </div>
                     </div>
@@ -185,7 +186,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                 activeCategory === 'All Works' ? true : g.category === activeCategory
               );
               const colsClass = getGridColsClass(layout_settings.columns);
-              const aspectClass = getAspectRatioClass(layout_settings.imageAspectRatio) || 'aspect-[4/3]';
+              const aspectClass = getAspectRatioClass(layout_settings.imageAspectRatio);
 
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
@@ -212,7 +213,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                       </div>
                     </div>
 
-                    <div className={`grid ${colsClass} gap-6`}>
+                    <div className={`grid ${colsClass} gap-6 items-start`}>
                       {filtered.map((item) => {
                         const globalIdx = galleryRecords.findIndex((g) => g.id === item.id);
                         return (
@@ -221,20 +222,26 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                             type="button"
                             onClick={() => setLightboxIdx(globalIdx >= 0 ? globalIdx : 0)}
                             style={themeFx.surfaceStyle}
-                            className="rounded-xl border border-current/10 overflow-hidden text-left group"
+                            className="rounded-xl border border-current/10 overflow-hidden text-left group flex flex-col w-full"
                           >
-                            <div className="relative overflow-hidden">
+                            <div className="relative w-full overflow-hidden">
                               <SafeMediaImage
                                 src={item.url}
                                 alt={item.title}
                                 aspectClass={aspectClass}
-                                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                                fitMode={aspectClass ? 'cover' : 'adaptive'}
+                                maxNaturalHeightClass="max-h-[460px]"
+                                className={
+                                  aspectClass
+                                    ? 'w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500'
+                                    : 'w-full h-auto max-h-[460px] object-contain block mx-auto group-hover:scale-[1.02] transition-transform duration-500'
+                                }
                               />
                               <span className="absolute top-3 right-3 p-1.5 rounded bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
                                 <Maximize2 className="w-3.5 h-3.5" />
                               </span>
                             </div>
-                            <div className="p-4 space-y-1">
+                            <div className="p-4 space-y-1 border-t border-current/10 w-full">
                               <div className="text-[1rem] font-semibold leading-[1.35] truncate">{item.title}</div>
                               <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">{item.category}</div>
                             </div>
@@ -272,22 +279,28 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                       </h2>
                       <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">{String(content.body || '')}</p>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                      {displayMocks.map((mock) => (
-                        <div
-                          key={mock.id}
-                          style={themeFx.surfaceStyle}
-                          className="rounded-2xl border border-current/10 overflow-hidden"
-                        >
-                          <SafeMediaImage
-                            src={mock.url}
-                            alt={mock.title}
-                            aspectClass="aspect-[16/10]"
-                            className="w-full h-full object-cover"
-                          />
-                          <div className="p-4 text-[1rem] font-semibold leading-[1.35]">{mock.title}</div>
-                        </div>
-                      ))}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                      {displayMocks.map((mock) => {
+                        const mockAspect = getAspectRatioClass(layout_settings.imageAspectRatio);
+                        return (
+                          <div
+                            key={mock.id}
+                            style={themeFx.surfaceStyle}
+                            className="rounded-2xl border border-current/10 overflow-hidden"
+                          >
+                            <SafeMediaImage
+                              src={mock.url}
+                              alt={mock.title}
+                              aspectClass={mockAspect}
+                              fitMode={mockAspect ? 'cover' : 'adaptive'}
+                              maxNaturalHeightClass="max-h-[520px]"
+                            />
+                            <div className="p-4 text-[1rem] font-semibold leading-[1.35] border-t border-current/10">
+                              {mock.title}
+                            </div>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </section>
@@ -321,16 +334,16 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                       </div>
                     </div>
 
-                    <div className="relative rounded-2xl overflow-hidden border border-current/15 aspect-[16/9] max-h-[520px] select-none bg-[#16181C]">
-                      {/* After Layer (Full Background) */}
+                    <div className="relative rounded-2xl overflow-hidden border border-current/15 select-none bg-[#16181C]">
+                      {/* After Layer drives natural container height so posters & landscape designs both fit uncropped */}
                       <img
                         src={afterUrl}
                         alt={String(content.afterLabel || 'Final design')}
                         referrerPolicy="no-referrer"
-                        className="absolute inset-0 w-full h-full object-cover"
+                        className="block w-full h-auto max-h-[660px] object-contain mx-auto"
                       />
 
-                      {/* Before Layer (Clipped Left) */}
+                      {/* Before Layer (Clipped Left, identically fitted) */}
                       <div
                         className="absolute inset-0 overflow-hidden border-r-2 border-[#315BDB]"
                         style={{ clipPath: `inset(0 ${100 - sliderPercent}% 0 0)` }}
@@ -339,7 +352,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                           src={beforeUrl}
                           alt={String(content.beforeLabel || 'Before design')}
                           referrerPolicy="no-referrer"
-                          className={`w-full h-full object-cover ${
+                          className={`w-full h-full object-contain ${
                             usingSampleDesaturate ? 'grayscale contrast-75 brightness-95' : ''
                           }`}
                         />

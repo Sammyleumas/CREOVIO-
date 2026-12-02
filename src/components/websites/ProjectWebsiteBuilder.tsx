@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   ArrowDown,
@@ -6,6 +6,8 @@ import {
   ArrowUp,
   Check,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Copy,
   ExternalLink,
   Eye,
@@ -17,6 +19,7 @@ import {
   Layers,
   LayoutTemplate,
   Link2,
+  Loader2,
   Maximize2,
   Monitor,
   Palette,
@@ -29,7 +32,9 @@ import {
   Sparkles,
   Tablet,
   Trash2,
+  Upload,
   Video,
+  Wand2,
   X,
 } from 'lucide-react';
 import type {
@@ -37,6 +42,7 @@ import type {
   FileFolderRecord,
   ProjectFileRecord,
   ProjectRecord,
+  UploadQueueItem,
 } from '../../types/database';
 import type {
   ProjectWebsiteRecord,
@@ -73,7 +79,8 @@ import {
   switchProjectWebsiteTemplate,
   unpublishProjectWebsite,
 } from '../../lib/websiteApi';
-import { fetchProjectFiles } from '../../lib/storageApi';
+import { fetchProjectFiles, fetchSignedPreviewUrl } from '../../lib/storageApi';
+import { createInitialQueueItem, executeQueuedFileUpload } from '../../lib/fileUploadEngine';
 import { ProjectWebsiteRenderer } from './ProjectWebsiteRenderer';
 import { WebsiteSectionEditor } from './WebsiteSectionEditor';
 import { ConfirmDialog } from '../common/ConfirmDialog';
@@ -118,6 +125,68 @@ const MEDIA_ROLE_OPTIONS: Array<{ value: WebsiteMediaRole; label: string }> = [
   { value: 'handover_doc', label: 'Handover / Spec Document' },
   { value: 'social_og', label: 'Social Share Image (OG)' },
 ];
+
+function resolveSmartMediaRole(
+  file: Pick<ProjectFileRecord, 'original_filename' | 'display_name' | 'mime_type' | 'file_extension' | 'file_category'>,
+  templateType: WebsiteTemplateType,
+  existingRoles: Set<WebsiteMediaRole>
+): WebsiteMediaRole {
+  const mime = (file.mime_type || '').toLowerCase();
+  const ext = (file.file_extension || '').toLowerCase();
+  const name = `${file.display_name || ''} ${file.original_filename || ''}`.toLowerCase();
+
+  if (mime.startsWith('video/') || file.file_category === 'videography') {
+    return 'video';
+  }
+  if (mime === 'application/pdf' || ['pdf', 'doc', 'docx'].includes(ext)) {
+    return templateType === 'brand_identity' ? 'brand_guideline' : 'handover_doc';
+  }
+
+  const isImage =
+    mime.startsWith('image/') ||
+    ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'svg'].includes(ext);
+  if (!isImage) {
+    return 'handover_doc';
+  }
+
+  if (name.includes('before')) return 'before_image';
+  if (name.includes('after')) return 'after_image';
+  if (name.includes('bts') || name.includes('behind')) return 'bts';
+
+  if (templateType === 'brand_identity') {
+    if (name.includes('logo') || name.includes('wordmark')) {
+      if (!existingRoles.has('logo_primary')) return 'logo_primary';
+      if (!existingRoles.has('logo_secondary')) return 'logo_secondary';
+      return 'brand_mark';
+    }
+    if (name.includes('mark') || name.includes('icon') || name.includes('monogram')) {
+      return 'brand_mark';
+    }
+    if (name.includes('pattern')) return 'brand_pattern';
+    if (!existingRoles.has('logo_primary')) return 'logo_primary';
+    return 'mockup';
+  }
+
+  if (templateType === 'videography') {
+    if (!existingRoles.has('poster')) return 'poster';
+    return 'bts';
+  }
+
+  if (templateType === 'web_design_dev') {
+    if (!existingRoles.has('hero')) return 'hero';
+    return 'screenshot';
+  }
+
+  if (templateType === 'graphic_design') {
+    if (name.includes('mockup') || name.includes('mock')) return 'mockup';
+    if (!existingRoles.has('hero')) return 'hero';
+    return 'gallery';
+  }
+
+  // photography default
+  if (!existingRoles.has('hero')) return 'hero';
+  return 'gallery';
+}
 
 export function ProjectWebsiteBuilder({
   project,
@@ -201,6 +270,11 @@ export function ProjectWebsiteBuilder({
   const [selectedRole, setSelectedRole] = useState<WebsiteMediaRole>('gallery');
   const [selectedSectionBind, setSelectedSectionBind] = useState<string>('');
   const [attachCaption, setAttachCaption] = useState('');
+  const [showAdvancedBinding, setShowAdvancedBinding] = useState(false);
+  const [vaultThumbnails, setVaultThumbnails] = useState<Record<string, string>>({});
+  const [quickUploads, setQuickUploads] = useState<UploadQueueItem[]>([]);
+  const [autoAttaching, setAutoAttaching] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Preview state
   const [previewDevice, setPreviewDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
@@ -278,6 +352,46 @@ export function ProjectWebsiteBuilder({
     void loadVaultFiles();
   }, [loadVaultFiles, loadWebsiteBundle]);
 
+  const smartAttachFiles = useCallback(
+    async (
+      filesToAttach: ProjectFileRecord[],
+      templateType: WebsiteTemplateType,
+      existingMediaList: WebsiteMediaRecord[]
+    ): Promise<WebsiteMediaRecord[]> => {
+      const existingFileIds = new Set(existingMediaList.map((m) => m.file_id));
+      const existingRoles = new Set<WebsiteMediaRole>(
+        existingMediaList.map((m) => m.media_role)
+      );
+      const newlyAttached: WebsiteMediaRecord[] = [];
+
+      for (const file of filesToAttach) {
+        if (existingFileIds.has(file.id)) continue;
+        const mime = (file.mime_type || '').toLowerCase();
+        const ext = (file.file_extension || '').toLowerCase();
+        const isVisualOrVideoOrPdf =
+          mime.startsWith('image/') ||
+          mime.startsWith('video/') ||
+          mime === 'application/pdf' ||
+          ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'svg', 'mp4', 'webm', 'mov', 'pdf'].includes(ext);
+        if (!isVisualOrVideoOrPdf) continue;
+
+        const role = resolveSmartMediaRole(file, templateType, existingRoles);
+        const res = await attachWebsiteMedia(accessToken, project.id, {
+          fileId: file.id,
+          mediaRole: role,
+          sectionId: null,
+        });
+        if (res.mediaItem) {
+          existingFileIds.add(file.id);
+          existingRoles.add(role);
+          newlyAttached.push(res.mediaItem);
+        }
+      }
+      return newlyAttached;
+    },
+    [accessToken, project.id]
+  );
+
   const handleInitializeWebsite = async (chosenTemplate: WebsiteTemplateType) => {
     setSaving(true);
     setErrorMsg(null);
@@ -315,7 +429,27 @@ export function ProjectWebsiteBuilder({
       }
 
       hydrateFromBundle(res.data);
-      setInfoMsg(`Initialized "${blueprint.name}" draft for ${project.title}.`);
+
+      // Automatically populate the template with uploaded project work so it works out of the box
+      const existingMedia = res.data.media || [];
+      let attachedCount = 0;
+      if (projectFiles.length > 0 && existingMedia.length === 0) {
+        const added = await smartAttachFiles(
+          projectFiles.slice(0, 12),
+          chosenTemplate,
+          existingMedia
+        );
+        if (added.length > 0) {
+          setMedia((prev) => [...prev, ...added]);
+          attachedCount = added.length;
+        }
+      }
+
+      setInfoMsg(
+        attachedCount > 0
+          ? `Created "${blueprint.name}" and automatically connected ${attachedCount} uploaded file${attachedCount === 1 ? '' : 's'} to fit your work.`
+          : `Initialized "${blueprint.name}" draft for ${project.title}.`
+      );
       setActivePanel('overview');
       onWebsiteUpdated?.();
     } finally {
@@ -432,15 +566,19 @@ export function ProjectWebsiteBuilder({
     });
   };
 
-  const handleAttachProjectFile = async (fileId: string) => {
+  const handleAttachProjectFile = async (
+    fileId: string,
+    overrideRole?: WebsiteMediaRole
+  ) => {
     setSaving(true);
     setErrorMsg(null);
     setInfoMsg(null);
     try {
+      const roleToUse = overrideRole || selectedRole;
       const res = await attachWebsiteMedia(accessToken, project.id, {
         fileId,
-        mediaRole: selectedRole,
-        sectionId: selectedSectionBind || null,
+        mediaRole: roleToUse,
+        sectionId: overrideRole ? null : selectedSectionBind || null,
         caption: attachCaption.trim() || undefined,
       });
       if (res.error || !res.mediaItem) {
@@ -449,9 +587,90 @@ export function ProjectWebsiteBuilder({
       }
       setMedia((prev) => [...prev, res.mediaItem!]);
       setAttachCaption('');
-      setInfoMsg(`Attached file as "${selectedRole.replace(/_/g, ' ')}" without altering original.`);
+      setInfoMsg(
+        `Added work as "${roleToUse.replace(/_/g, ' ')}" (original remains untouched).`
+      );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleAutoAttachAllUnlinked = async () => {
+    if (!website) return;
+    setAutoAttaching(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const attachedIds = new Set(media.map((m) => m.file_id));
+      const candidates = projectFiles.filter((f) => !attachedIds.has(f.id)).slice(0, 16);
+      if (candidates.length === 0) {
+        setInfoMsg('All eligible project files are already linked to this website.');
+        return;
+      }
+      const added = await smartAttachFiles(candidates, website.template_type, media);
+      if (added.length > 0) {
+        setMedia((prev) => [...prev, ...added]);
+        setInfoMsg(
+          `Automatically matched and placed ${added.length} uploaded file${added.length === 1 ? '' : 's'} into the template.`
+        );
+      } else {
+        setInfoMsg('No eligible image, video, or PDF files found to auto-attach.');
+      }
+    } finally {
+      setAutoAttaching(false);
+    }
+  };
+
+  const handleQuickUploadFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0 || !website) return;
+    const files = Array.from(fileList);
+    setErrorMsg(null);
+    setInfoMsg(null);
+
+    const newItems = files.map((file) =>
+      createInitialQueueItem({
+        file,
+        projectId: project.id,
+        workspaceId: project.workspace_id,
+        folderId: null,
+      })
+    );
+    setQuickUploads((prev) => [...newItems, ...prev]);
+
+    const uploadedFileIds: string[] = [];
+    for (const item of newItems) {
+      const controller = new AbortController();
+      let resolvedFileId: string | null = null;
+      await executeQueuedFileUpload(item, {
+        accessToken,
+        abortController: controller,
+        onUpdate: (localId, patch) => {
+          if (patch.fileId) resolvedFileId = patch.fileId;
+          setQuickUploads((prev) =>
+            prev.map((q) => (q.localId === localId ? { ...q, ...patch } : q))
+          );
+        },
+        onCompleted: () => {
+          if (resolvedFileId) uploadedFileIds.push(resolvedFileId);
+        },
+      });
+    }
+
+    const vaultRes = await fetchProjectFiles(accessToken, project.id);
+    if (vaultRes.data) {
+      const latestFiles = vaultRes.data.files || [];
+      setProjectFiles(latestFiles);
+      setProjectFolders(vaultRes.data.folders || []);
+      const uploadedRecords = latestFiles.filter((f) => uploadedFileIds.includes(f.id));
+      if (uploadedRecords.length > 0) {
+        const added = await smartAttachFiles(uploadedRecords, website.template_type, media);
+        if (added.length > 0) {
+          setMedia((prev) => [...prev, ...added]);
+          setInfoMsg(
+            `Uploaded and placed ${added.length} file${added.length === 1 ? '' : 's'} into your template.`
+          );
+        }
+      }
     }
   };
 
@@ -672,6 +891,69 @@ export function ProjectWebsiteBuilder({
       return true;
     });
   }, [mediaCategoryFilter, mediaFolderFilter, mediaSearch, projectFiles]);
+
+  // Preload visual thumbnails for image files when browsing Media Library
+  useEffect(() => {
+    if (activePanel !== 'media') return;
+    let cancelled = false;
+
+    const alreadySigned: Record<string, string> = {};
+    for (const m of media) {
+      if (m.file_id && m.file?.preview_url) {
+        alreadySigned[m.file_id] = m.file.preview_url;
+      }
+    }
+
+    const toFetch = filteredVaultFiles
+      .filter((f) => {
+        const mime = (f.mime_type || '').toLowerCase();
+        const ext = (f.file_extension || '').toLowerCase();
+        const isImg =
+          mime.startsWith('image/') ||
+          ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'svg'].includes(ext);
+        return isImg && !alreadySigned[f.id] && !vaultThumbnails[f.id];
+      })
+      .slice(0, 18);
+
+    if (Object.keys(alreadySigned).length > 0) {
+      setVaultThumbnails((prev) => ({ ...alreadySigned, ...prev }));
+    }
+    if (toFetch.length === 0) return;
+
+    void (async () => {
+      const updates: Record<string, string> = {};
+      await Promise.all(
+        toFetch.map(async (f) => {
+          const res = await fetchSignedPreviewUrl(accessToken, f.id);
+          if (res.data?.previewable && res.data.url) {
+            updates[f.id] = res.data.url;
+          }
+        })
+      );
+      if (!cancelled && Object.keys(updates).length > 0) {
+        setVaultThumbnails((prev) => ({ ...prev, ...updates }));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [accessToken, activePanel, filteredVaultFiles, media, vaultThumbnails]);
+
+  const unattachedVaultCount = useMemo(() => {
+    const attachedIds = new Set(media.map((m) => m.file_id));
+    return projectFiles.filter((f) => {
+      if (attachedIds.has(f.id)) return false;
+      const mime = (f.mime_type || '').toLowerCase();
+      const ext = (f.file_extension || '').toLowerCase();
+      return (
+        mime.startsWith('image/') ||
+        mime.startsWith('video/') ||
+        mime === 'application/pdf' ||
+        ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'svg', 'mp4', 'webm', 'mov', 'pdf'].includes(ext)
+      );
+    }).length;
+  }, [media, projectFiles]);
 
   const publicUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/p/${slug}`;
   const isPublished = website?.website_status === 'published';
@@ -997,6 +1279,43 @@ export function ProjectWebsiteBuilder({
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     )}
+                  </div>
+                </div>
+
+                {/* Quick Actions: Attach Work & Fit Mode */}
+                <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-0.5">
+                    <div className="text-[0.875rem] font-semibold leading-[1.35]">
+                      Quick Picture &amp; Media Setup
+                    </div>
+                    <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
+                      {unattachedVaultCount > 0
+                        ? `${unattachedVaultCount} project file${unattachedVaultCount === 1 ? '' : 's'} ready to auto-place into this template at full uncropped dimensions.`
+                        : 'Upload pictures directly or adjust how your uploaded work fits inside sections.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {unattachedVaultCount > 0 && (
+                      <button
+                        type="button"
+                        disabled={autoAttaching || saving}
+                        onClick={handleAutoAttachAllUnlinked}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#315BDB] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] whitespace-nowrap disabled:opacity-50"
+                      >
+                        <Wand2 className="w-3.5 h-3.5" />
+                        <span>
+                          {autoAttaching ? 'Linking...' : `Auto-Attach Work (${unattachedVaultCount})`}
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setActivePanel('media')}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] whitespace-nowrap hover:border-[#315BDB]"
+                    >
+                      <ImageIcon className="w-3.5 h-3.5" />
+                      <span>Upload &amp; Manage Pictures</span>
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1589,30 +1908,157 @@ export function ProjectWebsiteBuilder({
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">
-                      Media Library &amp; Vault File Linker
+                      Pictures &amp; Media Library
                     </h2>
                     <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] mt-1">
-                      Attach existing deliverables from your private Supabase Storage vault (<code className="font-mono">creovio-files</code>). Previews use short-lived signed URLs without modifying originals.
+                      Upload new pictures directly or pick from your project vault. Templates automatically fit each image&apos;s natural proportions without cropping.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={loadVaultFiles}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] hover:bg-[#E7E5DF]/40 dark:hover:bg-white/5 transition-colors whitespace-nowrap shrink-0"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>Refresh Vault</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {unattachedVaultCount > 0 && (
+                      <button
+                        type="button"
+                        disabled={autoAttaching || saving}
+                        onClick={handleAutoAttachAllUnlinked}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#315BDB] hover:bg-[#274BB8] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] text-white transition-colors whitespace-nowrap disabled:opacity-50"
+                      >
+                        <Wand2 className="w-3.5 h-3.5" />
+                        <span>
+                          {autoAttaching ? 'Auto-Attaching...' : `Auto-Attach All (${unattachedVaultCount})`}
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={loadVaultFiles}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 px-3 py-2 text-[0.875rem] font-semibold leading-[1.2] hover:bg-[#E7E5DF]/40 dark:hover:bg-white/5 transition-colors whitespace-nowrap"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" />
+                      <span>Refresh</span>
+                    </button>
+                  </div>
                 </div>
+
+                {/* Quick Framing & Direct Picture Upload Bar */}
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+                  <div className="md:col-span-7 rounded-xl border border-dashed border-[#315BDB]/45 bg-[#315BDB]/[0.04] dark:bg-[#315BDB]/10 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-0.5">
+                      <div className="text-[0.875rem] font-semibold leading-[1.35]">
+                        Upload Pictures or Reels Directly
+                      </div>
+                      <p className="text-[0.75rem] font-normal leading-[1.45] text-[#5B5F68] dark:text-[#9397A1]">
+                        Files save bit-identical to your vault and appear in this template automatically.
+                      </p>
+                    </div>
+                    <div className="shrink-0">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        multiple
+                        accept="image/*,video/*,.pdf"
+                        onChange={(e) => {
+                          void handleQuickUploadFiles(e.target.files);
+                          e.target.value = '';
+                        }}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#315BDB] hover:bg-[#274BB8] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] text-white transition-colors whitespace-nowrap"
+                      >
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>Upload Work</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="md:col-span-5 rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 flex flex-col justify-between gap-2.5">
+                    <div className="text-[0.75rem] font-semibold leading-[1.35]">
+                      Picture Framing
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] p-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLayoutSettings((p) => ({
+                            ...p,
+                            imageAspectRatio: 'auto',
+                          }))
+                        }
+                        className={`rounded-md px-2.5 py-1.5 text-[0.75rem] font-semibold leading-[1.2] transition-colors ${
+                          layoutSettings.imageAspectRatio === 'auto'
+                            ? 'bg-[#315BDB] text-white'
+                            : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:bg-black/5 dark:hover:bg-white/5'
+                        }`}
+                      >
+                        Fit Original (No Crop)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLayoutSettings((p) => ({
+                            ...p,
+                            imageAspectRatio: '4:3',
+                          }))
+                        }
+                        className={`rounded-md px-2.5 py-1.5 text-[0.75rem] font-semibold leading-[1.2] transition-colors ${
+                          layoutSettings.imageAspectRatio !== 'auto'
+                            ? 'bg-[#315BDB] text-white'
+                            : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:bg-black/5 dark:hover:bg-white/5'
+                        }`}
+                      >
+                        Uniform Grid ({layoutSettings.imageAspectRatio === 'auto' ? '4:3' : layoutSettings.imageAspectRatio})
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Live Direct Upload Progress */}
+                {quickUploads.length > 0 && (
+                  <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-3 space-y-2">
+                    <div className="flex items-center justify-between text-[0.75rem] font-semibold">
+                      <span>Direct Uploads ({quickUploads.length})</span>
+                      {quickUploads.every((q) => q.status === 'completed' || q.status === 'failed') && (
+                        <button
+                          type="button"
+                          onClick={() => setQuickUploads([])}
+                          className="text-[#5B5F68] hover:text-[#24262B] dark:hover:text-white"
+                        >
+                          Clear
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-1.5">
+                      {quickUploads.map((q) => (
+                        <div key={q.localId} className="flex items-center justify-between gap-3 text-[0.75rem]">
+                          <span className="truncate">{q.file.name}</span>
+                          <span className="shrink-0 tabular-nums font-medium text-[#315BDB] dark:text-[#7D9CF4]">
+                            {q.status === 'completed'
+                              ? 'Attached'
+                              : q.status === 'failed'
+                                ? q.errorMessage || 'Failed'
+                                : (
+                                  <span className="inline-flex items-center gap-1">
+                                    <Loader2 className="w-3 h-3 animate-spin" />
+                                    {q.status} ({q.uploadProgress}%)
+                                  </span>
+                                )}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Linked Media Summary */}
                 <div className="space-y-3">
                   <div className="text-[0.8125rem] font-semibold leading-[1.35] tabular-nums">
-                    Currently Linked to Website ({media.length})
+                    Active in This Website ({media.length})
                   </div>
                   {media.length === 0 ? (
                     <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
-                      No vault files attached yet. Select files from your project vault below to assign them to Hero, Gallery, Video, Logo, Mockup, or Handover roles.
+                      No files attached yet. Upload pictures above or click a 1-click button on any project file below.
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1623,14 +2069,16 @@ export function ProjectWebsiteBuilder({
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             {m.file?.preview_url && (m.file.mime_type || '').startsWith('image/') ? (
-                              <img
-                                src={m.file.preview_url}
-                                alt={m.file.display_name}
-                                referrerPolicy="no-referrer"
-                                className="w-12 h-10 rounded object-cover border border-[#E7E5DF] dark:border-white/10 shrink-0"
-                              />
+                              <div className="w-14 h-12 rounded bg-[#16181C]/5 dark:bg-white/5 border border-[#E7E5DF] dark:border-white/10 shrink-0 flex items-center justify-center overflow-hidden">
+                                <img
+                                  src={m.file.preview_url}
+                                  alt={m.file.display_name}
+                                  referrerPolicy="no-referrer"
+                                  className="max-w-full max-h-full object-contain"
+                                />
+                              </div>
                             ) : (
-                              <div className="w-12 h-10 rounded bg-[#F6F3ED] dark:bg-[#16181C] flex items-center justify-center shrink-0">
+                              <div className="w-14 h-12 rounded bg-[#F6F3ED] dark:bg-[#16181C] flex items-center justify-center shrink-0">
                                 {(m.file?.mime_type || '').startsWith('video/') ? (
                                   <Video className="w-4 h-4 opacity-70" />
                                 ) : (
@@ -1642,15 +2090,15 @@ export function ProjectWebsiteBuilder({
                               <div className="text-[0.8125rem] font-semibold leading-[1.35] truncate">
                                 {m.file?.display_name || m.file?.original_filename || 'File'}
                               </div>
-                              <div className="text-[0.75rem] font-medium leading-[1.35] text-[#315BDB] dark:text-[#7D9CF4]">
-                                Role: {m.media_role.replace(/_/g, ' ')}
+                              <div className="text-[0.75rem] font-medium leading-[1.35] text-[#315BDB] dark:text-[#7D9CF4] capitalize">
+                                {m.media_role.replace(/_/g, ' ')}
                               </div>
                             </div>
                           </div>
                           <button
                             type="button"
                             onClick={() => handleRemoveWebsiteMedia(m.id)}
-                            className="p-1.5 rounded text-[#9A4229] dark:text-[#FAD2C5] hover:bg-[#D77B60]/15 transition-colors"
+                            className="p-2 rounded text-[#9A4229] dark:text-[#FAD2C5] hover:bg-[#D77B60]/15 transition-colors shrink-0"
                             title="Unlink from website"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1661,47 +2109,63 @@ export function ProjectWebsiteBuilder({
                   )}
                 </div>
 
-                {/* Attachment Target Role Selector */}
-                <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <div className="space-y-1">
-                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Attach Role</label>
-                    <select
-                      value={selectedRole}
-                      onChange={(e) => setSelectedRole(e.target.value as WebsiteMediaRole)}
-                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-2 text-[0.9375rem] font-normal leading-[1.5]"
-                    >
-                      {MEDIA_ROLE_OPTIONS.map((r) => (
-                        <option key={r.value} value={r.value}>
-                          {r.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Target Section (Optional)</label>
-                    <select
-                      value={selectedSectionBind}
-                      onChange={(e) => setSelectedSectionBind(e.target.value)}
-                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-2 text-[0.9375rem] font-normal leading-[1.5]"
-                    >
-                      <option value="">Auto-match template slot</option>
-                      {sections.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.section_title}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="block text-[0.75rem] font-medium leading-[1.35]">Caption (Optional)</label>
-                    <input
-                      type="text"
-                      value={attachCaption}
-                      onChange={(e) => setAttachCaption(e.target.value)}
-                      placeholder="Short editorial caption..."
-                      className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-2 text-[0.9375rem] font-normal leading-[1.5]"
-                    />
-                  </div>
+                {/* Collapsible Advanced Attachment Target Role Selector */}
+                <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C]">
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvancedBinding((p) => !p)}
+                    className="w-full px-4 py-3 flex items-center justify-between text-[0.8125rem] font-semibold"
+                  >
+                    <span>Custom Slot, Section &amp; Caption Options (Optional)</span>
+                    {showAdvancedBinding ? (
+                      <ChevronUp className="w-4 h-4 opacity-70" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 opacity-70" />
+                    )}
+                  </button>
+                  {showAdvancedBinding && (
+                    <div className="px-4 pb-4 pt-1 grid grid-cols-1 sm:grid-cols-3 gap-3 border-t border-[#E7E5DF] dark:border-white/10">
+                      <div className="space-y-1">
+                        <label className="block text-[0.75rem] font-medium leading-[1.35]">Custom Role</label>
+                        <select
+                          value={selectedRole}
+                          onChange={(e) => setSelectedRole(e.target.value as WebsiteMediaRole)}
+                          className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-2 text-[0.9375rem] font-normal leading-[1.5]"
+                        >
+                          {MEDIA_ROLE_OPTIONS.map((r) => (
+                            <option key={r.value} value={r.value}>
+                              {r.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="block text-[0.75rem] font-medium leading-[1.35]">Target Section (Optional)</label>
+                        <select
+                          value={selectedSectionBind}
+                          onChange={(e) => setSelectedSectionBind(e.target.value)}
+                          className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-2 text-[0.9375rem] font-normal leading-[1.5]"
+                        >
+                          <option value="">Auto-match template slot</option>
+                          {sections.map((s) => (
+                            <option key={s.id} value={s.id}>
+                              {s.section_title}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1">
+                        <label className="block text-[0.75rem] font-medium leading-[1.35]">Caption (Optional)</label>
+                        <input
+                          type="text"
+                          value={attachCaption}
+                          onChange={(e) => setAttachCaption(e.target.value)}
+                          placeholder="Short editorial caption..."
+                          className="w-full rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-2 text-[0.9375rem] font-normal leading-[1.5]"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Vault File Browser */}
@@ -1753,34 +2217,96 @@ export function ProjectWebsiteBuilder({
                     </div>
                   ) : filteredVaultFiles.length === 0 ? (
                     <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 p-6 text-center text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
-                      No files match your filter inside this project vault yet. Upload deliverables under the Project Files tab first.
+                      No files match your filter inside this project vault yet. Use &ldquo;Upload Work&rdquo; above to add pictures directly.
                     </div>
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {filteredVaultFiles.map((file) => (
-                        <div
-                          key={file.id}
-                          className="rounded-xl border border-[#E7E5DF] dark:border-white/10 p-3 flex items-center justify-between gap-3"
-                        >
-                          <div className="min-w-0">
-                            <div className="text-[0.8125rem] font-semibold leading-[1.35] truncate">
-                              {file.display_name || file.original_filename}
+                      {filteredVaultFiles.map((file) => {
+                        const thumbUrl = vaultThumbnails[file.id];
+                        const isAttached = media.some((m) => m.file_id === file.id);
+                        const isImg =
+                          (file.mime_type || '').toLowerCase().startsWith('image/') ||
+                          ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'svg'].includes(
+                            (file.file_extension || '').toLowerCase()
+                          );
+                        const smartRole = resolveSmartMediaRole(
+                          file,
+                          website.template_type,
+                          new Set(media.map((m) => m.media_role))
+                        );
+
+                        return (
+                          <div
+                            key={file.id}
+                            className={`rounded-xl border p-3 flex flex-col gap-3 ${
+                              isAttached
+                                ? 'border-[#315BDB]/45 bg-[#315BDB]/[0.03] dark:bg-[#315BDB]/10'
+                                : 'border-[#E7E5DF] dark:border-white/10'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-14 h-12 rounded-lg bg-[#F6F3ED] dark:bg-[#16181C] border border-[#E7E5DF] dark:border-white/10 shrink-0 flex items-center justify-center overflow-hidden">
+                                {thumbUrl ? (
+                                  <img
+                                    src={thumbUrl}
+                                    alt={file.display_name || file.original_filename}
+                                    referrerPolicy="no-referrer"
+                                    className="max-w-full max-h-full object-contain"
+                                  />
+                                ) : (file.mime_type || '').startsWith('video/') ? (
+                                  <Video className="w-4 h-4 opacity-60" />
+                                ) : isImg ? (
+                                  <ImageIcon className="w-4 h-4 opacity-60" />
+                                ) : (
+                                  <FileText className="w-4 h-4 opacity-60" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-[0.8125rem] font-semibold leading-[1.35] truncate">
+                                  {file.display_name || file.original_filename}
+                                </div>
+                                <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
+                                  {file.file_extension} · V{file.version_number}
+                                  {isAttached ? ' · Linked' : ''}
+                                </div>
+                              </div>
                             </div>
-                            <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
-                              {file.file_extension} · {file.file_category} · V{file.version_number}
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                disabled={saving}
+                                onClick={() =>
+                                  handleAttachProjectFile(
+                                    file.id,
+                                    showAdvancedBinding ? undefined : smartRole
+                                  )
+                                }
+                                className="flex-1 inline-flex items-center justify-center gap-1 rounded-lg bg-[#315BDB] hover:bg-[#274BB8] px-2.5 py-1.5 text-[0.75rem] font-semibold leading-[1.2] text-white transition-colors whitespace-nowrap"
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                                <span>
+                                  {showAdvancedBinding
+                                    ? `Attach as ${selectedRole.replace(/_/g, ' ')}`
+                                    : isAttached
+                                      ? `Add Again (${smartRole.replace(/_/g, ' ')})`
+                                      : `Add (${smartRole.replace(/_/g, ' ')})`}
+                                </span>
+                              </button>
+                              {isImg && !showAdvancedBinding && (
+                                <button
+                                  type="button"
+                                  disabled={saving}
+                                  onClick={() => handleAttachProjectFile(file.id, 'hero')}
+                                  className="rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-2.5 py-1.5 text-[0.75rem] font-semibold leading-[1.2] hover:border-[#315BDB] whitespace-nowrap"
+                                >
+                                  Set Cover
+                                </button>
+                              )}
                             </div>
                           </div>
-                          <button
-                            type="button"
-                            disabled={saving}
-                            onClick={() => handleAttachProjectFile(file.id)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-[#315BDB] hover:bg-[#274BB8] px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] text-white transition-colors whitespace-nowrap shrink-0"
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                            <span>Attach</span>
-                          </button>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   )}
                 </div>
