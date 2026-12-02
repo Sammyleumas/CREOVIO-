@@ -55,10 +55,18 @@ const ORBIT_ITEMS: OrbitCardItem[] = [
   {
     id: 'web-1',
     discipline: 'web_design_dev',
-    title: 'Responsive Build Stage',
-    tag: 'ZIP · LIVE',
-    image: '/src/assets/images/showcase_web_product_1795864090951.jpg',
-    alt: 'Responsive web design and digital product staging frame',
+    title: 'Interactive Web Showcase',
+    tag: 'UI · LIVE',
+    image: '/assets/aistudio/230e306f9fc5c35cfe5e1062bf1ce7c3_eed91017.jpg',
+    alt: 'Laptop presenting interactive 3D web design landing experience',
+  },
+  {
+    id: 'web-2',
+    discipline: 'web_design_dev',
+    title: 'Full-Stack Build Stage',
+    tag: 'TSX · ZIP',
+    image: '/assets/aistudio/57b8ee1a9a9adb3616fb56daf9eba43e_af91e3ab.jpg',
+    alt: 'Web developer dual-screen engineering and project status workstation',
   },
   {
     id: 'brand-2',
@@ -70,7 +78,7 @@ const ORBIT_ITEMS: OrbitCardItem[] = [
   },
 ];
 
-// Duplicate once around the full 360-degree ring (12 slots, 30deg apart) so the upper arc is always populated smoothly.
+// Duplicate once around the full 360-degree ring (14 slots) so the upper arc is always populated smoothly.
 const RING_SLOTS = [...ORBIT_ITEMS, ...ORBIT_ITEMS];
 
 interface RadialShowcaseDeckProps {
@@ -182,7 +190,7 @@ export function RadialShowcaseDeck({ onSelectDiscipline }: RadialShowcaseDeckPro
 
       {/* Responsive Clean Horizontal / Stacked Deck on Narrow Mobile (<640px) */}
       <div className="sm:hidden grid grid-cols-2 gap-3 px-1 pb-2">
-        {ORBIT_ITEMS.slice(0, 4).map((item) => {
+        {ORBIT_ITEMS.slice(0, 6).map((item) => {
           const isBroken = Boolean(failedImages[item.id]);
           return (
             <button

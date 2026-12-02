@@ -90,8 +90,8 @@ export const CREOVIO_TEMPLATES: TemplateShowcaseItem[] = [
     summary:
       'Showcase responsive builds in interactive device frames alongside live staging links, design tokens, and SHA-256 verified source ZIPs.',
     formats: 'ZIP · HTML · CSS · JS · PDF DOCS',
-    image: '/src/assets/images/showcase_web_product_1795864090951.jpg',
-    imageAlt: 'Minimalist web design and architectural digital layout preview',
+    image: '/assets/aistudio/230e306f9fc5c35cfe5e1062bf1ce7c3_eed91017.jpg',
+    imageAlt: 'Laptop displaying interactive 3D web design landing page over sculpted backdrop',
     highlights: [
       'Synchronized desktop, tablet, and mobile viewport mockups',
       'Interactive staging URL preview & technical handover notes',

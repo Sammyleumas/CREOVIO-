@@ -892,7 +892,7 @@ export const TEMPLATE_BLUEPRINTS: Record<WebsiteTemplateType, TemplateBlueprint>
     description:
       'Engineered for UI/UX systems and web builds featuring interactive Desktop/Tablet/Mobile device mockups, sandboxed external live preview, design tokens, technical stack summary, and handover documentation.',
     suitableCategory: 'Web Design & Development',
-    previewImageUrl: '/src/assets/images/showcase_web_product_1795864090951.jpg',
+    previewImageUrl: '/assets/aistudio/230e306f9fc5c35cfe5e1062bf1ce7c3_eed91017.jpg',
     highlights: [
       'Interactive Desktop, Tablet & Mobile device frame stage',
       'Secure sandboxed live staging website preview + external link',

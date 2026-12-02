@@ -20,6 +20,7 @@ import {
   type LightboxItem,
   type TemplateRenderProps,
 } from './templateUtils';
+import { VerticalPerspectiveStack, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
 const GRAPHIC_FALLBACKS = [
   {
@@ -53,6 +54,8 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
   const padClass = getSectionPaddingClass(layout_settings.sectionSpacing);
 
   const [activeCategory, setActiveCategory] = useState('All Works');
+  const [galleryView, setGalleryView] = useState<'stack' | 'grid'>('stack');
+  const [stackIdx, setStackIdx] = useState(0);
   const [sliderPercent, setSliderPercent] = useState(52);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
@@ -188,67 +191,113 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
               const colsClass = getGridColsClass(layout_settings.columns);
               const aspectClass = getAspectRatioClass(layout_settings.imageAspectRatio);
 
+              const stackItems: ShowcaseDeckItem[] = filtered.map((item) => ({
+                id: item.id,
+                url: item.url,
+                title: item.title,
+                caption: item.caption,
+                category: item.category,
+              }));
+
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
-                        {String(content.heading || 'Design Gallery')}
-                      </h2>
-                      <div className="flex flex-wrap gap-4 border-b border-current/10 pb-2">
-                        {categories.map((cat) => (
-                          <button
-                            key={cat}
-                            type="button"
-                            onClick={() => setActiveCategory(cat)}
-                            className={`text-[0.875rem] font-medium leading-[1.25] pb-1 border-b-2 transition-colors ${
-                              activeCategory === cat
-                                ? 'border-current opacity-100'
-                                : 'border-transparent opacity-55 hover:opacity-90'
-                            }`}
-                          >
-                            {cat}
-                          </button>
-                        ))}
+                    <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+                      <div className="space-y-3">
+                        <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
+                          {String(content.heading || 'Design Gallery')}
+                        </h2>
+                        <div className="flex flex-wrap gap-4 border-b border-current/10 pb-2">
+                          {categories.map((cat) => (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => {
+                                setActiveCategory(cat);
+                                setStackIdx(0);
+                              }}
+                              className={`text-[0.875rem] font-medium leading-[1.25] pb-1 border-b-2 transition-colors ${
+                                activeCategory === cat
+                                  ? 'border-current opacity-100'
+                                  : 'border-transparent opacity-55 hover:opacity-90'
+                              }`}
+                            >
+                              {cat}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="inline-flex items-center rounded-lg border border-current/15 p-0.5 self-start">
+                        <button
+                          type="button"
+                          onClick={() => setGalleryView('stack')}
+                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                            galleryView === 'stack' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                          }`}
+                        >
+                          Perspective Stack
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setGalleryView('grid')}
+                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                            galleryView === 'grid' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                          }`}
+                        >
+                          Grid View
+                        </button>
                       </div>
                     </div>
 
-                    <div className={`grid ${colsClass} gap-6 items-start`}>
-                      {filtered.map((item) => {
-                        const globalIdx = galleryRecords.findIndex((g) => g.id === item.id);
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setLightboxIdx(globalIdx >= 0 ? globalIdx : 0)}
-                            style={themeFx.surfaceStyle}
-                            className="rounded-xl border border-current/10 overflow-hidden text-left group flex flex-col w-full"
-                          >
-                            <div className="relative w-full overflow-hidden">
-                              <SafeMediaImage
-                                src={item.url}
-                                alt={item.title}
-                                aspectClass={aspectClass}
-                                fitMode={aspectClass ? 'cover' : 'adaptive'}
-                                maxNaturalHeightClass="max-h-[460px]"
-                                className={
-                                  aspectClass
-                                    ? 'w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500'
-                                    : 'w-full h-auto max-h-[460px] object-contain block mx-auto group-hover:scale-[1.02] transition-transform duration-500'
-                                }
-                              />
-                              <span className="absolute top-3 right-3 p-1.5 rounded bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Maximize2 className="w-3.5 h-3.5" />
-                              </span>
-                            </div>
-                            <div className="p-4 space-y-1 border-t border-current/10 w-full">
-                              <div className="text-[1rem] font-semibold leading-[1.35] truncate">{item.title}</div>
-                              <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">{item.category}</div>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {galleryView === 'stack' && stackItems.length > 0 ? (
+                      <VerticalPerspectiveStack
+                        items={stackItems}
+                        activeIndex={stackIdx}
+                        onChangeIndex={setStackIdx}
+                        onOpenItem={(item) => {
+                          const globalIdx = galleryRecords.findIndex((g) => g.id === item.id);
+                          setLightboxIdx(globalIdx >= 0 ? globalIdx : 0);
+                        }}
+                      />
+                    ) : (
+                      <div className={`grid ${colsClass} gap-6 items-start`}>
+                        {filtered.map((item) => {
+                          const globalIdx = galleryRecords.findIndex((g) => g.id === item.id);
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => setLightboxIdx(globalIdx >= 0 ? globalIdx : 0)}
+                              style={themeFx.surfaceStyle}
+                              className="rounded-xl border border-current/10 overflow-hidden text-left group flex flex-col w-full"
+                            >
+                              <div className="relative w-full overflow-hidden">
+                                <SafeMediaImage
+                                  src={item.url}
+                                  alt={item.title}
+                                  aspectClass={aspectClass}
+                                  fitMode={aspectClass ? 'cover' : 'adaptive'}
+                                  maxNaturalHeightClass="max-h-[460px]"
+                                  className={
+                                    aspectClass
+                                      ? 'w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500'
+                                      : 'w-full h-auto max-h-[460px] object-contain block mx-auto group-hover:scale-[1.02] transition-transform duration-500'
+                                  }
+                                />
+                                <span className="absolute top-3 right-3 p-1.5 rounded bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <Maximize2 className="w-3.5 h-3.5" />
+                                </span>
+                              </div>
+                              <div className="p-4 space-y-1 border-t border-current/10 w-full">
+                                <div className="text-[1rem] font-semibold leading-[1.35] truncate">{item.title}</div>
+                                <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60">{item.category}</div>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </section>
               );

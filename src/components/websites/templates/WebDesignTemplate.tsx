@@ -31,19 +31,20 @@ import {
   type LightboxItem,
   type TemplateRenderProps,
 } from './templateUtils';
+import { FannedCoverFlowDeck, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
 const WEB_FALLBACKS = [
   {
     id: 'web-sample-1',
-    url: '/src/assets/images/showcase_web_product_1795864090951.jpg',
-    title: 'Responsive Product Interface — Desktop & Mobile Viewports',
-    caption: 'Sample web UI capture — attach interface screenshots in Media Library.',
+    url: '/assets/aistudio/230e306f9fc5c35cfe5e1062bf1ce7c3_eed91017.jpg',
+    title: 'Interactive Product Hero — Desktop Stage',
+    caption: 'High-impact 3D web launch experience & responsive landing architecture.',
   },
   {
     id: 'web-sample-2',
-    url: '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
-    title: 'Design System Component Grid',
-    caption: 'Sample UI layout tokens and hierarchy documentation.',
+    url: '/assets/aistudio/57b8ee1a9a9adb3616fb56daf9eba43e_af91e3ab.jpg',
+    title: 'Full-Stack Engineering & Live Status Portal',
+    caption: 'Production TypeScript codebase paired with real-time project delivery tracker.',
   },
 ];
 
@@ -56,6 +57,8 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
 
   const [deviceFrame, setDeviceFrame] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [activeScreenshotIdx, setActiveScreenshotIdx] = useState(0);
+  const [galleryView, setGalleryView] = useState<'deck' | 'grid'>('deck');
+  const [deckIdx, setDeckIdx] = useState(0);
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
@@ -170,7 +173,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                       <div className="max-h-[620px] overflow-y-auto bg-[#16181C]">
                         <SafeMediaImage
                           src={screenshots[0]?.url || project.cover_image_url}
-                          fallbackSrc="/src/assets/images/showcase_web_product_1795864090951.jpg"
+                          fallbackSrc="/assets/aistudio/230e306f9fc5c35cfe5e1062bf1ce7c3_eed91017.jpg"
                           alt={String(content.headline || payload.website_title)}
                           className="w-full h-auto block"
                         />
@@ -290,7 +293,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                         <div className="max-h-[560px] overflow-y-auto bg-[#16181C]">
                           <SafeMediaImage
                             src={activeScreenshot?.url}
-                            fallbackSrc="/src/assets/images/showcase_web_product_1795864090951.jpg"
+                            fallbackSrc="/assets/aistudio/230e306f9fc5c35cfe5e1062bf1ce7c3_eed91017.jpg"
                             alt={`${deviceFrame} viewport preview`}
                             className="w-full h-auto block"
                           />
@@ -360,60 +363,109 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
 
             if (section.section_type === 'screenshots_gallery') {
               const colsClass = getGridColsClass(layout_settings.columns);
+              const deckItems: ShowcaseDeckItem[] = screenshots.map((shot, idx) => ({
+                id: shot.id,
+                url: shot.url,
+                title: shot.title,
+                subtitle: idx === 0 ? 'Primary Build View' : 'Interface Capture',
+                caption: shot.caption,
+                badge: 'Inspect Screen',
+                metrics: [
+                  { label: 'Viewport', value: 'Responsive' },
+                  { label: 'Fidelity', value: 'Retina' },
+                  { label: 'Screen', value: `0${idx + 1}` },
+                ],
+              }));
+
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
-                    <div className="space-y-1">
-                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
-                        {String(content.heading || 'UI Screenshots Gallery')}
-                      </h2>
-                      {Boolean(content.subheading) && (
-                        <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">
-                          {String(content.subheading)}
-                        </p>
-                      )}
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                      <div className="space-y-1">
+                        <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
+                          {String(content.heading || 'UI Screenshots Gallery')}
+                        </h2>
+                        {Boolean(content.subheading) && (
+                          <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">
+                            {String(content.subheading)}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="inline-flex items-center rounded-lg border border-current/15 p-0.5 self-start">
+                        <button
+                          type="button"
+                          onClick={() => setGalleryView('deck')}
+                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                            galleryView === 'deck' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                          }`}
+                        >
+                          Showcase Deck
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setGalleryView('grid')}
+                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                            galleryView === 'grid' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                          }`}
+                        >
+                          Grid View
+                        </button>
+                      </div>
                     </div>
 
-                    <div className={`grid ${colsClass} gap-6 items-start`}>
-                      {screenshots.map((shot, idx) => {
-                        const shotAspect = getAspectRatioClass(layout_settings.imageAspectRatio);
-                        return (
-                          <button
-                            key={shot.id}
-                            type="button"
-                            onClick={() => setLightboxIdx(idx)}
-                            style={themeFx.surfaceStyle}
-                            className="rounded-xl border border-current/10 overflow-hidden text-left group flex flex-col w-full"
-                          >
-                            <div className="relative w-full overflow-hidden">
-                              <SafeMediaImage
-                                src={shot.url}
-                                alt={shot.title}
-                                aspectClass={shotAspect}
-                                fitMode={shotAspect ? 'cover' : 'adaptive'}
-                                maxNaturalHeightClass="max-h-[460px]"
-                                className={
-                                  shotAspect
-                                    ? 'w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500'
-                                    : 'w-full h-auto max-h-[460px] object-contain block mx-auto group-hover:scale-[1.02] transition-transform duration-500'
-                                }
-                              />
-                              <span className="absolute top-2.5 right-2.5 p-1.5 rounded bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Maximize2 className="w-3.5 h-3.5" />
-                              </span>
-                            </div>
-                            <div className="p-4 border-t border-current/10 w-full">
-                              <div className="text-[1rem] font-semibold leading-[1.35] truncate">{shot.title}</div>
-                              {shot.caption && (
-                                <div className="text-[0.8125rem] font-normal leading-[1.5] opacity-65 truncate mt-0.5">
-                                  {shot.caption}
-                                </div>
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {galleryView === 'deck' ? (
+                      <FannedCoverFlowDeck
+                        items={deckItems}
+                        activeIndex={deckIdx}
+                        onChangeIndex={setDeckIdx}
+                        onOpenItem={(_item, idx) => setLightboxIdx(idx)}
+                        variant="detail"
+                        accentColor={theme_settings.accentColor}
+                        ctaLabel="Inspect Screen"
+                      />
+                    ) : (
+                      <div className={`grid ${colsClass} gap-6 items-start`}>
+                        {screenshots.map((shot, idx) => {
+                          const shotAspect = getAspectRatioClass(layout_settings.imageAspectRatio);
+                          return (
+                            <button
+                              key={shot.id}
+                              type="button"
+                              onClick={() => setLightboxIdx(idx)}
+                              style={themeFx.surfaceStyle}
+                              className="rounded-xl border border-current/10 overflow-hidden text-left group flex flex-col w-full"
+                            >
+                              <div className="relative w-full overflow-hidden">
+                                <SafeMediaImage
+                                  src={shot.url}
+                                  alt={shot.title}
+                                  aspectClass={shotAspect}
+                                  fitMode={shotAspect ? 'cover' : 'adaptive'}
+                                  maxNaturalHeightClass="max-h-[460px]"
+                                  className={
+                                    shotAspect
+                                      ? 'w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500'
+                                      : 'w-full h-auto max-h-[460px] object-contain block mx-auto group-hover:scale-[1.02] transition-transform duration-500'
+                                  }
+                                />
+                                <span className="absolute top-2.5 right-2.5 p-1.5 rounded bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <Maximize2 className="w-3.5 h-3.5" />
+                                </span>
+                              </div>
+                              <div className="p-4 border-t border-current/10 w-full">
+                                <div className="text-[1rem] font-semibold leading-[1.35] truncate">{shot.title}</div>
+                                {shot.caption && (
+                                  <div className="text-[0.8125rem] font-normal leading-[1.5] opacity-65 truncate mt-0.5">
+                                    {shot.caption}
+                                  </div>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </section>
               );

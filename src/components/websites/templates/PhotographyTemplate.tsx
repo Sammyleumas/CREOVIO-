@@ -22,27 +22,46 @@ import {
   type LightboxItem,
   type TemplateRenderProps,
 } from './templateUtils';
+import {
+  FannedCoverFlowDeck,
+  PanoramicCurveStrip,
+  type ShowcaseDeckItem,
+} from './SignatureShowcaseDecks';
 
 const PHOTO_FALLBACK_PLATES = [
   {
     id: 'sample-photo-1',
-    url: '/src/assets/images/showcase_photography_editorial_1795779083557.jpg',
-    title: 'Editorial Plate 01 — Architectural Light Study',
+    url: '/src/assets/images/photo_arch_upward_bw_1796208848360.jpg',
+    title: 'Plate 01 — Upward Brutalist Monochrome',
     caption: 'Sample photography plate — attach project images in Media Library to replace.',
     collection: 'Hero Plates',
   },
   {
     id: 'sample-photo-2',
-    url: '/src/assets/images/showcase_brand_stationery_1795779084555.jpg',
-    title: 'Editorial Plate 02 — Tactile Still Life',
-    caption: 'Sample still-life study — medium-format calibrated web preview.',
+    url: '/src/assets/images/photo_desert_moon_arch_1796208849924.jpg',
+    title: 'Plate 02 — Desert Moon Archway',
+    caption: 'Sample architectural horizon study — medium-format calibrated web preview.',
     collection: 'Editorial',
   },
   {
     id: 'sample-photo-3',
-    url: '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
-    title: 'Editorial Plate 03 — Contrast Framing',
-    caption: 'Sample gallery plate — originals remain preserved untouched.',
+    url: '/src/assets/images/photo_lens_monochrome_1796208851767.jpg',
+    title: 'Plate 03 — Optical Barrel Study',
+    caption: 'Sample prime lens detail — originals remain preserved untouched.',
+    collection: 'Editorial',
+  },
+  {
+    id: 'sample-photo-4',
+    url: '/src/assets/images/photo_portrait_lcd_1796208849484.jpg',
+    title: 'Plate 04 — Live Tethering Proof',
+    caption: 'Sample portrait session capture on calibrated studio display.',
+    collection: 'Hero Plates',
+  },
+  {
+    id: 'sample-photo-5',
+    url: '/src/assets/images/photo_telephoto_event_1796208848932.jpg',
+    title: 'Plate 05 — Telephoto Stage Frame',
+    caption: 'Sample low-light telephoto frame from live commercial coverage.',
     collection: 'Editorial',
   },
 ];
@@ -54,9 +73,10 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
   const containerClass = getContainerWidthClass(layout_settings.contentWidth);
   const padClass = getSectionPaddingClass(layout_settings.sectionSpacing);
 
-  const [galleryMode, setGalleryMode] = useState<'masonry' | 'grid'>(
-    layout_settings.galleryLayout || 'masonry'
+  const [galleryMode, setGalleryMode] = useState<'masonry' | 'grid' | 'coverflow'>(
+    layout_settings.galleryLayout === 'grid' ? 'grid' : 'masonry'
   );
+  const [coverflowIdx, setCoverflowIdx] = useState(0);
   const [activeCollection, setActiveCollection] = useState<string>('All Plates');
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
@@ -163,48 +183,65 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                   />
                   <div className="absolute inset-0 bg-gradient-to-br from-[#16181C]/90 via-[#16181C]/75 to-[#16181C]/90" />
 
-                  <div className={`relative z-10 mx-auto w-full ${containerClass} px-6 py-12 sm:py-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center`}>
-                    <div className="lg:col-span-6 space-y-4">
-                      <div className="flex flex-wrap items-center gap-4 text-[0.75rem] font-medium leading-[1.35] text-[#C5C8CE] tabular-nums">
-                        <span>{String(content.kicker || 'Photography Monograph')}</span>
-                        {Boolean(content.location) && (
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5" />
-                            {String(content.location)}
-                          </span>
+                  <div className="relative z-10 w-full py-12 sm:py-16 space-y-6">
+                    <div className={`mx-auto w-full ${containerClass} px-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center`}>
+                      <div className="lg:col-span-6 space-y-4">
+                        <div className="flex flex-wrap items-center gap-4 text-[0.75rem] font-medium leading-[1.35] text-[#C5C8CE] tabular-nums">
+                          <span>{String(content.kicker || 'Photography Monograph')}</span>
+                          {Boolean(content.location) && (
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="w-3.5 h-3.5" />
+                              {String(content.location)}
+                            </span>
+                          )}
+                          {Boolean(content.shootDate) && <span>{String(content.shootDate)}</span>}
+                        </div>
+                        <h1
+                          className="font-editorial text-balance text-[2.25rem] sm:text-[2.75rem] font-normal leading-[1.15] tracking-[-0.01em]"
+                        >
+                          {String(content.headline || payload.website_title)}
+                        </h1>
+                        {Boolean(content.lead || payload.website_description) && (
+                          <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#C5C8CE] max-w-2xl">
+                            {String(content.lead || payload.website_description)}
+                          </p>
                         )}
-                        {Boolean(content.shootDate) && <span>{String(content.shootDate)}</span>}
                       </div>
-                      <h1
-                        className="font-editorial text-balance text-[2.25rem] sm:text-[2.75rem] font-normal leading-[1.15] tracking-[-0.01em]"
-                      >
-                        {String(content.headline || payload.website_title)}
-                      </h1>
-                      {Boolean(content.lead || payload.website_description) && (
-                        <p className="text-[0.9375rem] font-normal leading-[1.6] text-[#C5C8CE] max-w-2xl">
-                          {String(content.lead || payload.website_description)}
-                        </p>
-                      )}
+
+                      <div className="lg:col-span-6">
+                        <button
+                          type="button"
+                          onClick={() => setLightboxIdx(0)}
+                          className="group relative w-full rounded-2xl border border-white/10 bg-black/35 p-2 sm:p-3 overflow-hidden flex items-center justify-center"
+                          aria-label="Inspect full resolution cover frame"
+                        >
+                          <img
+                            src={heroImageUrl}
+                            alt={String(content.headline || payload.website_title)}
+                            referrerPolicy="no-referrer"
+                            className="w-full h-auto max-h-[60vh] object-contain rounded-xl transition-transform duration-500 group-hover:scale-[1.01]"
+                          />
+                          <span className="absolute top-4 right-4 p-2 rounded-lg bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Maximize2 className="w-4 h-4" />
+                          </span>
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="lg:col-span-6">
-                      <button
-                        type="button"
-                        onClick={() => setLightboxIdx(0)}
-                        className="group relative w-full rounded-2xl border border-white/10 bg-black/35 p-2 sm:p-3 overflow-hidden flex items-center justify-center"
-                        aria-label="Inspect full resolution cover frame"
-                      >
-                        <img
-                          src={heroImageUrl}
-                          alt={String(content.headline || payload.website_title)}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-auto max-h-[60vh] object-contain rounded-xl transition-transform duration-500 group-hover:scale-[1.01]"
-                        />
-                        <span className="absolute top-4 right-4 p-2 rounded-lg bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Maximize2 className="w-4 h-4" />
-                        </span>
-                      </button>
-                    </div>
+                    {galleryRecords.length > 1 && (
+                      <PanoramicCurveStrip
+                        items={galleryRecords.slice(0, 5).map((item) => ({
+                          id: item.id,
+                          url: item.url,
+                          title: item.title,
+                          category: item.collection,
+                        }))}
+                        onSelectItem={(item) => {
+                          const found = galleryRecords.findIndex((g) => g.id === item.id);
+                          setLightboxIdx(found >= 0 ? found : 0);
+                        }}
+                      />
+                    )}
                   </div>
                 </section>
               );
@@ -297,6 +334,17 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                         <div className="inline-flex items-center rounded-lg border border-current/15 p-0.5">
                           <button
                             type="button"
+                            onClick={() => setGalleryMode('coverflow')}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[0.875rem] font-medium leading-[1.25] whitespace-nowrap shrink-0 ${
+                              galleryMode === 'coverflow'
+                                ? 'bg-[#24262B] text-[#F6F3ED]'
+                                : 'opacity-70'
+                            }`}
+                          >
+                            <span>Coverflow</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setGalleryMode('masonry')}
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-[0.875rem] font-medium leading-[1.25] whitespace-nowrap shrink-0 ${
                               galleryMode === 'masonry'
@@ -348,6 +396,29 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                       <div className="rounded-xl border border-current/15 p-10 text-center text-[0.9375rem] font-normal leading-[1.6] opacity-70">
                         No frames match this filter yet.
                       </div>
+                    ) : galleryMode === 'coverflow' ? (
+                      <FannedCoverFlowDeck
+                        items={visiblePlates.map(
+                          (plate): ShowcaseDeckItem => ({
+                            id: plate.id,
+                            url: plate.url,
+                            title: plate.title,
+                            caption: plate.caption,
+                            category: plate.collection,
+                          })
+                        )}
+                        activeIndex={coverflowIdx}
+                        onChangeIndex={setCoverflowIdx}
+                        onOpenItem={(item) => {
+                          const globalIdx = galleryRecords.findIndex((g) => g.id === item.id);
+                          setLightboxIdx(globalIdx >= 0 ? globalIdx : 0);
+                        }}
+                        variant="gallery"
+                        accentColor={theme_settings.accentColor}
+                        favorites={allowFavorites ? favorites : undefined}
+                        onToggleFavorite={allowFavorites ? toggleFavorite : undefined}
+                        ctaLabel="Inspect Plate"
+                      />
                     ) : galleryMode === 'masonry' ? (
                       <div
                         className={

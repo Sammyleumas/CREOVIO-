@@ -207,6 +207,7 @@ export async function hydrateClientDeliverables(
   options?: {
     workspaceId?: string;
     clientUserId?: string | null;
+    guestAccessId?: string | null;
     guestExpiresAt?: string | null;
   }
 ): Promise<{
@@ -215,6 +216,11 @@ export async function hydrateClientDeliverables(
     zipDownloadEnabled: boolean;
     defaultExpiration: string | null;
     deliveryInstructions: string | null;
+    paymentRequired: boolean;
+    paymentAmountKobo: number;
+    paymentCurrency: string;
+    paymentDescription: string | null;
+    paymentVerified: boolean;
   };
 }> {
   const { data: visRows } = await client
@@ -246,6 +252,11 @@ export async function hydrateClientDeliverables(
         ),
         defaultExpiration: emptyCtx?.projectSettings.default_expiration ?? null,
         deliveryInstructions: emptyCtx?.projectSettings.delivery_instructions ?? null,
+        paymentRequired: Boolean(emptyCtx?.projectSettings.payment_required),
+        paymentAmountKobo: Number(emptyCtx?.projectSettings.payment_amount_kobo ?? 0),
+        paymentCurrency: emptyCtx?.projectSettings.payment_currency ?? 'NGN',
+        paymentDescription: emptyCtx?.projectSettings.payment_description ?? null,
+        paymentVerified: false,
       },
     };
   }
@@ -458,7 +469,8 @@ function sanitizeImageDataOrUrl(val: unknown): string | null {
   if (
     trimmed.startsWith('https://') ||
     trimmed.startsWith('data:image/') ||
-    trimmed.startsWith('/src/assets/images/')
+    trimmed.startsWith('/src/assets/images/') ||
+    trimmed.startsWith('/assets/aistudio/')
   ) {
     return trimmed.slice(0, 14_500_000);
   }

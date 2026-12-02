@@ -11,6 +11,7 @@ import {
 import { hexToRgbString } from '../../../lib/websiteTemplates';
 import type { BrandColorSwatch } from '../../../types/websiteBuilder';
 import {
+  FullscreenLightbox,
   SafeMediaImage,
   buildThemeSurfaceProps,
   formatBytesCompact,
@@ -19,8 +20,10 @@ import {
   getSectionPaddingClass,
   pickMediaByRoles,
   sanitizeHrefUrl,
+  type LightboxItem,
   type TemplateRenderProps,
 } from './templateUtils';
+import { FannedCoverFlowDeck, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
 function OptionalBrandEmblem3D({ accentColor }: { accentColor: string }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -138,6 +141,10 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
   const containerClass = getContainerWidthClass(layout_settings.contentWidth);
   const padClass = getSectionPaddingClass(layout_settings.sectionSpacing);
   const [copiedHex, setCopiedHex] = useState<string | null>(null);
+  const [appsView, setAppsView] = useState<'deck' | 'grid'>('deck');
+  const [appsDeckIdx, setAppsDeckIdx] = useState(0);
+  const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+  const [lightboxPool, setLightboxPool] = useState<LightboxItem[]>([]);
 
   const primaryLogos = pickMediaByRoles(media, undefined, ['logo_primary']);
   const secondaryLogos = pickMediaByRoles(media, undefined, ['logo_secondary']);
@@ -528,56 +535,130 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
             if (section.section_type === 'brand_applications') {
               const appCards = [
                 {
+                  id: 'app-patterns',
                   title: 'Brand Patterns & Grid',
                   note: String(content.patternsNote || ''),
                   img: patterns[0]?.file?.preview_url || '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
                 },
                 {
+                  id: 'app-stationery',
                   title: 'Stationery Mockups',
                   note: String(content.stationeryNote || ''),
                   img: mockups[0]?.file?.preview_url || '/src/assets/images/showcase_brand_stationery_1795779084555.jpg',
                 },
                 {
+                  id: 'app-merch',
                   title: 'Merchandise & Packaging',
                   note: String(content.merchandiseNote || ''),
                   img: mockups[1]?.file?.preview_url || '/src/assets/images/showcase_brand_merchandise_1795864090596.jpg',
                 },
               ];
 
+              const appDeckItems: ShowcaseDeckItem[] = appCards.map((card, idx) => ({
+                id: card.id,
+                url: card.img,
+                title: card.title,
+                subtitle: 'Brand Application',
+                caption: card.note,
+                badge: 'Inspect Mockup',
+                metrics: [
+                  { label: 'System', value: 'Identity' },
+                  { label: 'Print', value: 'CMYK / Foil' },
+                  { label: 'Plate', value: `0${idx + 1}` },
+                ],
+              }));
+
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-8`}>
-                    <div className="space-y-1">
-                      <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60 tabular-nums">06 / Applications</div>
-                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
-                        {String(content.heading || 'Brand Applications & Mockups')}
-                      </h2>
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                      <div className="space-y-1">
+                        <div className="text-[0.75rem] font-medium leading-[1.35] opacity-60 tabular-nums">06 / Applications</div>
+                        <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
+                          {String(content.heading || 'Brand Applications & Mockups')}
+                        </h2>
+                      </div>
+
+                      <div className="inline-flex items-center rounded-lg border border-current/15 p-0.5 self-start">
+                        <button
+                          type="button"
+                          onClick={() => setAppsView('deck')}
+                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                            appsView === 'deck' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                          }`}
+                        >
+                          Showcase Deck
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAppsView('grid')}
+                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                            appsView === 'grid' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                          }`}
+                        >
+                          Grid View
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-                      {appCards.map((card) => {
-                        const appAspect = getAspectRatioClass(layout_settings.imageAspectRatio);
-                        return (
-                          <div
-                            key={card.title}
-                            style={themeFx.surfaceStyle}
-                            className="rounded-2xl border border-current/10 overflow-hidden"
-                          >
-                            <SafeMediaImage
-                              src={card.img}
-                              alt={card.title}
-                              aspectClass={appAspect}
-                              fitMode={appAspect ? 'cover' : 'adaptive'}
-                              maxNaturalHeightClass="max-h-[440px]"
-                            />
-                            <div className="p-5 space-y-1.5 border-t border-current/10">
-                              <div className="text-[1rem] font-semibold leading-[1.35]">{card.title}</div>
-                              <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-70">{card.note}</p>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                    {appsView === 'deck' ? (
+                      <FannedCoverFlowDeck
+                        items={appDeckItems}
+                        activeIndex={appsDeckIdx}
+                        onChangeIndex={setAppsDeckIdx}
+                        onOpenItem={(_item, idx) => {
+                          setLightboxPool(
+                            appCards.map((c) => ({
+                              id: c.id,
+                              url: c.img,
+                              title: c.title,
+                              caption: c.note,
+                            }))
+                          );
+                          setLightboxIdx(idx);
+                        }}
+                        variant="detail"
+                        accentColor={theme_settings.accentColor}
+                        ctaLabel="Inspect Application"
+                      />
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+                        {appCards.map((card, idx) => {
+                          const appAspect = getAspectRatioClass(layout_settings.imageAspectRatio);
+                          return (
+                            <button
+                              key={card.title}
+                              type="button"
+                              onClick={() => {
+                                setLightboxPool(
+                                  appCards.map((c) => ({
+                                    id: c.id,
+                                    url: c.img,
+                                    title: c.title,
+                                    caption: c.note,
+                                  }))
+                                );
+                                setLightboxIdx(idx);
+                              }}
+                              style={themeFx.surfaceStyle}
+                              className="rounded-2xl border border-current/10 overflow-hidden text-left"
+                            >
+                              <SafeMediaImage
+                                src={card.img}
+                                alt={card.title}
+                                aspectClass={appAspect}
+                                fitMode={appAspect ? 'cover' : 'adaptive'}
+                                maxNaturalHeightClass="max-h-[440px]"
+                              />
+                              <div className="p-5 space-y-1.5 border-t border-current/10">
+                                <div className="text-[1rem] font-semibold leading-[1.35]">{card.title}</div>
+                                <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-70">{card.note}</p>
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </section>
               );
@@ -687,6 +768,13 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
             );
           })}
       </main>
+
+      <FullscreenLightbox
+        items={lightboxPool}
+        activeIndex={lightboxIdx}
+        onClose={() => setLightboxIdx(null)}
+        onNavigateIndex={(idx) => setLightboxIdx(idx)}
+      />
     </div>
   );
 }

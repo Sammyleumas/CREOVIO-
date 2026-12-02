@@ -144,4 +144,14 @@ export const CURATED_COVER_PRESETS: Array<{ label: string; url: string; category
     url: '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
     category: 'graphic_design',
   },
+  {
+    label: 'Web Design Showcase',
+    url: '/assets/aistudio/230e306f9fc5c35cfe5e1062bf1ce7c3_eed91017.jpg',
+    category: 'web_design_dev',
+  },
+  {
+    label: 'Web Engineering Build',
+    url: '/assets/aistudio/57b8ee1a9a9adb3616fb56daf9eba43e_af91e3ab.jpg',
+    category: 'web_design_dev',
+  },
 ];

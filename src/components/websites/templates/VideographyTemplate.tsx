@@ -22,20 +22,39 @@ import {
   type LightboxItem,
   type TemplateRenderProps,
 } from './templateUtils';
+import { FannedCoverFlowDeck, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
-const VIDEO_POSTER_FALLBACK = '/src/assets/images/showcase_videography_cinema_1795779083400.jpg';
+const VIDEO_POSTER_FALLBACK = '/src/assets/images/video_stage_monitor_1796208829646.jpg';
 const BTS_FALLBACKS = [
   {
     id: 'bts-sample-1',
-    url: '/src/assets/images/showcase_videography_cinema_1795779083400.jpg',
-    title: 'On-Set Lighting Setup — A-Cam Mattebox',
+    url: '/src/assets/images/video_stage_monitor_1796208829646.jpg',
+    title: 'Stage Monitor Feed — A-Cam Framing',
     caption: 'Sample behind-the-scenes frame — attach BTS stills in Media Library.',
   },
   {
     id: 'bts-sample-2',
-    url: '/src/assets/images/showcase_photography_editorial_1795779083557.jpg',
-    title: 'Location Scouting Frame',
-    caption: 'Natural window contrast study prior to principal shoot.',
+    url: '/src/assets/images/video_rig_operator_1796208831130.jpg',
+    title: 'Cinema Rig & Follow Focus',
+    caption: 'Principal production unit capturing handheld dramatic sequence.',
+  },
+  {
+    id: 'bts-sample-3',
+    url: '/src/assets/images/video_gimbal_portrait_1796208831117.jpg',
+    title: 'Steadicam Gimbal Tracking',
+    caption: 'Stabilized moving portrait sequence inside key lighting rig.',
+  },
+  {
+    id: 'bts-sample-4',
+    url: '/src/assets/images/video_podcast_cam_1796208830608.jpg',
+    title: 'Multi-Cam Studio Setup',
+    caption: 'Synchronized multi-angle dialogue capture with acoustic treatment.',
+  },
+  {
+    id: 'bts-sample-5',
+    url: '/src/assets/images/video_interview_bw_1796208830799.jpg',
+    title: 'Monochrome Interview Plate',
+    caption: 'High-contrast key-to-fill lighting ratio check during B-roll.',
   },
 ];
 
@@ -57,6 +76,8 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
   }, [media]);
 
   const [activeVideoId, setActiveVideoId] = useState<string | null>(null);
+  const [btsView, setBtsView] = useState<'deck' | 'grid'>('deck');
+  const [btsDeckIdx, setBtsDeckIdx] = useState(0);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   const selectedVideo =
@@ -350,55 +371,105 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
 
             if (section.section_type === 'bts_gallery') {
               const colsClass = getGridColsClass(layout_settings.columns);
+              const btsDeckItems: ShowcaseDeckItem[] = btsRecords.map((item, idx) => ({
+                id: item.id,
+                url: item.url,
+                title: item.title,
+                subtitle: 'Production Still',
+                caption: item.caption,
+                badge: 'Inspect Frame',
+                metrics: [
+                  { label: 'Unit', value: 'A-Cam' },
+                  { label: 'Color', value: 'Rec.709' },
+                  { label: 'Frame', value: `0${idx + 1}` },
+                ],
+              }));
+
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
                   <div className={`mx-auto ${containerClass} px-6 space-y-6`}>
-                    <div className="space-y-1">
-                      <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
-                        {String(content.heading || 'Behind the Scenes')}
-                      </h2>
-                      {Boolean(content.subheading) && (
-                        <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">{String(content.subheading)}</p>
-                      )}
+                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+                      <div className="space-y-1">
+                        <h2 style={themeFx.headingStyle} className="text-[1.3125rem] font-semibold leading-[1.3]">
+                          {String(content.heading || 'Behind the Scenes')}
+                        </h2>
+                        {Boolean(content.subheading) && (
+                          <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">{String(content.subheading)}</p>
+                        )}
+                      </div>
+
+                      <div className="inline-flex items-center rounded-lg border border-current/15 p-0.5 self-start">
+                        <button
+                          type="button"
+                          onClick={() => setBtsView('deck')}
+                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                            btsView === 'deck' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                          }`}
+                        >
+                          Showcase Deck
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setBtsView('grid')}
+                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                            btsView === 'grid' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                          }`}
+                        >
+                          Grid View
+                        </button>
+                      </div>
                     </div>
-                    <div className={`grid ${colsClass} gap-5 items-start`}>
-                      {btsRecords.map((item, idx) => {
-                        const btsAspect = getAspectRatioClass(layout_settings.imageAspectRatio);
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => setLightboxIdx(idx)}
-                            style={themeFx.surfaceStyle}
-                            className="rounded-xl border border-current/10 overflow-hidden text-left group flex flex-col w-full"
-                          >
-                            <div className="relative w-full overflow-hidden">
-                              <SafeMediaImage
-                                src={item.url}
-                                alt={item.title}
-                                aspectClass={btsAspect}
-                                fitMode={btsAspect ? 'cover' : 'adaptive'}
-                                maxNaturalHeightClass="max-h-[460px]"
-                                className={
-                                  btsAspect
-                                    ? 'w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500'
-                                    : 'w-full h-auto max-h-[460px] object-contain block mx-auto group-hover:scale-[1.02] transition-transform duration-500'
-                                }
-                              />
-                              <span className="absolute top-2.5 right-2.5 p-1.5 rounded bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                                <Maximize2 className="w-3.5 h-3.5" />
-                              </span>
-                            </div>
-                            <div className="p-3.5 border-t border-current/10 w-full">
-                              <div className="text-[1rem] font-semibold leading-[1.35] truncate">{item.title}</div>
-                              {item.caption && (
-                                <div className="text-[0.8125rem] font-normal leading-[1.5] opacity-65 truncate mt-0.5">{item.caption}</div>
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
+
+                    {btsView === 'deck' ? (
+                      <FannedCoverFlowDeck
+                        items={btsDeckItems}
+                        activeIndex={btsDeckIdx}
+                        onChangeIndex={setBtsDeckIdx}
+                        onOpenItem={(_item, idx) => setLightboxIdx(idx)}
+                        variant="detail"
+                        accentColor={theme_settings.accentColor}
+                        ctaLabel="Inspect Still"
+                      />
+                    ) : (
+                      <div className={`grid ${colsClass} gap-5 items-start`}>
+                        {btsRecords.map((item, idx) => {
+                          const btsAspect = getAspectRatioClass(layout_settings.imageAspectRatio);
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onClick={() => setLightboxIdx(idx)}
+                              style={themeFx.surfaceStyle}
+                              className="rounded-xl border border-current/10 overflow-hidden text-left group flex flex-col w-full"
+                            >
+                              <div className="relative w-full overflow-hidden">
+                                <SafeMediaImage
+                                  src={item.url}
+                                  alt={item.title}
+                                  aspectClass={btsAspect}
+                                  fitMode={btsAspect ? 'cover' : 'adaptive'}
+                                  maxNaturalHeightClass="max-h-[460px]"
+                                  className={
+                                    btsAspect
+                                      ? 'w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500'
+                                      : 'w-full h-auto max-h-[460px] object-contain block mx-auto group-hover:scale-[1.02] transition-transform duration-500'
+                                  }
+                                />
+                                <span className="absolute top-2.5 right-2.5 p-1.5 rounded bg-black/60 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                  <Maximize2 className="w-3.5 h-3.5" />
+                                </span>
+                              </div>
+                              <div className="p-3.5 border-t border-current/10 w-full">
+                                <div className="text-[1rem] font-semibold leading-[1.35] truncate">{item.title}</div>
+                                {item.caption && (
+                                  <div className="text-[0.8125rem] font-normal leading-[1.5] opacity-65 truncate mt-0.5">{item.caption}</div>
+                                )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </section>
               );

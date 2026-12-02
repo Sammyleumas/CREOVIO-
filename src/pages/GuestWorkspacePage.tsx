@@ -24,9 +24,9 @@ interface GuestWorkspacePageProps {
 
 export function GuestWorkspacePage({ onNavigate }: GuestWorkspacePageProps) {
   const { theme, toggleTheme } = useAuth();
-  const [filter, setFilter] = useState<'all' | 'photography' | 'brand_identity' | 'videography'>(
-    'all'
-  );
+  const [filter, setFilter] = useState<
+    'all' | 'photography' | 'brand_identity' | 'videography' | 'web_design_dev'
+  >('all');
   const [tokenOrUrlInput, setTokenOrUrlInput] = useState('');
   const [tokenInputError, setTokenInputError] = useState<string | null>(null);
 
@@ -124,12 +124,20 @@ export function GuestWorkspacePage({ onNavigate }: GuestWorkspacePageProps) {
               { id: 'photography', label: 'Photography' },
               { id: 'brand_identity', label: 'Brand Identity' },
               { id: 'videography', label: 'Videography' },
+              { id: 'web_design_dev', label: 'Web Design' },
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() =>
-                  setFilter(tab.id as 'all' | 'photography' | 'brand_identity' | 'videography')
+                  setFilter(
+                    tab.id as
+                      | 'all'
+                      | 'photography'
+                      | 'brand_identity'
+                      | 'videography'
+                      | 'web_design_dev'
+                  )
                 }
                 className={`px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] rounded-[7px] studio-transition whitespace-nowrap ${
                   filter === tab.id
