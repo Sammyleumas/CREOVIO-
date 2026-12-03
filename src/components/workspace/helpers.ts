@@ -131,7 +131,12 @@ export const CURATED_COVER_PRESETS: Array<{ label: string; url: string; category
   },
   {
     label: 'Cinema Screening',
-    url: '/src/assets/images/showcase_videography_cinema_1795779083400.jpg',
+    url: '/assets/aistudio/7821b00b4ccb0f7285b803bb3c258f0d_75557d3c.jpg',
+    category: 'videography',
+  },
+  {
+    label: 'Cinema Rig Production',
+    url: '/assets/aistudio/600b78a21af6a6cd06a86caf3fdc18e4_a5b1a98f.jpg',
     category: 'videography',
   },
   {

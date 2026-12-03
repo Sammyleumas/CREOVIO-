@@ -1,14 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Archive,
-  CalendarClock,
+  Check,
   Download,
   Eye,
-  File,
-  FileText,
-  Film,
+  Grid,
   History,
-  Image as ImageIcon,
+  Layers,
+  LayoutGrid,
+  List,
   Lock,
   Search,
   ShieldCheck,
@@ -21,6 +21,14 @@ import type {
 import type { DownloadRecordItem } from '../../types/delivery';
 import { NotificationBanner } from '../ui';
 import { formatDateShort, formatRelativeTime } from '../workspace/helpers';
+import {
+  AdaptiveDeliverableVisual,
+  ClientDeliverableFannedDeck,
+  ClientDeliverablePerspectiveStack,
+  DeliverablesOverviewHeader,
+  formatDeliverableBytes,
+  getDeliverableEffectiveStatus,
+} from './DeliverablesTemplateDecks';
 
 interface ClientDeliverablesLibraryProps {
   deliverables: ClientDeliverableItem[];
@@ -42,12 +50,8 @@ interface ClientDeliverablesLibraryProps {
   onTrackPreview?: (file: ClientDeliverableItem) => void;
 }
 
-function formatBytes(bytes: number): string {
-  if (!bytes || bytes <= 0) return '0 B';
-  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-  const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
-  return `${(bytes / 1024 ** idx).toFixed(idx === 0 ? 0 : 1)} ${units[idx]}`;
-}
+type CategoryFilter = 'all' | 'image' | 'video' | 'other' | 'unlocked';
+type ViewPatternMode = 'deck' | 'stack' | 'grid' | 'list';
 
 function triggerSignedDownload(url: string, filename: string) {
   const link = document.createElement('a');
@@ -57,37 +61,6 @@ function triggerSignedDownload(url: string, filename: string) {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-}
-
-function renderFileTypeIcon(mime: string) {
-  if (mime.startsWith('image/')) return <ImageIcon className="w-5 h-5" />;
-  if (mime.startsWith('video/')) return <Film className="w-5 h-5" />;
-  if (mime.includes('pdf') || mime.includes('document')) return <FileText className="w-5 h-5" />;
-  return <File className="w-5 h-5" />;
-}
-
-function getEffectiveStatus(file: ClientDeliverableItem): {
-  canDownload: boolean;
-  label: string;
-  reasonCode: string;
-  expiresAt: string | null;
-} {
-  const ev = file.download_evaluation;
-  if (ev) {
-    return {
-      canDownload: ev.canDownload,
-      label: ev.reasonLabel,
-      reasonCode: ev.reasonCode,
-      expiresAt: ev.expiresAt,
-    };
-  }
-  const fallbackOk = file.visibility_status === 'downloadable';
-  return {
-    canDownload: fallbackOk,
-    label: fallbackOk ? 'Available for download' : 'Download disabled by creator',
-    reasonCode: fallbackOk ? 'available' : 'file_downloads_disabled',
-    expiresAt: null,
-  };
 }
 
 export function ClientDeliverablesLibrary({
@@ -100,7 +73,11 @@ export function ClientDeliverablesLibrary({
   onTrackPreview,
 }: ClientDeliverablesLibraryProps) {
   const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<'all' | 'image' | 'video' | 'other'>('all');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [viewMode, setViewMode] = useState<ViewPatternMode>(
+    deliverables.length >= 2 ? 'deck' : 'grid'
+  );
+  const [activeIndex, setActiveIndex] = useState(0);
   const [busyFileId, setBusyFileId] = useState<string | null>(null);
   const [zipBusy, setZipBusy] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -123,6 +100,7 @@ export function ClientDeliverablesLibrary({
 
         if (categoryFilter === 'image') return item.mime_type.startsWith('image/');
         if (categoryFilter === 'video') return item.mime_type.startsWith('video/');
+        if (categoryFilter === 'unlocked') return getDeliverableEffectiveStatus(item).canDownload;
         if (categoryFilter === 'other') {
           return !item.mime_type.startsWith('image/') && !item.mime_type.startsWith('video/');
         }
@@ -131,8 +109,12 @@ export function ClientDeliverablesLibrary({
     [categoryFilter, deliverables, searchQuery]
   );
 
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [categoryFilter, searchQuery, deliverables.length]);
+
   const authorizedItems = useMemo(
-    () => deliverables.filter((item) => getEffectiveStatus(item).canDownload),
+    () => deliverables.filter((item) => getDeliverableEffectiveStatus(item).canDownload),
     [deliverables]
   );
 
@@ -229,7 +211,7 @@ export function ClientDeliverablesLibrary({
   };
 
   const handleDownload = async (file: ClientDeliverableItem) => {
-    const status = getEffectiveStatus(file);
+    const status = getDeliverableEffectiveStatus(file);
     if (!status.canDownload) return;
     setErrorMsg(null);
     setInfoMsg(null);
@@ -246,118 +228,116 @@ export function ClientDeliverablesLibrary({
     }
   };
 
-  const defaultExpMs = deliverySummary?.defaultExpiration
-    ? new Date(deliverySummary.defaultExpiration).getTime()
-    : null;
-  const projectExpired = Boolean(defaultExpMs && defaultExpMs <= Date.now());
+  const counts = useMemo(() => {
+    const image = deliverables.filter((d) => d.mime_type.startsWith('image/')).length;
+    const video = deliverables.filter((d) => d.mime_type.startsWith('video/')).length;
+    const other = deliverables.length - image - video;
+    return { image, video, other, unlocked: authorizedItems.length };
+  }, [authorizedItems.length, deliverables]);
 
   return (
-    <div className="space-y-6">
-      {/* Delivery Instructions & Expiration Notice */}
-      {(deliverySummary?.deliveryInstructions || deliverySummary?.defaultExpiration) && (
-        <div className="creovio-glass rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            {deliverySummary.deliveryInstructions && (
-              <p className="text-[0.8125rem] font-normal text-[#5B5F68] dark:text-[#C5C8CE] leading-[1.5]">
-                {deliverySummary.deliveryInstructions}
-              </p>
-            )}
-          </div>
-          {deliverySummary.defaultExpiration && (
-            <div
-              className={`inline-flex items-center gap-1.5 text-[0.75rem] font-medium leading-[1.35] tabular-nums shrink-0 ${
-                projectExpired
-                  ? 'text-[#9A4229] dark:text-[#F5B5A2] font-semibold'
-                  : 'text-[#727680] dark:text-[#9397A1]'
-              }`}
-            >
-              <CalendarClock className="w-4 h-4" />
-              <span>
-                {projectExpired
-                  ? 'Access expired'
-                  : `Download window expires ${formatDateShort(deliverySummary.defaultExpiration)}`}
-              </span>
-            </div>
-          )}
-        </div>
+    <div className="space-y-8">
+      {/* Patterns 1, 2 & 3: Atmospheric Overview Header, Overlapping Frosted Bar, 4-Col Strip & Bento */}
+      {deliverables.length > 0 && (
+        <DeliverablesOverviewHeader
+          deliverables={deliverables}
+          authorizedCount={authorizedItems.length}
+          deliverySummary={deliverySummary}
+          zipEnabled={zipEnabled}
+          zipBusy={zipBusy}
+          selectedCount={selectedAuthorizedFiles.length}
+          selectedTotalBytes={selectedTotalBytes}
+          onTriggerBulkZip={onDownloadZip ? () => void handleBulkZip() : undefined}
+          onPreviewFirst={(file) => void handleOpenPreview(file)}
+        />
       )}
 
-      {/* Filter & Bulk ZIP Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-1.5 p-1 rounded-[10px] bg-white dark:bg-[#1E2025] border border-[#E7E5DF] dark:border-white/10 self-start">
-          {[
-            { id: 'all', label: `All (${deliverables.length})` },
-            { id: 'image', label: 'Images' },
-            { id: 'video', label: 'Video' },
-            { id: 'other', label: 'Documents & Files' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() =>
-                setCategoryFilter(tab.id as 'all' | 'image' | 'video' | 'other')
-              }
-              className={`px-3 py-1.5 rounded-[8px] text-[0.875rem] font-medium leading-[1.25] tabular-nums studio-transition whitespace-nowrap ${
-                categoryFilter === tab.id
-                  ? 'bg-[#315BDB] text-white'
-                  : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-[#F6F3ED]'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-[#727680] dark:text-[#9397A1] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter deliverables by filename..."
-              aria-label="Filter deliverables"
-              className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] pl-9 pr-3 py-2 text-[0.875rem] font-normal leading-[1.4] text-[#24262B] dark:text-[#F6F3ED] focus:border-[#315BDB] focus:outline-none studio-transition"
-            />
-          </div>
-
-          {onDownloadZip && deliverables.length > 0 && (
-            <div className="flex items-center gap-2">
-              {authorizedItems.length > 0 && zipEnabled && (
+      {/* Pattern 4 (My Visual Diary): Centered Header + Horizontal Category Filter Row + View Switcher */}
+      <div className="space-y-5">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { id: 'all', label: `All (${deliverables.length})` },
+              { id: 'image', label: `Images (${counts.image})` },
+              { id: 'video', label: `Video (${counts.video})` },
+              { id: 'other', label: `Docs & Source (${counts.other})` },
+              { id: 'unlocked', label: `Unlocked (${counts.unlocked})` },
+            ].map((tab) => {
+              const active = categoryFilter === tab.id;
+              return (
                 <button
+                  key={tab.id}
                   type="button"
-                  onClick={handleSelectAllAuthorized}
-                  className="rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-3 py-2 text-[0.875rem] font-semibold leading-[1.2] text-[#24262B] dark:text-[#F6F3ED] tabular-nums hover:bg-[#F6F3ED] dark:hover:bg-[#2A2D34] whitespace-nowrap studio-transition"
+                  onClick={() => setCategoryFilter(tab.id as CategoryFilter)}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-[0.8125rem] font-medium tabular-nums whitespace-nowrap studio-transition ${
+                    active
+                      ? 'bg-[#315BDB] text-white shadow-sm'
+                      : 'border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] text-[#5B5F68] dark:text-[#C5C8CE] hover:border-[#315BDB]/50 hover:text-[#24262B] dark:hover:text-white'
+                  }`}
                 >
-                  {selectedAuthorizedFiles.length === authorizedItems.length
-                    ? 'Clear Selection'
-                    : `Select Unlocked (${authorizedItems.length})`}
+                  {tab.label}
                 </button>
-              )}
+              );
+            })}
 
+            {onDownloadZip && authorizedItems.length > 0 && zipEnabled && (
               <button
                 type="button"
-                disabled={!zipEnabled || zipBusy || authorizedItems.length === 0}
-                onClick={() => void handleBulkZip()}
-                className={`inline-flex items-center gap-1.5 rounded-[10px] px-4 py-2 text-[0.875rem] font-semibold leading-[1.2] tabular-nums studio-transition whitespace-nowrap ${
-                  zipEnabled && authorizedItems.length > 0
-                    ? 'bg-[#315BDB] text-white hover:bg-[#274BB8] disabled:opacity-50'
-                    : 'border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] text-[#727680] dark:text-[#9397A1] cursor-not-allowed opacity-70'
-                }`}
+                onClick={handleSelectAllAuthorized}
+                className="min-h-[38px] px-4 py-1.5 rounded-full border border-[#24262B]/25 dark:border-white/25 text-[0.8125rem] font-semibold text-[#24262B] dark:text-[#F6F3ED] hover:border-[#315BDB] hover:text-[#315BDB] whitespace-nowrap studio-transition tabular-nums"
               >
-                <Archive className="w-3.5 h-3.5" />
-                <span>
-                  {zipBusy
-                    ? 'Streaming ZIP...'
-                    : !zipEnabled
-                      ? 'ZIP Disabled by Creator'
-                      : selectedAuthorizedFiles.length > 0
-                        ? `Download Selected as ZIP (${selectedAuthorizedFiles.length} · ${formatBytes(selectedTotalBytes)})`
-                        : `Download All Unlocked ZIP (${authorizedItems.length})`}
-                </span>
+                {selectedAuthorizedFiles.length === authorizedItems.length
+                  ? 'Clear Selection'
+                  : `Select All Unlocked (${authorizedItems.length})`}
               </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="relative w-full sm:w-56">
+              <Search className="w-4 h-4 text-[#727680] dark:text-[#9397A1] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search filenames..."
+                aria-label="Filter deliverables"
+                className="w-full rounded-full border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] pl-9 pr-3 py-2 text-[0.8125rem] text-[#24262B] dark:text-[#F6F3ED] focus:border-[#315BDB] focus:outline-none studio-transition"
+              />
             </div>
-          )}
+
+            {/* Template Layout Pattern Switcher */}
+            <div
+              role="group"
+              aria-label="Deliverables layout view"
+              className="inline-flex items-center p-1 rounded-full bg-white dark:bg-[#1E2025] border border-[#E7E5DF] dark:border-white/10"
+            >
+              {[
+                { id: 'deck', label: 'Deck', icon: LayoutGrid },
+                { id: 'stack', label: 'Stack', icon: Layers },
+                { id: 'grid', label: 'Grid', icon: Grid },
+                { id: 'list', label: 'List', icon: List },
+              ].map((mode) => {
+                const Icon = mode.icon;
+                const active = viewMode === mode.id;
+                return (
+                  <button
+                    key={mode.id}
+                    type="button"
+                    onClick={() => setViewMode(mode.id as ViewPatternMode)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[0.75rem] font-semibold whitespace-nowrap studio-transition ${
+                      active
+                        ? 'bg-[#24262B] dark:bg-[#315BDB] text-white'
+                        : 'text-[#5B5F68] dark:text-[#9397A1] hover:text-[#24262B] dark:hover:text-white'
+                    }`}
+                  >
+                    <Icon className="w-3.5 h-3.5" />
+                    <span>{mode.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -369,6 +349,7 @@ export function ClientDeliverablesLibrary({
         <NotificationBanner tone="success" message={infoMsg} onDismiss={() => setInfoMsg(null)} />
       )}
 
+      {/* Deliverables Display Stage */}
       {filtered.length === 0 ? (
         <div className="creovio-glass rounded-2xl p-12 text-center space-y-2">
           <p className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED]">
@@ -380,10 +361,181 @@ export function ClientDeliverablesLibrary({
               : 'No deliverables matched your current search or filter.'}
           </p>
         </div>
+      ) : viewMode === 'deck' ? (
+        <ClientDeliverableFannedDeck
+          files={filtered}
+          activeIndex={activeIndex}
+          onChangeIndex={setActiveIndex}
+          busyFileId={busyFileId}
+          zipEnabled={zipEnabled}
+          selectedIds={selectedIds}
+          onToggleSelect={onDownloadZip ? toggleSelection : undefined}
+          onPreview={(file) => void handleOpenPreview(file)}
+          onDownload={(file) => void handleDownload(file)}
+        />
+      ) : viewMode === 'stack' ? (
+        <ClientDeliverablePerspectiveStack
+          files={filtered}
+          activeIndex={activeIndex}
+          onChangeIndex={setActiveIndex}
+          busyFileId={busyFileId}
+          onPreview={(file) => void handleOpenPreview(file)}
+          onDownload={(file) => void handleDownload(file)}
+        />
+      ) : viewMode === 'grid' ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filtered.map((file) => {
+            const effective = getDeliverableEffectiveStatus(file);
+            const canDownload = effective.canDownload;
+            const checked = selectedIds.includes(file.id);
+            const canPreview =
+              Boolean(file.preview_url) ||
+              file.mime_type.startsWith('image/') ||
+              file.mime_type.startsWith('video/') ||
+              file.mime_type === 'application/pdf';
+            const isBusy = busyFileId === file.id;
+
+            return (
+              <article
+                key={file.id}
+                className="creovio-glass rounded-2xl overflow-hidden flex flex-col justify-between hover:border-[#315BDB]/45 studio-transition"
+              >
+                <div>
+                  <div className="relative h-48 bg-[#14161A] overflow-hidden">
+                    <AdaptiveDeliverableVisual file={file} />
+                    {onDownloadZip && (
+                      <label
+                        className={`absolute top-3 left-3 z-20 w-7 h-7 rounded-lg flex items-center justify-center border cursor-pointer transition-colors ${
+                          checked
+                            ? 'bg-[#315BDB] border-[#315BDB] text-white'
+                            : 'bg-black/60 border-white/25 text-white hover:bg-black/80'
+                        } ${!canDownload || !zipEnabled ? 'opacity-40 cursor-not-allowed' : ''}`}
+                      >
+                        <input
+                          type="checkbox"
+                          className="sr-only"
+                          aria-label={`Select ${file.display_name} for ZIP download`}
+                          disabled={!canDownload || !zipEnabled}
+                          checked={canDownload && checked}
+                          onChange={() => toggleSelection(file.id)}
+                        />
+                        {checked && <Check className="w-3.5 h-3.5" />}
+                      </label>
+                    )}
+                    {canPreview && (
+                      <button
+                        type="button"
+                        onClick={() => void handleOpenPreview(file)}
+                        aria-label={`Preview ${file.display_name}`}
+                        className="absolute top-3 right-3 z-20 p-2 rounded-lg bg-black/65 text-white hover:bg-black/85 transition-colors"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="p-5 space-y-3">
+                    <div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED] truncate">
+                          {file.display_name}
+                        </h3>
+                        <span className="text-[0.75rem] font-medium tabular-nums text-[#727680] dark:text-[#9397A1] shrink-0">
+                          V{file.version_number}
+                        </span>
+                      </div>
+                      <p className="text-[0.8125rem] text-[#727680] dark:text-[#9397A1] truncate mt-0.5">
+                        {file.original_filename}
+                      </p>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 pt-2.5 border-t border-[#E7E5DF]/80 dark:border-white/10 tabular-nums">
+                      <div>
+                        <div className="text-[0.6875rem] text-[#727680] dark:text-[#9397A1]">
+                          Format
+                        </div>
+                        <div className="text-[0.8125rem] font-semibold text-[#315BDB] dark:text-[#7D9CF4] truncate">
+                          {file.file_extension}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[0.6875rem] text-[#727680] dark:text-[#9397A1]">
+                          Size
+                        </div>
+                        <div className="text-[0.8125rem] font-semibold text-[#24262B] dark:text-[#F6F3ED] truncate">
+                          {formatDeliverableBytes(file.file_size_bytes)}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[0.6875rem] text-[#727680] dark:text-[#9397A1]">
+                          SHA-256
+                        </div>
+                        <div
+                          title={file.sha256_checksum}
+                          className="font-mono text-[0.75rem] font-semibold text-[#24262B] dark:text-[#F6F3ED] truncate"
+                        >
+                          {file.sha256_checksum.slice(0, 7)}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div
+                      className={`inline-flex items-center gap-1.5 text-[0.75rem] font-medium ${
+                        canDownload
+                          ? 'text-[#345040] dark:text-[#CBE0D3]'
+                          : 'text-[#9A4229] dark:text-[#F5B5A2]'
+                      }`}
+                    >
+                      {canDownload ? (
+                        <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                      ) : (
+                        <Lock className="w-3.5 h-3.5 shrink-0" />
+                      )}
+                      <span className="truncate">{effective.label}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="px-5 pb-5 pt-3 border-t border-[#E7E5DF]/80 dark:border-white/10 flex items-center gap-2">
+                  {canPreview && (
+                    <button
+                      type="button"
+                      disabled={isBusy}
+                      onClick={() => void handleOpenPreview(file)}
+                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#E7E5DF] dark:border-white/15 bg-white/80 dark:bg-[#16181C] px-3.5 py-2 text-[0.8125rem] font-semibold text-[#24262B] dark:text-[#F6F3ED] hover:border-[#315BDB] disabled:opacity-50 whitespace-nowrap studio-transition"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Preview</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    disabled={!canDownload || isBusy}
+                    onClick={() => void handleDownload(file)}
+                    className={`flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-[0.8125rem] font-semibold whitespace-nowrap studio-transition ${
+                      canDownload
+                        ? 'bg-[#315BDB] text-white hover:bg-[#274BB8] disabled:opacity-50'
+                        : 'border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] text-[#727680] dark:text-[#9397A1] cursor-not-allowed opacity-75'
+                    }`}
+                  >
+                    {canDownload ? (
+                      <Download className="w-3.5 h-3.5" />
+                    ) : (
+                      <Lock className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {isBusy ? 'Preparing...' : canDownload ? 'Download Original' : 'Locked'}
+                    </span>
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       ) : (
         <div className="space-y-3">
           {filtered.map((file) => {
-            const effective = getEffectiveStatus(file);
+            const effective = getDeliverableEffectiveStatus(file);
             const canDownload = effective.canDownload;
             const checked = selectedIds.includes(file.id);
             const canPreview =
@@ -398,7 +550,6 @@ export function ClientDeliverablesLibrary({
                 key={file.id}
                 className="creovio-glass-subtle rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-4 hover:border-[#315BDB]/35 studio-transition"
               >
-                {/* Selection Checkbox (enabled only for authorized files when ZIP is allowed) */}
                 {onDownloadZip && (
                   <div className="shrink-0 flex items-center">
                     <input
@@ -412,21 +563,10 @@ export function ClientDeliverablesLibrary({
                   </div>
                 )}
 
-                {/* Thumbnail / Icon */}
-                <div className="w-full sm:w-28 h-20 rounded-xl bg-[#F6F3ED] dark:bg-[#16181C] border border-[#E7E5DF] dark:border-white/10 overflow-hidden shrink-0 flex items-center justify-center text-[#727680] dark:text-[#9397A1]">
-                  {file.poster_url || (file.preview_url && file.mime_type.startsWith('image/')) ? (
-                    <img
-                      src={file.poster_url || file.preview_url || ''}
-                      alt={file.display_name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    renderFileTypeIcon(file.mime_type)
-                  )}
+                <div className="w-full sm:w-28 h-20 rounded-xl bg-[#14161A] border border-[#E7E5DF] dark:border-white/10 overflow-hidden shrink-0">
+                  <AdaptiveDeliverableVisual file={file} />
                 </div>
 
-                {/* Metadata */}
                 <div className="flex-1 min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h3 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED] truncate">
@@ -442,7 +582,7 @@ export function ClientDeliverablesLibrary({
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#C5C8CE] tabular-nums">
                     <span>{file.file_extension}</span>
                     <span aria-hidden="true">&middot;</span>
-                    <span>{formatBytes(file.file_size_bytes)}</span>
+                    <span>{formatDeliverableBytes(file.file_size_bytes)}</span>
                     <span aria-hidden="true">&middot;</span>
                     <span title={file.sha256_checksum}>
                       SHA-256: <code className="font-mono">{file.sha256_checksum.slice(0, 10)}&hellip;</code>
@@ -478,7 +618,6 @@ export function ClientDeliverablesLibrary({
                   </div>
                 </div>
 
-                {/* Actions */}
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   {canPreview && (
                     <button
@@ -516,7 +655,7 @@ export function ClientDeliverablesLibrary({
 
       {/* Client Personal Download History (when permitted & populated) */}
       {downloadHistory.length > 0 && (
-        <div className="rounded-2xl border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025] p-5 space-y-3 shadow-[0_1px_2px_rgba(36,38,43,0.04)]">
+        <div className="creovio-glass rounded-2xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <h3 className="text-[1rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED] flex items-center gap-2">
               <History className="w-4 h-4 text-[#315BDB] dark:text-[#7D9CF4]" />
@@ -565,6 +704,35 @@ export function ClientDeliverablesLibrary({
         </div>
       )}
 
+      {/* Bulk ZIP quick bar when checkboxes are selected */}
+      {onDownloadZip && zipEnabled && selectedAuthorizedFiles.length > 0 && (
+        <div className="creovio-glass-cobalt rounded-2xl p-4 text-white flex flex-wrap items-center justify-between gap-3">
+          <div className="text-[0.875rem] font-medium tabular-nums">
+            {selectedAuthorizedFiles.length} deliverable
+            {selectedAuthorizedFiles.length === 1 ? '' : 's'} selected (
+            {formatDeliverableBytes(selectedTotalBytes)})
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setSelectedIds([])}
+              className="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-[0.8125rem] font-semibold"
+            >
+              Clear
+            </button>
+            <button
+              type="button"
+              disabled={zipBusy}
+              onClick={() => void handleBulkZip()}
+              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-white text-[#315BDB] text-[0.8125rem] font-semibold hover:bg-white/90 disabled:opacity-50"
+            >
+              <Archive className="w-3.5 h-3.5" />
+              <span>{zipBusy ? 'Streaming ZIP...' : 'Download Selected ZIP'}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Safe Preview Modal */}
       {previewModal && (
         <div
@@ -581,12 +749,12 @@ export function ClientDeliverablesLibrary({
                 </div>
                 <div className="text-[0.75rem] font-medium leading-[1.35] text-[#9397A1] tabular-nums">
                   {previewModal.file.original_filename} &middot;{' '}
-                  {formatBytes(previewModal.file.file_size_bytes)} &middot; V
+                  {formatDeliverableBytes(previewModal.file.file_size_bytes)} &middot; V
                   {previewModal.file.version_number}
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {getEffectiveStatus(previewModal.file).canDownload && (
+                {getDeliverableEffectiveStatus(previewModal.file).canDownload && (
                   <button
                     type="button"
                     onClick={() => void handleDownload(previewModal.file)}

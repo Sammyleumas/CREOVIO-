@@ -4,7 +4,9 @@ import {
   Download,
   ExternalLink,
   FileCheck2,
+  Grid,
   Heart,
+  LayoutGrid,
   Lock,
   MessageSquare,
   Moon,
@@ -23,6 +25,7 @@ import { fetchPublicPublishedWebsite } from '../lib/websiteApi';
 import { trackAnalyticsEvent } from '../lib/phase8Api';
 import type { PublicWebsitePayload } from '../types/websiteBuilder';
 import { ProjectWebsiteRenderer } from '../components/websites/ProjectWebsiteRenderer';
+import { FannedCoverFlowDeck } from '../components/websites/templates/SignatureShowcaseDecks';
 import { useAuth } from '../context/AuthContext';
 import type { AppRoute } from '../components/layout/Navbar';
 import {
@@ -56,6 +59,9 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<PublicDeliverableFile | null>(null);
+  const [deliverablesView, setDeliverablesView] = useState<'deck' | 'list'>('deck');
+  const [collectionFilter, setCollectionFilter] = useState<string>('All');
+  const [deckIdx, setDeckIdx] = useState(0);
   const [favorites, setFavorites] = useState<Record<string, boolean>>({});
   const [feedbackList, setFeedbackList] = useState<PublicFeedbackNote[]>([]);
 
@@ -527,18 +533,120 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
           />
         )}
 
-        {/* Deliverables Gallery + Guest Feedback Split */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-7 space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">Original Deliverables</h2>
-              <span className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
-                {favoriteCount} selected as favorite
-              </span>
-            </div>
+        {/* Deliverables Showcase Deck + Guest Feedback Split */}
+        {(() => {
+          const collections = [
+            'All',
+            ...Array.from(new Set(data.files.map((f) => f.collection_name).filter(Boolean))),
+          ];
+          const visibleFiles =
+            collectionFilter === 'All'
+              ? data.files
+              : data.files.filter((f) => f.collection_name === collectionFilter);
 
-            <div className="space-y-4">
-              {data.files.map((file) => {
+          return (
+            <section className="space-y-8">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <h2 className="text-[1.3125rem] font-semibold leading-[1.3]">
+                    Original Deliverables ({visibleFiles.length})
+                  </h2>
+                  <p className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#9397A1] tabular-nums">
+                    {favoriteCount} selected as favorite &middot; Click any deliverable card to inspect or comment
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {collections.map((col) => {
+                      const active = collectionFilter === col;
+                      return (
+                        <button
+                          key={col}
+                          type="button"
+                          onClick={() => {
+                            setCollectionFilter(col);
+                            setDeckIdx(0);
+                          }}
+                          className={`min-h-[36px] px-3.5 py-1 rounded-full text-[0.8125rem] font-medium whitespace-nowrap studio-transition ${
+                            active
+                              ? 'bg-[#315BDB] text-white'
+                              : 'border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] text-[#5B5F68] dark:text-[#C5C8CE] hover:border-[#315BDB]'
+                          }`}
+                        >
+                          {col}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="inline-flex items-center p-1 rounded-full border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025]">
+                    <button
+                      type="button"
+                      onClick={() => setDeliverablesView('deck')}
+                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[0.75rem] font-semibold whitespace-nowrap ${
+                        deliverablesView === 'deck'
+                          ? 'bg-[#24262B] dark:bg-[#315BDB] text-white'
+                          : 'text-[#5B5F68] dark:text-[#9397A1]'
+                      }`}
+                    >
+                      <LayoutGrid className="w-3.5 h-3.5" />
+                      <span>Deck</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeliverablesView('list')}
+                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-[0.75rem] font-semibold whitespace-nowrap ${
+                        deliverablesView === 'list'
+                          ? 'bg-[#24262B] dark:bg-[#315BDB] text-white'
+                          : 'text-[#5B5F68] dark:text-[#9397A1]'
+                      }`}
+                    >
+                      <Grid className="w-3.5 h-3.5" />
+                      <span>List</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {deliverablesView === 'deck' && visibleFiles.length > 0 && (
+                <div className="rounded-2xl bg-[#16181C] border border-white/10 p-5 sm:p-8">
+                  <FannedCoverFlowDeck
+                    items={visibleFiles.map((file) => ({
+                      id: file.id,
+                      url: file.preview_url,
+                      title: file.original_filename,
+                      subtitle: file.collection_name,
+                      caption: file.caption,
+                      badge: downloadsUnlocked ? 'Download Original' : 'Policy Gated',
+                      isVideo: file.mime_type.startsWith('video/'),
+                      metrics: [
+                        { label: 'Format', value: file.file_extension },
+                        { label: 'Size', value: formatBytes(file.file_size_bytes) },
+                        { label: 'Ver', value: `V${file.current_version}` },
+                      ],
+                    }))}
+                    activeIndex={deckIdx}
+                    onChangeIndex={(nextIdx) => {
+                      setDeckIdx(nextIdx);
+                      const chosen = visibleFiles[nextIdx];
+                      if (chosen) handleSelectFile(chosen);
+                    }}
+                    onOpenItem={(item) => {
+                      const target = visibleFiles.find((f) => f.id === item.id);
+                      if (target) void handleDownloadOriginal(target);
+                    }}
+                    variant="detail"
+                    accentColor="#315BDB"
+                    ctaLabel={downloadsUnlocked ? 'Download Original' : 'Inspect Status'}
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div className="lg:col-span-7 space-y-4">
+                  <div className="space-y-4">
+                    {visibleFiles.map((file) => {
                 const isSelected = selectedFile?.id === file.id;
                 const isFav = Boolean(favorites[file.id]);
                 return (
@@ -693,8 +801,11 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
                 <ExternalLink className="w-3 h-3" />
               </button>
             </div>
-          </div>
-        </section>
+                </div>
+              </div>
+            </section>
+          );
+        })()}
       </main>
     </div>
   );

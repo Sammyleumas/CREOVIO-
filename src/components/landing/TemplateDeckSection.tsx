@@ -42,8 +42,8 @@ export const CREOVIO_TEMPLATES: TemplateShowcaseItem[] = [
     summary:
       'Deliver graded cuts inside a cinema theater presentation where clients leave time-coded feedback and download uncompressed masters.',
     formats: 'MP4 · MOV (PRORES) · MKV · WEBM',
-    image: '/src/assets/images/showcase_videography_cinema_1795779083400.jpg',
-    imageAlt: 'Cinema studio camera rig and atmospheric film screening room',
+    image: '/assets/aistudio/600b78a21af6a6cd06a86caf3fdc18e4_a5b1a98f.jpg',
+    imageAlt: 'Cinema camera rig operator and live director monitor feed',
     highlights: [
       'Separate streaming preview proxy vs. untouched master file',
       'Click-to-comment timestamp markers on every cut version',

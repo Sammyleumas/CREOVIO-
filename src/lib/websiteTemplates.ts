@@ -256,7 +256,7 @@ export const TEMPLATE_BLUEPRINTS: Record<WebsiteTemplateType, TemplateBlueprint>
     description:
       'Built for commercial films, music videos, and documentary edits featuring a responsive cinema player, reel thumbnails, graceful format fallbacks for non-web codecs, production notes, and BTS gallery.',
     suitableCategory: 'Videography',
-    previewImageUrl: '/src/assets/images/showcase_videography_cinema_1795779083400.jpg',
+    previewImageUrl: '/assets/aistudio/600b78a21af6a6cd06a86caf3fdc18e4_a5b1a98f.jpg',
     highlights: [
       'Cinematic widescreen hero & screening player',
       'Multi-reel video collection with poster thumbnails',

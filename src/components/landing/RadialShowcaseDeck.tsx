@@ -33,8 +33,8 @@ const ORBIT_ITEMS: OrbitCardItem[] = [
     discipline: 'videography',
     title: 'Cinema Screening Room',
     tag: '4K · PRORES',
-    image: '/src/assets/images/showcase_videography_cinema_1795779083400.jpg',
-    alt: 'Cinema screening room and director feedback stage',
+    image: '/assets/aistudio/7821b00b4ccb0f7285b803bb3c258f0d_75557d3c.jpg',
+    alt: 'Cinema camera monitor displaying live stage screening cut',
   },
   {
     id: 'graphic-1',

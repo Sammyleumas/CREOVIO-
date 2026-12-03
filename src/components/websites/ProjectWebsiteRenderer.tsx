@@ -50,47 +50,45 @@ export function ProjectWebsiteRenderer({
           className="border-t border-current/12 py-14 px-5 sm:px-8"
         >
           <div className="mx-auto max-w-6xl space-y-6">
-            <div className="creovio-glass rounded-2xl p-6 sm:p-8 text-[#24262B] dark:text-[#F6F3ED] space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E7E5DF]/70 dark:border-white/10">
-                <div className="space-y-1">
-                  <div className="inline-flex items-center gap-2 text-[0.75rem] font-medium uppercase tracking-[0.04em] text-[#315BDB] dark:text-[#9BB4FF]">
-                    <Download className="w-3.5 h-3.5" />
-                    <span>Client Deliverables &amp; Originals</span>
-                  </div>
-                  <h2 className="text-[1.375rem] font-semibold leading-[1.25]">
-                    Download Project Files ({deliverables.length})
-                  </h2>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-current/15">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-2 text-[0.75rem] font-medium uppercase tracking-[0.04em] text-[#315BDB] dark:text-[#9BB4FF]">
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Client Deliverables &amp; Originals</span>
                 </div>
+                <h2 className="text-[1.375rem] font-semibold leading-[1.25]">
+                  Download Project Files ({deliverables.length})
+                </h2>
               </div>
-
-              <ClientDeliverablesLibrary
-                deliverables={deliverables}
-                deliverySummary={payload.deliverySummary}
-                onDownloadOriginal={async (file) => {
-                  try {
-                    const res = await fetch(
-                      `/api/public/projects/${encodeURIComponent(payload.slug)}/files/${encodeURIComponent(file.id)}/download`
-                    );
-                    const json = (await res.json().catch(() => ({}))) as {
-                      url?: string;
-                      originalFilename?: string;
-                      error?: string;
-                    };
-                    if (!res.ok || !json.url) {
-                      return {
-                        error: json.error || 'Unable to authorize original file download.',
-                      };
-                    }
-                    return {
-                      url: json.url,
-                      originalFilename: json.originalFilename || file.original_filename,
-                    };
-                  } catch {
-                    return { error: 'Network error while requesting file download.' };
-                  }
-                }}
-              />
             </div>
+
+            <ClientDeliverablesLibrary
+              deliverables={deliverables}
+              deliverySummary={payload.deliverySummary}
+              onDownloadOriginal={async (file) => {
+                try {
+                  const res = await fetch(
+                    `/api/public/projects/${encodeURIComponent(payload.slug)}/files/${encodeURIComponent(file.id)}/download`
+                  );
+                  const json = (await res.json().catch(() => ({}))) as {
+                    url?: string;
+                    originalFilename?: string;
+                    error?: string;
+                  };
+                  if (!res.ok || !json.url) {
+                    return {
+                      error: json.error || 'Unable to authorize original file download.',
+                    };
+                  }
+                  return {
+                    url: json.url,
+                    originalFilename: json.originalFilename || file.original_filename,
+                  };
+                } catch {
+                  return { error: 'Network error while requesting file download.' };
+                }
+              }}
+            />
           </div>
         </section>
       )}

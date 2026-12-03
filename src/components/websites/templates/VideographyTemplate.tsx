@@ -24,37 +24,37 @@ import {
 } from './templateUtils';
 import { FannedCoverFlowDeck, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
-const VIDEO_POSTER_FALLBACK = '/src/assets/images/video_stage_monitor_1796208829646.jpg';
+const VIDEO_POSTER_FALLBACK = '/assets/aistudio/7821b00b4ccb0f7285b803bb3c258f0d_75557d3c.jpg';
 const BTS_FALLBACKS = [
   {
     id: 'bts-sample-1',
-    url: '/src/assets/images/video_stage_monitor_1796208829646.jpg',
-    title: 'Stage Monitor Feed — A-Cam Framing',
-    caption: 'Sample behind-the-scenes frame — attach BTS stills in Media Library.',
+    url: '/assets/aistudio/7821b00b4ccb0f7285b803bb3c258f0d_75557d3c.jpg',
+    title: 'Stage Monitor Feed — Live Performance Cut',
+    caption: 'Cinema camera flip-out monitor capturing live stage set at 00:00:00:00 timecode.',
   },
   {
     id: 'bts-sample-2',
-    url: '/src/assets/images/video_rig_operator_1796208831130.jpg',
-    title: 'Cinema Rig & Follow Focus',
-    caption: 'Principal production unit capturing handheld dramatic sequence.',
+    url: '/assets/aistudio/600b78a21af6a6cd06a86caf3fdc18e4_a5b1a98f.jpg',
+    title: 'Cinema Rig & Director Monitor',
+    caption: 'Primary camera operator framing full ensemble coverage with external monitor.',
   },
   {
     id: 'bts-sample-3',
-    url: '/src/assets/images/video_gimbal_portrait_1796208831117.jpg',
-    title: 'Steadicam Gimbal Tracking',
-    caption: 'Stabilized moving portrait sequence inside key lighting rig.',
+    url: '/assets/aistudio/ee67625adcee8572d8b0c9c4f4b4487d_11747a6b.jpg',
+    title: 'Steadicam Gimbal Portrait Capture',
+    caption: 'Sony mirrorless rig on motorized gimbal tracking portrait lighting at 1/200s.',
   },
   {
     id: 'bts-sample-4',
-    url: '/src/assets/images/video_podcast_cam_1796208830608.jpg',
-    title: 'Multi-Cam Studio Setup',
-    caption: 'Synchronized multi-angle dialogue capture with acoustic treatment.',
+    url: '/assets/aistudio/d7accbcc8115eab8564622cb9bfb422a_b9efc216.jpg',
+    title: 'Multi-Cam Podcast Studio Angle',
+    caption: 'Synchronized A-Cam tripod framing inside acoustic podcast studio at 00:06:30.',
   },
   {
     id: 'bts-sample-5',
-    url: '/src/assets/images/video_interview_bw_1796208830799.jpg',
-    title: 'Monochrome Interview Plate',
-    caption: 'High-contrast key-to-fill lighting ratio check during B-roll.',
+    url: '/assets/aistudio/5640316f327d13a790205b608f687d75_981ae45c.jpg',
+    title: 'Monochrome Interview Fluid Head',
+    caption: 'Behind-the-scenes B-Cam setup capturing two-subject stage conversation.',
   },
 ];
 
