@@ -383,7 +383,11 @@ export function createAdminRouter({
           subscription_status: String(sub?.status || 'active'),
           storage_used_bytes: st.totalBytes,
           storage_limit_bytes: Number(sub?.storage_limit_bytes ?? w.storage_quota_bytes ?? 5368709120),
-          active_projects_limit: Number(sub?.active_projects_limit ?? 3),
+          active_projects_limit:
+            String(sub?.plan_code || 'starter') === 'starter' &&
+            Number(sub?.active_projects_limit ?? 5) === 3
+              ? 5
+              : Number(sub?.active_projects_limit ?? 5),
           team_members_limit: Number(sub?.team_members_limit ?? 1),
           projects_count: pc.total,
           active_projects_count: pc.active,

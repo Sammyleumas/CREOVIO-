@@ -469,7 +469,6 @@ function sanitizeImageDataOrUrl(val: unknown): string | null {
   if (
     trimmed.startsWith('https://') ||
     trimmed.startsWith('data:image/') ||
-    trimmed.startsWith('/src/assets/images/') ||
     trimmed.startsWith('/assets/aistudio/')
   ) {
     return trimmed.slice(0, 14_500_000);

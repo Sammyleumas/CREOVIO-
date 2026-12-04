@@ -208,7 +208,7 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Elena Vance"
+                  placeholder="Your full name"
                   className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal focus:border-[#315BDB] dark:focus:border-[#4D74EA] focus:outline-none"
                 />
               </div>
@@ -223,7 +223,7 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                   required
                   value={studioName}
                   onChange={(e) => setStudioName(e.target.value)}
-                  placeholder="Vance Architectural Studio"
+                  placeholder="Your Studio Name"
                   className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal focus:border-[#315BDB] dark:focus:border-[#4D74EA] focus:outline-none"
                 />
               </div>
@@ -238,7 +238,7 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                   required
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
-                  placeholder="hello@vancestudio.com"
+                  placeholder="studio@yourdomain.com"
                   className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal focus:border-[#315BDB] dark:focus:border-[#4D74EA] focus:outline-none"
                 />
               </div>
@@ -267,7 +267,7 @@ export function OnboardingPage({ onNavigate }: OnboardingPageProps) {
                 type="url"
                 value={websiteUrl}
                 onChange={(e) => setWebsiteUrl(e.target.value)}
-                placeholder="https://vancestudio.com"
+                placeholder="https://yourdomain.com"
                 className="w-full rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] px-3.5 py-2.5 text-[0.9375rem] font-normal focus:border-[#315BDB] dark:focus:border-[#4D74EA] focus:outline-none"
               />
             </div>

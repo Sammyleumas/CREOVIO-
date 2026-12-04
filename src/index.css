@@ -91,6 +91,27 @@
   --osmo-radius-xl: 1rem;
   --osmo-shadow-soft: 0 12px 32px rgba(21, 19, 19, 0.08);
   --osmo-shadow-float: 0 18px 48px rgba(21, 19, 19, 0.22);
+
+  /* Stage Spotlight Form Tokens (Light Studio Canvas) */
+  --studio-spotlight-beam: rgba(49, 91, 219, 0.13);
+  --studio-spotlight-beam-core: rgba(49, 91, 219, 0.22);
+  --studio-spotlight-beam-clay: rgba(215, 123, 96, 0.18);
+  --studio-spotlight-beam-sage: rgba(101, 127, 112, 0.18);
+  --studio-spotlight-lens: #315BDB;
+  --studio-spotlight-fixture: #727680;
+  --studio-spotlight-field-bg: #FFFFFF;
+  --studio-spotlight-field-sheen: linear-gradient(
+    90deg,
+    rgba(49, 91, 219, 0.06) 0%,
+    rgba(220, 229, 248, 0.52) 26%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(220, 229, 248, 0.52) 74%,
+    rgba(49, 91, 219, 0.06) 100%
+  );
+  --studio-spotlight-rim: rgba(49, 91, 219, 0.72);
+  --studio-spotlight-rim-clay: rgba(215, 123, 96, 0.82);
+  --studio-spotlight-rim-sage: rgba(101, 127, 112, 0.78);
+  --studio-spotlight-shadow: 0 10px 26px -6px rgba(49, 91, 219, 0.16), 0 2px 6px rgba(36, 38, 43, 0.06);
 }
 
 html.dark {
@@ -118,6 +139,27 @@ html.dark {
   --osmo-accent: #4D74EA;
   --osmo-accent-hover: #3B63DB;
   --osmo-accent-bright: #9BB4FF;
+
+  /* Stage Spotlight Form Tokens (Dark Studio Stage) */
+  --studio-spotlight-beam: rgba(246, 223, 184, 0.19);
+  --studio-spotlight-beam-core: rgba(255, 243, 218, 0.32);
+  --studio-spotlight-beam-clay: rgba(225, 138, 112, 0.24);
+  --studio-spotlight-beam-sage: rgba(127, 157, 140, 0.24);
+  --studio-spotlight-lens: #F6DFB8;
+  --studio-spotlight-fixture: #9397A1;
+  --studio-spotlight-field-bg: rgba(42, 40, 36, 0.92);
+  --studio-spotlight-field-sheen: linear-gradient(
+    90deg,
+    rgba(246, 223, 184, 0.06) 0%,
+    rgba(246, 223, 184, 0.26) 24%,
+    rgba(255, 245, 228, 0.14) 50%,
+    rgba(246, 223, 184, 0.26) 76%,
+    rgba(246, 223, 184, 0.06) 100%
+  );
+  --studio-spotlight-rim: rgba(246, 223, 184, 0.78);
+  --studio-spotlight-rim-clay: rgba(225, 138, 112, 0.85);
+  --studio-spotlight-rim-sage: rgba(127, 157, 140, 0.82);
+  --studio-spotlight-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(246, 223, 184, 0.2);
 }
 
 @layer base {
@@ -329,6 +371,28 @@ html.dark .creovio-glass-subtle {
   will-change: transform, opacity;
 }
 
+@keyframes spotlight-mote-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(3px, -7px, 0);
+    opacity: 0.62;
+  }
+}
+
+.animate-spotlight-mote {
+  animation: spotlight-mote-drift 3.4s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Native CSS fallback so spotlight fields stay accessible and clear without JS animation */
+.studio-spotlight-field-shell:focus-within {
+  border-color: var(--studio-cobalt);
+  background-color: var(--studio-spotlight-field-bg);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -341,7 +405,8 @@ html.dark .creovio-glass-subtle {
   .animate-float-camera,
   .animate-float-shadow,
   .animate-logo-preloader,
-  .animate-logo-glow {
+  .animate-logo-glow,
+  .animate-spotlight-mote {
     animation: none;
   }
 }

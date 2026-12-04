@@ -62,6 +62,7 @@ import { NotificationsCenterView } from '../components/workspace/NotificationsCe
 import { CreateProjectWizard } from '../components/workspace/CreateProjectWizard';
 import { ProjectFilesManager } from '../components/workspace/ProjectFilesManager';
 import { ProjectCollaborationHub } from '../components/collaboration/ProjectCollaborationHub';
+import { TemplatePreviewVisual } from '../components/websites/TemplatePreviewVisual';
 import {
   formatBytes,
   formatDateShort,
@@ -1007,12 +1008,7 @@ export function WorkspaceShellPage({ onNavigate, onOpenSetupGuide }: WorkspaceSh
                         <Card key={tpl.type} padding="none" tone="white" className="overflow-hidden flex flex-col justify-between">
                           <div>
                             <div className="aspect-[16/10] bg-[#24262B] overflow-hidden">
-                              <img
-                                src={tpl.previewImageUrl}
-                                alt={tpl.name}
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover"
-                              />
+                              <TemplatePreviewVisual template={tpl} />
                             </div>
                             <div className="p-5 space-y-3">
                               <div className="text-[0.75rem] font-medium text-[#5B5F68] dark:text-[#9397A1]">

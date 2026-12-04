@@ -16,7 +16,6 @@ import {
   Unlock,
 } from 'lucide-react';
 import {
-  PUBLIC_SHOWCASES,
   type PublicDeliverableFile,
   type PublicFeedbackNote,
   type PublicProjectPayload,
@@ -96,13 +95,6 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
           headers: activePasscode ? { 'x-share-passcode': activePasscode } : undefined,
         });
         if (!res.ok) {
-          const fallback = PUBLIC_SHOWCASES[slug];
-          if (fallback && mounted) {
-            setData(fallback);
-            setSelectedFile(fallback.files[0] ?? null);
-            setFeedbackList(fallback.feedback);
-            return;
-          }
           const err = (await res.json().catch(() => ({}))) as { error?: string };
           if (mounted) {
             setErrorMsg(err.error || 'Project website not found or currently unpublished.');
@@ -116,12 +108,7 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
           setFeedbackList(payload.feedback ?? []);
         }
       } catch {
-        const fallback = PUBLIC_SHOWCASES[slug];
-        if (fallback && mounted) {
-          setData(fallback);
-          setSelectedFile(fallback.files[0] ?? null);
-          setFeedbackList(fallback.feedback);
-        } else if (mounted) {
+        if (mounted) {
           setErrorMsg('Unable to connect to project delivery server.');
         }
       } finally {
@@ -222,11 +209,6 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
   const handleDownloadOriginal = async (file: PublicDeliverableFile) => {
     if (!data) return;
     setNoteBanner(null);
-
-    if (data.isDemoShowcase) {
-      setNoteBanner('Sample showcase file — upload your own project deliverables in Studio to test signed downloads.');
-      return;
-    }
 
     const { downloadPolicy } = data;
     if (!downloadPolicy.allow_all_downloads) {
@@ -380,27 +362,6 @@ export function GuestProjectPage({ slug, onNavigate }: GuestProjectPageProps) {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="hidden md:flex items-center gap-1 p-1 rounded-[10px] border border-[#E7E5DF] dark:border-white/10 bg-white dark:bg-[#1E2025]">
-              {[
-                { s: 'lumina-editorial', label: 'Photography' },
-                { s: 'studio-nova-brand', label: 'Brand Kit' },
-                { s: 'northlight-cinema', label: 'Cinema' },
-              ].map((item) => (
-                <button
-                  key={item.s}
-                  type="button"
-                  onClick={() => onNavigate(`/p/${item.s}` as AppRoute)}
-                  className={`px-3 py-1 rounded-[7px] text-[0.875rem] font-medium leading-[1.25] studio-transition whitespace-nowrap ${
-                    slug === item.s
-                      ? 'bg-[#315BDB] text-white'
-                      : 'text-[#5B5F68] dark:text-[#C5C8CE] hover:text-[#24262B] dark:hover:text-white'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-
             <button
               type="button"
               onClick={toggleTheme}

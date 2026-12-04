@@ -33,15 +33,15 @@ import {
 } from './templateUtils';
 import { FannedCoverFlowDeck, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
-const WEB_FALLBACKS = [
+const WEB_DESIGN_SHOWCASE_FRAMES = [
   {
-    id: 'web-sample-1',
+    id: 'web-frame-1',
     url: '/assets/aistudio/230e306f9fc5c35cfe5e1062bf1ce7c3_eed91017.jpg',
     title: 'Interactive Product Hero — Desktop Stage',
     caption: 'High-impact 3D web launch experience & responsive landing architecture.',
   },
   {
-    id: 'web-sample-2',
+    id: 'web-frame-2',
     url: '/assets/aistudio/57b8ee1a9a9adb3616fb56daf9eba43e_af91e3ab.jpg',
     title: 'Full-Stack Engineering & Live Status Portal',
     caption: 'Production TypeScript codebase paired with real-time project delivery tracker.',
@@ -82,7 +82,7 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
         caption: m.caption,
       }));
     }
-    return WEB_FALLBACKS;
+    return WEB_DESIGN_SHOWCASE_FRAMES;
   }, [media]);
 
   const handoverDocs = pickMediaByRoles(media, undefined, ['handover_doc', 'brand_guideline']);

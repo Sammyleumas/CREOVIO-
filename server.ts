@@ -94,8 +94,7 @@ function sanitizeImageInput(val: unknown): string | null {
   if (
     trimmed.startsWith('https://') ||
     trimmed.startsWith('data:image/') ||
-    trimmed.startsWith('/assets/') ||
-    trimmed.startsWith('/src/assets/images/')
+    trimmed.startsWith('/assets/')
   ) {
     return trimmed.slice(0, 14_500_000);
   }
@@ -432,6 +431,7 @@ export async function createApiApp() {
       authProviders: string[];
       databaseSchemaReady: boolean;
       missingTables: string[];
+      missingColumns: string[];
       templatesCount: number;
       storageBucketReady: boolean;
       storageBucketPrivate: boolean;
@@ -444,6 +444,7 @@ export async function createApiApp() {
       authProviders: [],
       databaseSchemaReady: false,
       missingTables: [],
+      missingColumns: [],
       templatesCount: 0,
       storageBucketReady: false,
       storageBucketPrivate: false,
@@ -486,6 +487,7 @@ export async function createApiApp() {
       'project_invitations',
       'project_guest_access',
       'project_client_visible_files',
+      'notifications',
       'client_notifications',
       'client_access_logs',
       'project_messages',
@@ -530,7 +532,36 @@ export async function createApiApp() {
     );
 
     result.missingTables = tableChecks.filter((c) => c.missing).map((c) => c.table);
-    result.databaseSchemaReady = result.missingTables.length === 0;
+
+    const columnProbes: Array<{ table: string; column: string }> = [
+      { table: 'notifications', column: 'dismissed_at' },
+      { table: 'notifications', column: 'category' },
+      { table: 'client_notifications', column: 'dismissed_at' },
+      { table: 'project_download_settings', column: 'payment_amount_kobo' },
+      { table: 'project_download_settings', column: 'payment_currency' },
+      { table: 'project_download_settings', column: 'payment_description' },
+    ];
+
+    const columnChecks = await Promise.all(
+      columnProbes.map(async ({ table, column }) => {
+        if (result.missingTables.includes(table)) return null;
+        const { error } = await client.from(table).select(column).limit(1);
+        if (!error) return null;
+        const msg = String(error.message || '').toLowerCase();
+        if (
+          error.code === '42703' ||
+          error.code === 'PGRST204' ||
+          msg.includes('does not exist') ||
+          msg.includes('schema cache')
+        ) {
+          return `${table}.${column}`;
+        }
+        return null;
+      })
+    );
+    result.missingColumns = columnChecks.filter((c): c is string => Boolean(c));
+    result.databaseSchemaReady =
+      result.missingTables.length === 0 && result.missingColumns.length === 0;
 
     if (!result.missingTables.includes('project_templates')) {
       const { count } = await client
@@ -752,6 +783,9 @@ export async function createApiApp() {
               plan_code: 'starter',
               plan_name: 'Starter',
               status: 'active',
+              storage_limit_bytes: 5 * 1024 * 1024 * 1024,
+              active_projects_limit: 5,
+              team_members_limit: 1,
             },
             { onConflict: 'workspace_id' }
           ),
@@ -2344,7 +2378,6 @@ export async function createApiApp() {
               if (!passcodeValid) {
                 res.json({
                   slug,
-                  isDemoShowcase: false,
                   requiresPasscode: true,
                   studio: {
                     name: project.workspaces?.studio_name || 'Creative Studio',
@@ -2389,7 +2422,6 @@ export async function createApiApp() {
 
             res.json({
               slug,
-              isDemoShowcase: false,
               requiresPasscode: false,
               studio: {
                 name: project.workspaces?.studio_name || 'Creative Studio',
@@ -2425,17 +2457,11 @@ export async function createApiApp() {
           }
         }
       } catch {
-        // Fall through to curated public showcase lookup if DB share doesn't exist
+        // DB share lookup failed
       }
     }
 
-    const { PUBLIC_SHOWCASES } = await import('./src/data/publicShowcases.ts');
-    const showcase = PUBLIC_SHOWCASES[slug];
-    if (!showcase) {
-      res.status(404).json({ error: 'Shared project link not found.' });
-      return;
-    }
-    res.json(showcase);
+    res.status(404).json({ error: 'Shared project link not found.' });
   });
 
   // Public Guest Original File Download (supports both project_shares and published project_websites slugs)

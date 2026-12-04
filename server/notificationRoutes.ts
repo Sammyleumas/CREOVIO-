@@ -3,10 +3,25 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { getEmailProviderStatus } from './emailService.ts';
 import {
   getUserNotificationPreferences,
+  inferCategoryFromType,
   normalizeCategoryPreferences,
   type NotificationCategory,
 } from './notificationService.ts';
 import { resolveWorkspaceMemberContext } from './teamAuth.ts';
+
+function isMissingColumnError(err: { code?: string; message?: string } | null | undefined): boolean {
+  if (!err) return false;
+  const msg = String(err.message || '').toLowerCase();
+  const code = String(err.code || '').toUpperCase();
+  return (
+    code === '42703' ||
+    code === 'PGRST204' ||
+    msg.includes('does not exist') ||
+    msg.includes('schema cache') ||
+    msg.includes('dismissed_at') ||
+    msg.includes('category')
+  );
+}
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ALLOWED_CATEGORIES = new Set<NotificationCategory>([
@@ -74,7 +89,7 @@ export function createNotificationRouter({
         listQuery = listQuery.is('read_at', null);
       }
 
-      const [{ data: rows, error }, { data: allActiveRows }] = await Promise.all([
+      const [{ data: rows, error }, { data: allActiveRows, error: countsError }] = await Promise.all([
         listQuery,
         client
           .from('notifications')
@@ -84,13 +99,62 @@ export function createNotificationRouter({
           .limit(400),
       ]);
 
-      if (error) {
-        res.status(500).json({ error: error.message });
-        return;
+      let resolvedRows = rows ?? [];
+      let resolvedActiveRows: Array<{ id: string; category?: string | null; type?: string | null; read_at?: string | null }> =
+        allActiveRows ?? [];
+
+      if (error || countsError) {
+        const primaryErr = error ?? countsError;
+        if (!isMissingColumnError(primaryErr)) {
+          res.status(500).json({ error: primaryErr?.message || 'Failed to load notifications.' });
+          return;
+        }
+
+        // Legacy schema fallback when 0008/0012 migration (dismissed_at/category) hasn't been applied yet
+        let fallbackListQuery = client
+          .from('notifications')
+          .select('*')
+          .eq('user_id', req.authUser.id)
+          .order('created_at', { ascending: false })
+          .range(offset, offset + limit - 1);
+
+        if (unreadOnly) {
+          fallbackListQuery = fallbackListQuery.is('read_at', null);
+        }
+
+        const [{ data: fbRows, error: fbErr }, { data: fbActiveRows, error: fbCountErr }] =
+          await Promise.all([
+            fallbackListQuery,
+            client
+              .from('notifications')
+              .select('id, type, read_at')
+              .eq('user_id', req.authUser.id)
+              .limit(400),
+          ]);
+
+        if (fbErr || fbCountErr) {
+          res.status(500).json({ error: (fbErr ?? fbCountErr)?.message || 'Failed to load notifications.' });
+          return;
+        }
+
+        const normalizedAll = (fbRows ?? []).map((row) => ({
+          ...row,
+          category: (row.category as string | undefined) || inferCategoryFromType(String(row.type || '')),
+          dismissed_at: (row.dismissed_at as string | null | undefined) ?? null,
+        }));
+
+        resolvedRows =
+          categoryFilter !== 'all' && ALLOWED_CATEGORIES.has(categoryFilter as NotificationCategory)
+            ? normalizedAll.filter((r) => r.category === categoryFilter)
+            : normalizedAll;
+        resolvedActiveRows = (fbActiveRows ?? []).map((row) => ({
+          ...row,
+          category: inferCategoryFromType(String(row.type || '')),
+        }));
       }
 
       const categoryCounts: Record<string, number> = {
-        all: (allActiveRows ?? []).length,
+        all: resolvedActiveRows.length,
         project: 0,
         file: 0,
         collaboration: 0,
@@ -100,16 +164,16 @@ export function createNotificationRouter({
       };
       let unreadCount = 0;
 
-      for (const item of allActiveRows ?? []) {
+      for (const item of resolvedActiveRows) {
         if (!item.read_at) unreadCount += 1;
-        const cat = String(item.category || 'project');
+        const cat = String(item.category || inferCategoryFromType(String(item.type || 'project')));
         if (cat in categoryCounts) {
           categoryCounts[cat] += 1;
         }
       }
 
       res.json({
-        notifications: rows ?? [],
+        notifications: resolvedRows,
         unreadCount,
         categoryCounts,
       });
@@ -177,6 +241,34 @@ export function createNotificationRouter({
 
       const { error } = await query;
       if (error) {
+        if (isMissingColumnError(error)) {
+          const { data: unreadRows, error: fetchErr } = await client
+            .from('notifications')
+            .select('id, type')
+            .eq('user_id', req.authUser.id)
+            .is('read_at', null);
+
+          if (!fetchErr) {
+            const matchingIds = (unreadRows ?? [])
+              .filter(
+                (r) =>
+                  category === 'all' ||
+                  !ALLOWED_CATEGORIES.has(category as NotificationCategory) ||
+                  inferCategoryFromType(String(r.type || '')) === category
+              )
+              .map((r) => String(r.id));
+
+            if (matchingIds.length > 0) {
+              await client
+                .from('notifications')
+                .update({ read_at: new Date().toISOString() })
+                .in('id', matchingIds)
+                .eq('user_id', req.authUser.id);
+            }
+            res.json({ ok: true });
+            return;
+          }
+        }
         res.status(500).json({ error: error.message });
         return;
       }
@@ -211,6 +303,17 @@ export function createNotificationRouter({
         .eq('user_id', req.authUser.id);
 
       if (error) {
+        if (isMissingColumnError(error)) {
+          const { error: delErr } = await client
+            .from('notifications')
+            .delete()
+            .eq('id', notificationId)
+            .eq('user_id', req.authUser.id);
+          if (!delErr) {
+            res.json({ ok: true, dismissed: true });
+            return;
+          }
+        }
         res.status(500).json({ error: error.message });
         return;
       }
@@ -249,6 +352,17 @@ export function createNotificationRouter({
         .eq('user_id', req.authUser.id);
 
       if (error) {
+        if (isMissingColumnError(error)) {
+          const { error: readFallbackErr } = await client
+            .from('client_notifications')
+            .update({ is_read: true, read_at: new Date().toISOString() })
+            .eq('id', notificationId)
+            .eq('user_id', req.authUser.id);
+          if (!readFallbackErr) {
+            res.json({ ok: true, dismissed: true });
+            return;
+          }
+        }
         res.status(500).json({ error: error.message });
         return;
       }

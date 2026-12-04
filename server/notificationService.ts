@@ -162,9 +162,21 @@ export async function dispatchNotification(
     (prefs.email_enabled && (prefs.category_preferences[category]?.email ?? true));
 
   if (allowInApp && (params.userId || params.recipientEmail)) {
+    const isMissingCol = (err: { code?: string; message?: string } | null | undefined) => {
+      if (!err) return false;
+      const msg = String(err.message || '').toLowerCase();
+      const code = String(err.code || '').toUpperCase();
+      return (
+        code === '42703' ||
+        code === 'PGRST204' ||
+        msg.includes('does not exist') ||
+        msg.includes('schema cache')
+      );
+    };
+
     try {
       if (params.target === 'creator' && params.userId) {
-        await client.from('notifications').insert({
+        const { error: insertErr } = await client.from('notifications').insert({
           user_id: params.userId,
           workspace_id: params.workspaceId ?? null,
           project_id: params.projectId ?? null,
@@ -176,8 +188,19 @@ export async function dispatchNotification(
           dedupe_key: params.dedupeKey ?? null,
           metadata: params.metadata ?? {},
         });
+        if (insertErr && isMissingCol(insertErr)) {
+          await client.from('notifications').insert({
+            user_id: params.userId,
+            workspace_id: params.workspaceId ?? null,
+            project_id: params.projectId ?? null,
+            type: params.type,
+            title: params.title.slice(0, 140),
+            body: params.body.slice(0, 500),
+            action_url: params.actionUrl ?? null,
+          });
+        }
       } else if (params.target === 'client') {
-        await client.from('client_notifications').insert({
+        const { error: clientInsertErr } = await client.from('client_notifications').insert({
           user_id: params.userId ?? null,
           recipient_email: params.recipientEmail ? params.recipientEmail.toLowerCase() : null,
           project_id: params.projectId ?? null,
@@ -192,6 +215,18 @@ export async function dispatchNotification(
           metadata: params.metadata ?? {},
           is_read: false,
         });
+        if (clientInsertErr && isMissingCol(clientInsertErr)) {
+          await client.from('client_notifications').insert({
+            user_id: params.userId ?? null,
+            recipient_email: params.recipientEmail ? params.recipientEmail.toLowerCase() : null,
+            project_id: params.projectId ?? null,
+            workspace_id: params.workspaceId ?? null,
+            notification_type: params.type,
+            title: params.title.slice(0, 140),
+            description: params.body.slice(0, 500),
+            is_read: false,
+          });
+        }
       }
     } catch {
       // Ignore dedupe_key unique conflict cleanly

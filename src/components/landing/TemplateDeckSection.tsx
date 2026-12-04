@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ArrowLeft, ArrowRight, Check, Layers } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { OsmoRotateButton, OsmoSplitText } from '../motion/OsmoMotion';
+import { TemplatePreviewVisual } from '../websites/TemplatePreviewVisual';
 import { OSMO_MOTION, OSMO_TYPOGRAPHY } from '../../styles/tokens';
 import type { ShowcaseDisciplineKey } from './RadialShowcaseDeck';
 
@@ -26,8 +27,8 @@ export const CREOVIO_TEMPLATES: TemplateShowcaseItem[] = [
     summary:
       'Present full shoots in curated masonry collections with EXIF specs, client favorite selections, and untouched original downloads.',
     formats: 'JPG · PNG · TIFF · RAW (DNG / CR3 / NEF / ARW)',
-    image: '/src/assets/images/showcase_photography_editorial_1795779083557.jpg',
-    imageAlt: 'High-contrast architectural editorial photography gallery showcase',
+    image: '/assets/aistudio/49940f1070f586f072dfe219aa6953f4_b368b529.jpg',
+    imageAlt: 'Blue-hour desert moonrise framed through twisted juniper and canyon arch',
     highlights: [
       'Full-bleed photographic hero & multi-album curation',
       'Client proofing selection & fullscreen lightbox',
@@ -58,8 +59,8 @@ export const CREOVIO_TEMPLATES: TemplateShowcaseItem[] = [
     summary:
       'Collect exact spatial feedback directly on posters, packaging, and social campaigns without ambiguous email threads.',
     formats: 'PSD · AI · PDF · SVG · PNG · JPEG',
-    image: '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
-    imageAlt: 'Swiss editorial graphic design poster exhibition showcase',
+    image: '/src/assets/images/poster_campaign_showcase_1796375888583.jpg',
+    imageAlt: 'Gallery exhibition wall of Swiss-modernist cobalt and cream editorial posters',
     highlights: [
       'Version-locked X/Y annotation pins across V1, V2, V3',
       'Before-and-after revision comparison slider',
@@ -74,8 +75,8 @@ export const CREOVIO_TEMPLATES: TemplateShowcaseItem[] = [
     summary:
       'Turn brand handovers into an executive digital brand book featuring clear-space construction grids, HEX/CMYK palettes, and vector packs.',
     formats: 'AI · EPS · SVG · PDF · PSD',
-    image: '/src/assets/images/showcase_brand_stationery_1795779084555.jpg',
-    imageAlt: 'Luxury matte obsidian and ivory brand stationery presentation',
+    image: '/src/assets/images/brand_identity_stationery_1796375889886.jpg',
+    imageAlt: 'Embossed charcoal brand book, cobalt business cards, and cotton stationery suite',
     highlights: [
       'Interactive 3D logo & packaging preview stage',
       'Primary/secondary logo lockups & copyable HEX palettes',
@@ -229,11 +230,11 @@ export function TemplateDeckSection({
                     }`}
                   >
                     <div className="relative w-full h-full rounded-[8px] overflow-hidden bg-[#151313] flex items-center justify-center">
-                      {isBroken ? (
-                        <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center text-[#B8B8B8]">
-                          <Layers className="w-8 h-8 mb-2 text-[#9BB4FF]" />
-                          <span className="font-osmo-display text-[1rem]">{tpl.label}</span>
-                        </div>
+                      {!tpl.image || isBroken ? (
+                        <TemplatePreviewVisual
+                          template={{ type: tpl.key, name: tpl.label }}
+                          className="pb-12"
+                        />
                       ) : (
                         <img
                           src={tpl.image}

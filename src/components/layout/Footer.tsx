@@ -118,7 +118,7 @@ export function Footer({ onNavigate, onOpenSetupGuide }: FooterProps) {
 
         {/* Legal Strip */}
         <div className="mt-14 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-osmo-mono text-[0.75rem] text-[#817F7F] tabular-nums">
-          <span>&copy; {new Date().getFullYear()} CREOVIO STUDIO PLATFORM</span>
+          <span>&copy; {new Date().getFullYear()} CREOVIO STUDIO PLATFORM &middot; FOUNDED BY ABIODUN SAMUEL (SAMMY LEUMAS)</span>
           <span>RAW · PRORES · PSD · VECTOR · ZIP HANDOVER</span>
         </div>
 

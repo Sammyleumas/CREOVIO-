@@ -52,13 +52,13 @@ values (
         "annual_monthly_equivalent_minor": 0,
         "annual_amount_minor": 0,
         "storage_limit_bytes": 5368709120,
-        "active_projects_limit": 3,
+        "active_projects_limit": 5,
         "team_members_limit": 1,
         "custom_branding_enabled": false,
         "custom_domain_enabled": false,
         "features": [
           "5 GB zero-loss vault storage",
-          "Up to 3 active projects",
+          "Up to 5 active projects",
           "1 workspace seat",
           "All 5 presentation templates",
           "Approval-locked downloads"

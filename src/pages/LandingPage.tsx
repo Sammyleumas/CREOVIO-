@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'motion/react';
 import {
-  ArrowLeft,
   ArrowRight,
   Check,
   FileCheck2,
@@ -83,26 +82,13 @@ const STUDIO_PILLARS = [
   },
 ] as const;
 
-const TESTIMONIALS = [
-  {
-    quote:
-      'Moving commercial lookbooks off generic drive links cut our client sign-off turnaround from nine days to under 48 hours while keeping every 16-bit TIFF master intact.',
-    name: 'Elena Vance',
-    role: 'Founder & Lead Photographer, Vance Architectural Studio',
-  },
-  {
-    quote:
-      'Time-coded film notes paired with Paystack-gated ProRes exports eliminated unpaid final asset chases across fourteen agency retainer clients.',
-    name: 'Marcus Okafor',
-    role: 'Executive Producer, Northlight Film Collective',
-  },
-  {
-    quote:
-      'Clients think we custom-coded an agency showcase microsite for every sprint—when in reality it takes three minutes inside CREOVIO.',
-    name: 'Tunde Adebayo',
-    role: 'Design Director, Kora Brand Systems',
-  },
-] as const;
+const FOUNDER_NOTE = {
+  eyebrow: "Founder's Note",
+  quote:
+    'CREOVIO was built on one simple conviction: creative work deserves the same craft in client delivery that went into making it—zero silent compression, clear feedback rounds, and verified original release.',
+  name: 'Abiodun Samuel (Sammy Leumas)',
+  role: 'Founder, CREOVIO',
+} as const;
 
 const PRICING_TIERS = [
   {
@@ -114,7 +100,7 @@ const PRICING_TIERS = [
     cta: 'Start for Free',
     limits: [
       '5 GB zero-loss vault storage',
-      'Up to 3 active projects',
+      'Up to 5 active projects',
       '1 workspace seat',
       'All 5 presentation templates',
       'Approval-locked original downloads',
@@ -208,7 +194,6 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
   const heroSectionRef = useRef<HTMLElement | null>(null);
   const [activeTemplate, setActiveTemplate] = useState<ShowcaseDisciplineKey>('photography');
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'annual'>('annual');
-  const [testimonialIdx, setTestimonialIdx] = useState(0);
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
   const [ctaMode, setCtaMode] = useState<'creator' | 'client'>('creator');
 
@@ -216,8 +201,6 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
     setActiveTemplate(discipline);
     document.getElementById('templates')?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
   };
-
-  const activeTestimonial = TESTIMONIALS[testimonialIdx] ?? TESTIMONIALS[0];
 
   return (
     <MotionConfig reducedMotion="user">
@@ -499,65 +482,30 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
               </div>
             </div>
 
-            {/* Studio Cobalt Testimonial Card + Obsidian Circular Reach Stage */}
+            {/* Studio Cobalt Founder Card + Obsidian Circular Reach Stage */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              {/* Left: Studio Cobalt #315BDB Testimonial Carousel */}
+              {/* Left: Studio Cobalt #315BDB Founder's Note */}
               <div className="lg:col-span-7 rounded-[16px] bg-[#315BDB] text-white p-7 sm:p-10 lg:p-12 flex flex-col justify-between gap-10">
                 <div className="flex items-center justify-between gap-4">
-                  <span className="osmo-eyebrow text-[#DCE5F8]">Studio Proof</span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setTestimonialIdx(
-                          (prev) => (prev - 1 + TESTIMONIALS.length) % TESTIMONIALS.length
-                        )
-                      }
-                      aria-label="Previous testimonial"
-                      className="w-10 h-10 rounded-[4px] border border-white/25 hover:bg-white/15 flex items-center justify-center osmo-transition"
-                    >
-                      <ArrowLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setTestimonialIdx((prev) => (prev + 1) % TESTIMONIALS.length)
-                      }
-                      aria-label="Next testimonial"
-                      className="w-10 h-10 rounded-[4px] border border-white/25 hover:bg-white/15 flex items-center justify-center osmo-transition"
-                    >
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
+                  <span className="osmo-eyebrow text-[#DCE5F8]">{FOUNDER_NOTE.eyebrow}</span>
+                  <span className="osmo-eyebrow text-[#DCE5F8]/80 tabular-nums">CREOVIO</span>
                 </div>
 
-                <AnimatePresence mode="wait">
-                  <motion.blockquote
-                    key={activeTestimonial.name}
-                    initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={prefersReduced ? undefined : { opacity: 0, y: -12 }}
-                    transition={{ duration: prefersReduced ? 0 : 0.35, ease: OSMO_MOTION.ease }}
-                    className="space-y-8"
-                  >
-                    <p className="font-osmo-display font-medium text-[clamp(1.375rem,2.4vw,2.125rem)] leading-[1.22] tracking-[-0.025em]">
-                      “{activeTestimonial.quote}”
-                    </p>
-                    <footer className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-white/20">
-                      <div>
-                        <div className="font-osmo-display font-semibold text-[1rem]">
-                          {activeTestimonial.name}
-                        </div>
-                        <div className="font-osmo-sans text-[0.875rem] text-[#DCE5F8] mt-0.5">
-                          {activeTestimonial.role}
-                        </div>
+                <blockquote className="space-y-8">
+                  <p className="font-osmo-display font-medium text-[clamp(1.375rem,2.4vw,2.125rem)] leading-[1.22] tracking-[-0.025em]">
+                    “{FOUNDER_NOTE.quote}”
+                  </p>
+                  <footer className="flex flex-wrap items-center justify-between gap-4 pt-6 border-t border-white/20">
+                    <div>
+                      <div className="font-osmo-display font-semibold text-[1.0625rem]">
+                        {FOUNDER_NOTE.name}
                       </div>
-                      <span className="osmo-eyebrow text-[#DCE5F8] tabular-nums">
-                        0{testimonialIdx + 1} / 0{TESTIMONIALS.length}
-                      </span>
-                    </footer>
-                  </motion.blockquote>
-                </AnimatePresence>
+                      <div className="font-osmo-sans text-[0.875rem] text-[#DCE5F8] mt-0.5">
+                        {FOUNDER_NOTE.role}
+                      </div>
+                    </div>
+                  </footer>
+                </blockquote>
               </div>
 
               {/* Right: Obsidian #201D1D Circular Capabilities Sphere */}

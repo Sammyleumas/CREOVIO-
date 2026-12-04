@@ -15,12 +15,29 @@ interface SupabaseLiveVerification {
   authProviders?: string[];
   databaseSchemaReady?: boolean;
   missingTables?: string[];
+  missingColumns?: string[];
   templatesCount?: number;
   storageBucketReady?: boolean;
   storageBucketPrivate?: boolean;
   adminKeyConfigured?: boolean;
   error?: string;
 }
+
+const SCHEMA_REPAIR_SQL = `alter table public.notifications
+  add column if not exists category text not null default 'project',
+  add column if not exists dismissed_at timestamptz,
+  add column if not exists metadata jsonb not null default '{}'::jsonb,
+  add column if not exists dedupe_key text;
+
+alter table public.client_notifications
+  add column if not exists dismissed_at timestamptz;
+
+alter table public.project_download_settings
+  add column if not exists payment_amount_kobo bigint not null default 0,
+  add column if not exists payment_currency text not null default 'NGN',
+  add column if not exists payment_description text;
+
+notify pgrst, 'reload schema';`;
 
 const ENV_SNIPPET = `VITE_SUPABASE_URL="https://YOUR_PROJECT.supabase.co"
 VITE_SUPABASE_ANON_KEY="YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY"
@@ -39,6 +56,7 @@ const EDGE_DEPLOY_SNIPPET = `supabase functions deploy storage-gateway --no-veri
 export function SetupSchemaModal({ isOpen, onClose, configStatus }: SetupSchemaModalProps) {
   const [copiedEnv, setCopiedEnv] = useState(false);
   const [copiedEdge, setCopiedEdge] = useState(false);
+  const [copiedRepair, setCopiedRepair] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [verification, setVerification] = useState<SupabaseLiveVerification | null>(null);
 
@@ -78,6 +96,16 @@ export function SetupSchemaModal({ isOpen, onClose, configStatus }: SetupSchemaM
       await navigator.clipboard.writeText(EDGE_DEPLOY_SNIPPET);
       setCopiedEdge(true);
       setTimeout(() => setCopiedEdge(false), 2000);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  const handleCopyRepair = async () => {
+    try {
+      await navigator.clipboard.writeText(SCHEMA_REPAIR_SQL);
+      setCopiedRepair(true);
+      setTimeout(() => setCopiedRepair(false), 2000);
     } catch {
       // Clipboard blocked
     }
@@ -188,8 +216,29 @@ export function SetupSchemaModal({ isOpen, onClose, configStatus }: SetupSchemaM
               <p className="text-[0.8125rem] text-[#9A4229] dark:text-[#F5B5A2] leading-[1.5]">
                 Missing tables on your Supabase database:{' '}
                 <code className="font-mono">{verification.missingTables.join(', ')}</code>. Run the
-                8 SQL migrations below in your Supabase SQL Editor without resetting existing data.
+                SQL migrations below in your Supabase SQL Editor without resetting existing data.
               </p>
+            )}
+
+            {verification && verification.missingColumns && verification.missingColumns.length > 0 && (
+              <div className="space-y-2 pt-1">
+                <p className="text-[0.8125rem] text-[#9A4229] dark:text-[#F5B5A2] leading-[1.5]">
+                  Missing columns in your live Supabase schema:{' '}
+                  <code className="font-mono">{verification.missingColumns.join(', ')}</code>. Paste and
+                  run this patch in Supabase Dashboard &rarr; SQL Editor:
+                </p>
+                <div className="relative rounded-xl bg-[#24262B] text-[#F6F3ED] p-3.5 font-mono text-[0.72rem] overflow-x-auto">
+                  <button
+                    type="button"
+                    onClick={handleCopyRepair}
+                    className="font-sans absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 text-[#F6F3ED] text-[0.8125rem] font-semibold leading-[1.2] studio-transition"
+                  >
+                    {copiedRepair ? <Check className="w-3.5 h-3.5 text-[#DCE5F8]" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedRepair ? 'Copied' : 'Copy SQL Patch'}</span>
+                  </button>
+                  <pre className="leading-relaxed pr-28">{SCHEMA_REPAIR_SQL}</pre>
+                </div>
+              </div>
             )}
           </div>
 
@@ -251,9 +300,25 @@ export function SetupSchemaModal({ isOpen, onClose, configStatus }: SetupSchemaM
               <code className="font-mono text-[0.75rem] px-1.5 py-0.5 rounded bg-[#F6F3ED] dark:bg-white/10">
                 0008_phase8_analytics_team_notifications.sql
               </code>
-              . This creates all CREOVIO tables, the <span className="font-semibold">private</span>{' '}
+              ,{' '}
+              <code className="font-mono text-[0.75rem] px-1.5 py-0.5 rounded bg-[#F6F3ED] dark:bg-white/10">
+                0009_phase9_paystack_billing_and_entitlements.sql
+              </code>
+              ,{' '}
+              <code className="font-mono text-[0.75rem] px-1.5 py-0.5 rounded bg-[#F6F3ED] dark:bg-white/10">
+                0010_phase10_super_admin_and_platform.sql
+              </code>
+              ,{' '}
+              <code className="font-mono text-[0.75rem] px-1.5 py-0.5 rounded bg-[#F6F3ED] dark:bg-white/10">
+                0011_starter_plan_5_projects.sql
+              </code>
+              , and{' '}
+              <code className="font-mono text-[0.75rem] px-1.5 py-0.5 rounded bg-[#F6F3ED] dark:bg-white/10">
+                0012_schema_repair_notifications_and_delivery.sql
+              </code>
+              . This creates all CREOVIO tables, columns, the <span className="font-semibold">private</span>{' '}
               <code className="font-mono text-[0.75rem]">creovio-files</code> bucket, tenant-isolated
-              RLS policies, and Phase 7–8 delivery permissions, team RBAC, analytics, and notifications.
+              RLS policies, and Phase 7–12 delivery, billing, team RBAC, and notification schemas.
             </p>
           </div>
 

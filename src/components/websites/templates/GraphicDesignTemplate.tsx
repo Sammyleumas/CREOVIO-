@@ -22,27 +22,37 @@ import {
 } from './templateUtils';
 import { VerticalPerspectiveStack, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
-const GRAPHIC_FALLBACKS = [
+const POSTER_HERO_SHOWCASE =
+  '/src/assets/images/poster_campaign_showcase_1796375888583.jpg';
+
+const GRAPHIC_DESIGN_SHOWCASE_FRAMES = [
   {
-    id: 'gd-sample-1',
-    url: '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
-    title: 'Key Exhibition Poster Series',
-    caption: 'Sample print deliverable — attach your campaign creatives in Media Library.',
+    id: 'poster-frame-1',
+    url: '/src/assets/images/poster_campaign_showcase_1796375888583.jpg',
+    title: 'Swiss Typographic Exhibition Series',
+    caption: 'Large-format gallery installation framed in brushed aluminum under warm spotlighting.',
     category: 'Flyers & Posters',
   },
   {
-    id: 'gd-sample-2',
-    url: '/src/assets/images/showcase_brand_stationery_1795779084555.jpg',
-    title: 'Environmental Campaign Mockup',
-    caption: 'Sample surface application & print collateral.',
-    category: 'Mockups',
+    id: 'poster-frame-2',
+    url: '/src/assets/images/poster_vertical_print_1796375888539.jpg',
+    title: 'Cultural Festival Print Edition',
+    caption: 'Uncoated cotton art poster with expressive indigo and burnt amber ink plates.',
+    category: 'Flyers & Posters',
   },
   {
-    id: 'gd-sample-3',
-    url: '/src/assets/images/showcase_brand_merchandise_1795864090596.jpg',
-    title: 'Merchandise & Social Kit Artwork',
-    caption: 'Sample adapted graphic deliverable across touchpoints.',
+    id: 'poster-frame-3',
+    url: '/src/assets/images/poster_social_flatlay_1796375888858.jpg',
+    title: 'Urban Beat Campaign & Social Suite',
+    caption: 'Embossed event flyers paired with synchronized social carousel device frames.',
     category: 'Social Media',
+  },
+  {
+    id: 'poster-frame-4',
+    url: '/src/assets/images/poster_campaign_showcase_1796375888583.jpg',
+    title: 'Gallery Wall Environmental Mockup',
+    caption: 'Full-scale architectural wall framing demonstrating real-world poster contrast.',
+    category: 'Mockups',
   },
 ];
 
@@ -61,9 +71,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
 
   const heroMedia = pickMediaByRoles(media, undefined, ['hero', 'mockup', 'gallery']);
   const heroImageUrl =
-    heroMedia[0]?.file?.preview_url ||
-    project.cover_image_url ||
-    GRAPHIC_FALLBACKS[0].url;
+    heroMedia[0]?.file?.preview_url || project.cover_image_url || POSTER_HERO_SHOWCASE;
 
   const galleryRecords = useMemo(() => {
     const attached = media.filter(
@@ -71,21 +79,21 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
         ['gallery', 'mockup', 'hero'].includes(m.media_role) &&
         Boolean(m.file?.preview_url)
     );
-    if (attached.length > 0) {
-      return attached.map((m, idx) => ({
-        id: m.id,
-        url: m.file!.preview_url!,
-        title: m.file?.display_name || m.file?.original_filename || `Artwork ${idx + 1}`,
-        caption: m.caption,
-        category:
-          m.media_role === 'mockup'
-            ? 'Mockups'
-            : typeof m.display_settings?.category === 'string' && m.display_settings.category
-              ? m.display_settings.category
-              : 'Flyers & Posters',
-      }));
+    if (attached.length === 0) {
+      return GRAPHIC_DESIGN_SHOWCASE_FRAMES;
     }
-    return GRAPHIC_FALLBACKS;
+    return attached.map((m, idx) => ({
+      id: m.id,
+      url: m.file!.preview_url!,
+      title: m.file?.display_name || m.file?.original_filename || `Artwork ${idx + 1}`,
+      caption: m.caption,
+      category:
+        m.media_role === 'mockup'
+          ? 'Mockups'
+          : typeof m.display_settings?.category === 'string' && m.display_settings.category
+            ? m.display_settings.category
+            : 'Flyers & Posters',
+    }));
   }, [media]);
 
   const mockupMedia = media.filter((m) => m.media_role === 'mockup' && m.file?.preview_url);
@@ -140,14 +148,27 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                       </p>
                     </div>
                     <div className="lg:col-span-6">
-                      <div className="rounded-2xl overflow-hidden border border-current/15 bg-black/[0.03] dark:bg-white/[0.04]">
-                        <SafeMediaImage
-                          src={heroImageUrl}
-                          alt={String(content.headline || payload.website_title)}
-                          fitMode="adaptive"
-                          maxNaturalHeightClass="max-h-[560px]"
-                        />
-                      </div>
+                      {heroImageUrl ? (
+                        <div className="rounded-2xl overflow-hidden border border-current/15 bg-black/[0.03] dark:bg-white/[0.04]">
+                          <SafeMediaImage
+                            src={heroImageUrl}
+                            alt={String(content.headline || payload.website_title)}
+                            fitMode="adaptive"
+                            maxNaturalHeightClass="max-h-[560px]"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          style={themeFx.surfaceStyle}
+                          className="rounded-2xl border border-dashed border-current/20 min-h-[260px] p-8 flex flex-col items-center justify-center text-center space-y-2"
+                        >
+                          <Layers className="w-6 h-6 opacity-60" />
+                          <div className="text-[0.9375rem] font-semibold">Key Visual Frame</div>
+                          <p className="text-[0.8125rem] opacity-70 max-w-xs">
+                            Attach your campaign poster or hero artwork in Media Library.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </section>
@@ -250,7 +271,16 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                       </div>
                     </div>
 
-                    {galleryView === 'stack' && stackItems.length > 0 ? (
+                    {filtered.length === 0 ? (
+                      <div
+                        style={themeFx.surfaceStyle}
+                        className="rounded-xl border border-current/15 p-10 text-center text-[0.9375rem] opacity-75"
+                      >
+                        {galleryRecords.length === 0
+                          ? 'No design deliverables attached yet. Upload posters, social creatives, or mockups in Media Library.'
+                          : 'No deliverables match this category.'}
+                      </div>
+                    ) : galleryView === 'stack' && stackItems.length > 0 ? (
                       <VerticalPerspectiveStack
                         items={stackItems}
                         activeIndex={stackIdx}
@@ -313,9 +343,14 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                     }))
                   : [
                       {
-                        id: 'mock-fallback-1',
-                        url: '/src/assets/images/showcase_brand_merchandise_1795864090596.jpg',
-                        title: 'Environmental Campaign & Print Staging',
+                        id: 'mockup-showcase-1',
+                        url: '/src/assets/images/poster_campaign_showcase_1796375888583.jpg',
+                        title: 'Architectural Gallery Wall Staging',
+                      },
+                      {
+                        id: 'mockup-showcase-2',
+                        url: '/src/assets/images/poster_social_flatlay_1796375888858.jpg',
+                        title: 'Print Flyers & Social Device Suite',
                       },
                     ];
 
@@ -328,38 +363,47 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                       </h2>
                       <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">{String(content.body || '')}</p>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
-                      {displayMocks.map((mock) => {
-                        const mockAspect = getAspectRatioClass(layout_settings.imageAspectRatio);
-                        return (
-                          <div
-                            key={mock.id}
-                            style={themeFx.surfaceStyle}
-                            className="rounded-2xl border border-current/10 overflow-hidden"
-                          >
-                            <SafeMediaImage
-                              src={mock.url}
-                              alt={mock.title}
-                              aspectClass={mockAspect}
-                              fitMode={mockAspect ? 'cover' : 'adaptive'}
-                              maxNaturalHeightClass="max-h-[520px]"
-                            />
-                            <div className="p-4 text-[1rem] font-semibold leading-[1.35] border-t border-current/10">
-                              {mock.title}
+                    {displayMocks.length === 0 ? (
+                      <div
+                        style={themeFx.surfaceStyle}
+                        className="rounded-xl border border-current/15 p-6 text-[0.8125rem] opacity-75"
+                      >
+                        Attach mockup assets with the Mockup role in Media Library to showcase print and environmental applications here.
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                        {displayMocks.map((mock) => {
+                          const mockAspect = getAspectRatioClass(layout_settings.imageAspectRatio);
+                          return (
+                            <div
+                              key={mock.id}
+                              style={themeFx.surfaceStyle}
+                              className="rounded-2xl border border-current/10 overflow-hidden"
+                            >
+                              <SafeMediaImage
+                                src={mock.url}
+                                alt={mock.title}
+                                aspectClass={mockAspect}
+                                fitMode={mockAspect ? 'cover' : 'adaptive'}
+                                maxNaturalHeightClass="max-h-[520px]"
+                              />
+                              <div className="p-4 text-[1rem] font-semibold leading-[1.35] border-t border-current/10">
+                                {mock.title}
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
-                    </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 </section>
               );
             }
 
             if (section.section_type === 'before_after') {
-              const beforeUrl = beforeItem?.file?.preview_url || heroImageUrl;
-              const afterUrl = afterItem?.file?.preview_url || heroImageUrl;
-              const usingSampleDesaturate = !beforeItem || !afterItem;
+              const beforeUrl = beforeItem?.file?.preview_url || '';
+              const afterUrl = afterItem?.file?.preview_url || '';
+              const hasComparisonMedia = Boolean(beforeUrl && afterUrl);
 
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
@@ -383,53 +427,61 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
                       </div>
                     </div>
 
-                    <div className="relative rounded-2xl overflow-hidden border border-current/15 select-none bg-[#16181C]">
-                      {/* After Layer drives natural container height so posters & landscape designs both fit uncropped */}
-                      <img
-                        src={afterUrl}
-                        alt={String(content.afterLabel || 'Final design')}
-                        referrerPolicy="no-referrer"
-                        className="block w-full h-auto max-h-[660px] object-contain mx-auto"
-                      />
+                    {hasComparisonMedia ? (
+                      <>
+                        <div className="relative rounded-2xl overflow-hidden border border-current/15 select-none bg-[#16181C]">
+                          <img
+                            src={afterUrl}
+                            alt={String(content.afterLabel || 'Final design')}
+                            referrerPolicy="no-referrer"
+                            className="block w-full h-auto max-h-[660px] object-contain mx-auto"
+                          />
 
-                      {/* Before Layer (Clipped Left, identically fitted) */}
+                          <div
+                            className="absolute inset-0 overflow-hidden border-r-2 border-[#315BDB]"
+                            style={{ clipPath: `inset(0 ${100 - sliderPercent}% 0 0)` }}
+                          >
+                            <img
+                              src={beforeUrl}
+                              alt={String(content.beforeLabel || 'Before design')}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-contain"
+                            />
+                          </div>
+
+                          <div
+                            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-9 h-9 rounded-full bg-[#315BDB] text-white flex items-center justify-center shadow-lg pointer-events-none"
+                            style={{ left: `${sliderPercent}%` }}
+                          >
+                            <MoveHorizontal className="w-4 h-4" />
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <span className="text-[0.75rem] font-medium leading-[1.35] opacity-65">Split Ratio</span>
+                          <input
+                            type="range"
+                            min={5}
+                            max={95}
+                            value={sliderPercent}
+                            onChange={(e) => setSliderPercent(Number(e.target.value))}
+                            aria-label="Before and after comparison split slider"
+                            className="flex-1 accent-[#315BDB]"
+                          />
+                          <span className="text-[0.75rem] font-medium leading-[1.35] tabular-nums opacity-75">
+                            {sliderPercent}%
+                          </span>
+                        </div>
+                      </>
+                    ) : (
                       <div
-                        className="absolute inset-0 overflow-hidden border-r-2 border-[#315BDB]"
-                        style={{ clipPath: `inset(0 ${100 - sliderPercent}% 0 0)` }}
+                        style={themeFx.surfaceStyle}
+                        className="rounded-xl border border-current/15 p-6 text-[0.8125rem] opacity-75"
                       >
-                        <img
-                          src={beforeUrl}
-                          alt={String(content.beforeLabel || 'Before design')}
-                          referrerPolicy="no-referrer"
-                          className={`w-full h-full object-contain ${
-                            usingSampleDesaturate ? 'grayscale contrast-75 brightness-95' : ''
-                          }`}
-                        />
+                        Assign <code className="font-mono">before_image</code> and{' '}
+                        <code className="font-mono">after_image</code> media roles in Media Library to activate the interactive comparison slider.
                       </div>
-
-                      <div
-                        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-9 h-9 rounded-full bg-[#315BDB] text-white flex items-center justify-center shadow-lg pointer-events-none"
-                        style={{ left: `${sliderPercent}%` }}
-                      >
-                        <MoveHorizontal className="w-4 h-4" />
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-3">
-                      <span className="text-[0.75rem] font-medium leading-[1.35] opacity-65">Split Ratio</span>
-                      <input
-                        type="range"
-                        min={5}
-                        max={95}
-                        value={sliderPercent}
-                        onChange={(e) => setSliderPercent(Number(e.target.value))}
-                        aria-label="Before and after comparison split slider"
-                        className="flex-1 accent-[#315BDB]"
-                      />
-                      <span className="text-[0.75rem] font-medium leading-[1.35] tabular-nums opacity-75">
-                        {sliderPercent}%
-                      </span>
-                    </div>
+                    )}
                   </div>
                 </section>
               );

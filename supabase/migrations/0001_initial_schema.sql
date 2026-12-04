@@ -432,10 +432,14 @@ create table if not exists public.notifications (
   workspace_id uuid references public.workspaces(id) on delete cascade,
   project_id uuid references public.projects(id) on delete cascade,
   type text not null,
+  category text not null default 'project',
   title text not null,
   body text not null,
   action_url text,
   read_at timestamptz,
+  dismissed_at timestamptz,
+  metadata jsonb not null default '{}'::jsonb,
+  dedupe_key text,
   created_at timestamptz not null default now()
 );
 
@@ -450,7 +454,7 @@ create table if not exists public.subscriptions (
   paystack_subscription_code text,
   paystack_email_token text,
   storage_limit_bytes bigint not null default 5368709120,
-  active_projects_limit integer not null default 3,
+  active_projects_limit integer not null default 5,
   team_members_limit integer not null default 1,
   custom_branding_enabled boolean not null default false,
   custom_domain_enabled boolean not null default false,
@@ -882,7 +886,7 @@ insert into public.platform_settings (key, value)
 values (
   'subscription_plans',
   '[
-    {"code":"starter","name":"Starter","currency":"NGN","priceMonthlyNgn":0,"priceYearlyNgn":0,"storageBytes":5368709120,"activeProjectsLimit":3,"teamMembersLimit":1,"customBranding":false},
+    {"code":"starter","name":"Starter","currency":"NGN","priceMonthlyNgn":0,"priceYearlyNgn":0,"storageBytes":5368709120,"activeProjectsLimit":5,"teamMembersLimit":1,"customBranding":false},
     {"code":"pro","name":"Pro","currency":"NGN","priceMonthlyNgn":999,"priceYearlyNgn":9588,"storageBytes":107374182400,"activeProjectsLimit":25,"teamMembersLimit":5,"customBranding":true},
     {"code":"agency","name":"Agency","currency":"NGN","priceMonthlyNgn":4999,"priceYearlyNgn":47988,"storageBytes":1099511627776,"activeProjectsLimit":999,"teamMembersLimit":25,"customBranding":true}
   ]'::jsonb

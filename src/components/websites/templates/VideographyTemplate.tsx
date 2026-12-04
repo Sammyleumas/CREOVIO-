@@ -24,34 +24,34 @@ import {
 } from './templateUtils';
 import { FannedCoverFlowDeck, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
-const VIDEO_POSTER_FALLBACK = '/assets/aistudio/7821b00b4ccb0f7285b803bb3c258f0d_75557d3c.jpg';
-const BTS_FALLBACKS = [
+const VIDEO_POSTER_SHOWCASE = '/assets/aistudio/7821b00b4ccb0f7285b803bb3c258f0d_75557d3c.jpg';
+const VIDEOGRAPHY_SHOWCASE_FRAMES = [
   {
-    id: 'bts-sample-1',
+    id: 'bts-frame-1',
     url: '/assets/aistudio/7821b00b4ccb0f7285b803bb3c258f0d_75557d3c.jpg',
     title: 'Stage Monitor Feed — Live Performance Cut',
     caption: 'Cinema camera flip-out monitor capturing live stage set at 00:00:00:00 timecode.',
   },
   {
-    id: 'bts-sample-2',
+    id: 'bts-frame-2',
     url: '/assets/aistudio/600b78a21af6a6cd06a86caf3fdc18e4_a5b1a98f.jpg',
     title: 'Cinema Rig & Director Monitor',
     caption: 'Primary camera operator framing full ensemble coverage with external monitor.',
   },
   {
-    id: 'bts-sample-3',
+    id: 'bts-frame-3',
     url: '/assets/aistudio/ee67625adcee8572d8b0c9c4f4b4487d_11747a6b.jpg',
     title: 'Steadicam Gimbal Portrait Capture',
     caption: 'Sony mirrorless rig on motorized gimbal tracking portrait lighting at 1/200s.',
   },
   {
-    id: 'bts-sample-4',
+    id: 'bts-frame-4',
     url: '/assets/aistudio/d7accbcc8115eab8564622cb9bfb422a_b9efc216.jpg',
     title: 'Multi-Cam Podcast Studio Angle',
     caption: 'Synchronized A-Cam tripod framing inside acoustic podcast studio at 00:06:30.',
   },
   {
-    id: 'bts-sample-5',
+    id: 'bts-frame-5',
     url: '/assets/aistudio/5640316f327d13a790205b608f687d75_981ae45c.jpg',
     title: 'Monochrome Interview Fluid Head',
     caption: 'Behind-the-scenes B-Cam setup capturing two-subject stage conversation.',
@@ -88,7 +88,7 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
     selectedVideo?.file?.poster_url ||
     posterMedia[0]?.file?.preview_url ||
     project.cover_image_url ||
-    VIDEO_POSTER_FALLBACK;
+    VIDEO_POSTER_SHOWCASE;
 
   const btsRecords = useMemo(() => {
     const attached = media.filter(
@@ -102,7 +102,7 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
         caption: m.caption,
       }));
     }
-    return BTS_FALLBACKS;
+    return VIDEOGRAPHY_SHOWCASE_FRAMES;
   }, [media]);
 
   const btsLightbox: LightboxItem[] = btsRecords;

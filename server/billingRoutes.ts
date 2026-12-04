@@ -105,7 +105,7 @@ export function createBillingRouter({
         ]);
 
       const starter = plans[0];
-      const normalizedSubscription = sub ?? {
+      const baseSubscription = sub ?? {
         workspace_id: workspaceId,
         plan_code: starter.code,
         plan_name: starter.name,
@@ -119,6 +119,11 @@ export function createBillingRouter({
         custom_domain_enabled: starter.custom_domain_enabled,
         cancel_at_period_end: false,
       };
+      const normalizedSubscription =
+        baseSubscription.plan_code === 'starter' &&
+        Number(baseSubscription.active_projects_limit) === 3
+          ? { ...baseSubscription, active_projects_limit: starter.active_projects_limit }
+          : baseSubscription;
 
       res.json({
         paystackConfigured: isPaystackServerConfigured(),

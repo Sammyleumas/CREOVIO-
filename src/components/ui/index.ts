@@ -15,3 +15,13 @@ export {
   ErrorState,
   NotificationBanner,
 } from './StateViews';
+export {
+  SpotlightFormStage,
+  SpotlightField,
+  SpotlightInput,
+  type SpotlightFormStatus,
+  type SpotlightFormStageProps,
+  type SpotlightFieldProps,
+  type SpotlightInputProps,
+} from './SpotlightFormStage';
+

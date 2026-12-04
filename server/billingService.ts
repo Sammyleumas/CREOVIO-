@@ -37,13 +37,13 @@ export const DEFAULT_PLAN_CATALOG: PlanDefinition[] = [
     annual_monthly_equivalent_minor: 0,
     annual_amount_minor: 0,
     storage_limit_bytes: 5 * 1024 * 1024 * 1024, // 5 GB
-    active_projects_limit: 3,
+    active_projects_limit: 5,
     team_members_limit: 1,
     custom_branding_enabled: false,
     custom_domain_enabled: false,
     features: [
       '5 GB zero-loss vault storage',
-      'Up to 3 active projects',
+      'Up to 5 active projects',
       '1 workspace seat',
       'All 5 presentation templates',
       'Approval-locked downloads',
@@ -184,7 +184,9 @@ export async function loadPlanCatalog(client: SupabaseClient): Promise<PlanDefin
             : fallback.storage_limit_bytes,
         active_projects_limit:
           typeof obj.active_projects_limit === 'number'
-            ? Math.round(obj.active_projects_limit)
+            ? code === 'starter' && Math.round(obj.active_projects_limit) === 3
+              ? fallback.active_projects_limit
+              : Math.round(obj.active_projects_limit)
             : fallback.active_projects_limit,
         team_members_limit:
           typeof obj.team_members_limit === 'number' && obj.team_members_limit >= 1
@@ -199,7 +201,13 @@ export async function loadPlanCatalog(client: SupabaseClient): Promise<PlanDefin
             ? obj.custom_domain_enabled
             : fallback.custom_domain_enabled,
         features: Array.isArray(obj.features)
-          ? obj.features.filter((f): f is string => typeof f === 'string' && f.trim().length > 0)
+          ? obj.features
+              .filter((f): f is string => typeof f === 'string' && f.trim().length > 0)
+              .map((f) =>
+                code === 'starter' && f.trim() === 'Up to 3 active projects'
+                  ? 'Up to 5 active projects'
+                  : f
+              )
           : fallback.features,
       });
     }
@@ -655,7 +663,7 @@ export async function checkWorkspaceProjectQuota(
   const [{ data: sub }, { count }] = await Promise.all([
     client
       .from('subscriptions')
-      .select('plan_name, active_projects_limit')
+      .select('plan_code, plan_name, active_projects_limit')
       .eq('workspace_id', workspaceId)
       .maybeSingle(),
     client
@@ -665,8 +673,10 @@ export async function checkWorkspaceProjectQuota(
       .neq('status', 'archived'),
   ]);
 
-  const limit =
-    typeof sub?.active_projects_limit === 'number' ? sub.active_projects_limit : 3;
+  const rawLimit =
+    typeof sub?.active_projects_limit === 'number' ? sub.active_projects_limit : 5;
+  const planCode = String(sub?.plan_code || 'starter').toLowerCase();
+  const limit = planCode === 'starter' && rawLimit === 3 ? 5 : rawLimit;
   const activeCount = count ?? 0;
   const planName = String(sub?.plan_name || 'Starter');
 

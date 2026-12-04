@@ -186,7 +186,7 @@ export function CreateProjectWizard({
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [brief, setBrief] = useState('');
-  const [coverImageUrl, setCoverImageUrl] = useState<string>(CURATED_COVER_PRESETS[0].url);
+  const [coverImageUrl, setCoverImageUrl] = useState<string>('');
   const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [deadline, setDeadline] = useState('');
 
@@ -243,7 +243,7 @@ export function CreateProjectWizard({
     setTitle('');
     setDescription('');
     setBrief('');
-    setCoverImageUrl(CURATED_COVER_PRESETS[0].url);
+    setCoverImageUrl('');
     setStartDate(new Date().toISOString().slice(0, 10));
     setDeadline('');
     setCategory('photography');
@@ -313,7 +313,11 @@ export function CreateProjectWizard({
       setSelectedTemplateId(match.id);
     }
     const presetCover = CURATED_COVER_PRESETS.find((c) => c.category === nextCategory);
-    if (presetCover && CURATED_COVER_PRESETS.some((p) => p.url === coverImageUrl)) {
+    if (
+      presetCover &&
+      coverImageUrl &&
+      CURATED_COVER_PRESETS.some((p) => p.url === coverImageUrl)
+    ) {
       setCoverImageUrl(presetCover.url);
     }
   };
@@ -982,42 +986,68 @@ export function CreateProjectWizard({
                     </div>
 
                     <div className="sm:col-span-2 space-y-2">
-                      <div className="flex items-center justify-between text-[0.75rem] font-medium leading-[1.35]">
-                        <span>Cover Image</span>
-                        <label className="inline-flex items-center gap-1.5 cursor-pointer text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline">
-                          <ImagePlus className="w-3.5 h-3.5" />
-                          <span>Upload custom cover (up to 10 MB)</span>
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            onChange={(e) => void handleCoverUpload(e)}
-                            className="sr-only"
-                          />
-                        </label>
-                      </div>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        {CURATED_COVER_PRESETS.map((preset) => (
-                          <button
-                            key={preset.url}
-                            type="button"
-                            onClick={() => setCoverImageUrl(preset.url)}
-                            className={`rounded-xl border overflow-hidden text-left studio-transition ${
-                              coverImageUrl === preset.url
-                                ? 'border-[#315BDB] ring-2 ring-[#315BDB]/30'
-                                : 'border-[#E7E5DF] dark:border-white/10 opacity-85 hover:opacity-100'
-                            }`}
-                          >
-                            <img
-                              src={preset.url}
-                              alt={preset.label}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-16 object-cover"
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[0.75rem] font-medium leading-[1.35]">
+                        <span>Cover Image (Optional)</span>
+                        <div className="flex items-center gap-3">
+                          {coverImageUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setCoverImageUrl('')}
+                              className="text-[0.8125rem] font-medium text-[#5B5F68] dark:text-[#9397A1] hover:underline"
+                            >
+                              Clear cover
+                            </button>
+                          )}
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline">
+                            <ImagePlus className="w-3.5 h-3.5" />
+                            <span>Upload custom cover (up to 10 MB)</span>
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp"
+                              onChange={(e) => void handleCoverUpload(e)}
+                              className="sr-only"
                             />
-                            <div className="px-2 py-1 text-[0.75rem] font-medium leading-[1.35] truncate bg-white dark:bg-[#16181C]">
-                              {preset.label}
-                            </div>
-                          </button>
-                        ))}
+                          </label>
+                        </div>
+                      </div>
+                      {coverImageUrl && !CURATED_COVER_PRESETS.some((p) => p.url === coverImageUrl) && (
+                        <div className="rounded-xl border border-[#315BDB]/40 overflow-hidden bg-white dark:bg-[#16181C] flex items-center gap-3 p-2">
+                          <img
+                            src={coverImageUrl}
+                            alt="Uploaded project cover preview"
+                            className="w-20 h-14 object-cover rounded-lg shrink-0"
+                          />
+                          <div className="text-[0.8125rem] font-medium text-[#24262B] dark:text-[#F6F3ED]">
+                            Custom uploaded cover attached
+                          </div>
+                        </div>
+                      )}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        {CURATED_COVER_PRESETS.map((preset) => {
+                          const isSelected = coverImageUrl === preset.url;
+                          return (
+                            <button
+                              key={preset.url}
+                              type="button"
+                              onClick={() => setCoverImageUrl(isSelected ? '' : preset.url)}
+                              className={`rounded-xl border overflow-hidden text-left studio-transition ${
+                                isSelected
+                                  ? 'border-[#315BDB] ring-2 ring-[#315BDB]/30'
+                                  : 'border-[#E7E5DF] dark:border-white/10 opacity-85 hover:opacity-100'
+                              }`}
+                            >
+                              <img
+                                src={preset.url}
+                                alt={preset.label}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-16 object-cover"
+                              />
+                              <div className="px-2 py-1 text-[0.75rem] font-medium leading-[1.35] truncate bg-white dark:bg-[#16181C]">
+                                {preset.label}
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 

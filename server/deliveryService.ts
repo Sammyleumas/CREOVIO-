@@ -454,10 +454,28 @@ export async function loadOrInitializeProjectDownloadSettings(
   };
 
   // Best-effort seed so subsequent queries have a persistent row
-  await client
+  const { error: seedErr } = await client
     .from('project_download_settings')
-    .upsert(fallbackRecord, { onConflict: 'project_id' })
-    .then(() => undefined, () => undefined);
+    .upsert(fallbackRecord, { onConflict: 'project_id' });
+
+  if (
+    seedErr &&
+    (seedErr.code === 'PGRST204' ||
+      seedErr.code === '42703' ||
+      String(seedErr.message || '').toLowerCase().includes('schema cache') ||
+      String(seedErr.message || '').toLowerCase().includes('payment_amount_kobo'))
+  ) {
+    const {
+      payment_amount_kobo: _pak,
+      payment_currency: _pc,
+      payment_description: _pd,
+      ...legacySafeRecord
+    } = fallbackRecord;
+    await client
+      .from('project_download_settings')
+      .upsert(legacySafeRecord, { onConflict: 'project_id' })
+      .then(() => undefined, () => undefined);
+  }
 
   return fallbackRecord;
 }

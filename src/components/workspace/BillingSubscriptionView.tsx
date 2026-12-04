@@ -386,7 +386,7 @@ export function BillingSubscriptionView({
               </span>
               <span className="font-semibold">
                 {usage?.activeProjectsCount ?? 0} /{' '}
-                {(usage?.activeProjectsLimit ?? 3) < 0 ? 'Unlimited' : usage?.activeProjectsLimit}
+                {(usage?.activeProjectsLimit ?? 5) < 0 ? 'Unlimited' : usage?.activeProjectsLimit}
               </span>
             </div>
             <div className="h-2 rounded-full bg-[#E7E5DF] dark:bg-white/10 overflow-hidden">
@@ -394,9 +394,9 @@ export function BillingSubscriptionView({
                 className="h-full rounded-full bg-[#657F70]"
                 style={{
                   width:
-                    (usage?.activeProjectsLimit ?? 3) < 0
+                    (usage?.activeProjectsLimit ?? 5) < 0
                       ? '18%'
-                      : `${percentWidth(usage?.activeProjectsCount ?? 0, usage?.activeProjectsLimit ?? 3)}%`,
+                      : `${percentWidth(usage?.activeProjectsCount ?? 0, usage?.activeProjectsLimit ?? 5)}%`,
                 }}
               />
             </div>

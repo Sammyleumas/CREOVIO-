@@ -25,6 +25,30 @@ import {
 } from './templateUtils';
 import { FannedCoverFlowDeck, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
+const BRAND_HERO_SHOWCASE =
+  '/src/assets/images/brand_identity_stationery_1796375889886.jpg';
+
+const BRAND_APPLICATION_SHOWCASE = [
+  {
+    id: 'brand-app-stationery',
+    title: 'Luxury Stationery & Embossed Seal',
+    note: 'Cobalt-foil cotton cards, blind-debossed letterhead, and signature hardcover brand book on travertine.',
+    img: '/src/assets/images/brand_identity_stationery_1796375889886.jpg',
+  },
+  {
+    id: 'brand-app-packaging',
+    title: 'Packaging Box & Brushed Aluminum Vessel',
+    note: 'Matte obsidian rigid presentation box with blind-debossed monogram sleeve and cobalt linen ribbon.',
+    img: '/src/assets/images/brand_packaging_luxury_1796375889606.jpg',
+  },
+  {
+    id: 'brand-app-guidelines',
+    title: 'Brand Guidelines Book & Canvas Tote',
+    note: 'Printed architectural guidelines manual alongside uncoated paper stock proofs and branded canvas tote.',
+    img: '/src/assets/images/brand_guidelines_spread_1796375890075.jpg',
+  },
+];
+
 function OptionalBrandEmblem3D({ accentColor }: { accentColor: string }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
@@ -186,7 +210,8 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
               const heroUrl =
                 primaryLogos[0]?.file?.preview_url ||
                 mockups[0]?.file?.preview_url ||
-                project.cover_image_url;
+                project.cover_image_url ||
+                BRAND_HERO_SHOWCASE;
 
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
@@ -212,12 +237,12 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                     </div>
 
                     <div className="lg:col-span-5">
-                      {show3d ? (
+                      {show3d || !heroUrl ? (
                         <OptionalBrandEmblem3D accentColor={theme_settings.accentColor} />
                       ) : (
                         <div className="rounded-2xl overflow-hidden border border-current/10 bg-black/[0.03] dark:bg-white/[0.04]">
                           <SafeMediaImage
-                            src={heroUrl || '/src/assets/images/showcase_brand_stationery_1795779084555.jpg'}
+                            src={heroUrl}
                             alt={String(content.headline || payload.website_title)}
                             fitMode="adaptive"
                             maxNaturalHeightClass="max-h-[520px]"
@@ -533,28 +558,51 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
             }
 
             if (section.section_type === 'brand_applications') {
-              const appCards = [
+              const customApps = [
+                ...patterns.map((p, idx) => ({
+                  id: p.id,
+                  title: p.file?.display_name || p.file?.original_filename || `Brand Pattern ${idx + 1}`,
+                  note: p.caption || String(content.patternsNote || ''),
+                  img: p.file?.preview_url || '',
+                })),
+                ...mockups.map((m, idx) => ({
+                  id: m.id,
+                  title: m.file?.display_name || m.file?.original_filename || `Application Mockup ${idx + 1}`,
+                  note:
+                    m.caption ||
+                    String(idx === 0 ? content.stationeryNote || '' : content.merchandiseNote || ''),
+                  img: m.file?.preview_url || '',
+                })),
+              ].filter((card) => Boolean(card.img));
+
+              const attachedApps =
+                customApps.length > 0 ? customApps : BRAND_APPLICATION_SHOWCASE;
+
+              const specCards = [
                 {
-                  id: 'app-patterns',
+                  id: 'spec-patterns',
                   title: 'Brand Patterns & Grid',
-                  note: String(content.patternsNote || ''),
-                  img: patterns[0]?.file?.preview_url || '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
+                  note:
+                    String(content.patternsNote || '') ||
+                    'Geometric grid motif derived from primary emblem proportions.',
                 },
                 {
-                  id: 'app-stationery',
-                  title: 'Stationery Mockups',
-                  note: String(content.stationeryNote || ''),
-                  img: mockups[0]?.file?.preview_url || '/src/assets/images/showcase_brand_stationery_1795779084555.jpg',
+                  id: 'spec-stationery',
+                  title: 'Stationery Specifications',
+                  note:
+                    String(content.stationeryNote || '') ||
+                    'Letterheads, visiting cards, and presentation folders.',
                 },
                 {
-                  id: 'app-merch',
+                  id: 'spec-merch',
                   title: 'Merchandise & Packaging',
-                  note: String(content.merchandiseNote || ''),
-                  img: mockups[1]?.file?.preview_url || '/src/assets/images/showcase_brand_merchandise_1795864090596.jpg',
+                  note:
+                    String(content.merchandiseNote || '') ||
+                    'Tactile packaging sleeves, labels, and physical collateral.',
                 },
               ];
 
-              const appDeckItems: ShowcaseDeckItem[] = appCards.map((card, idx) => ({
+              const appDeckItems: ShowcaseDeckItem[] = attachedApps.map((card, idx) => ({
                 id: card.id,
                 url: card.img,
                 title: card.title,
@@ -579,36 +627,56 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                         </h2>
                       </div>
 
-                      <div className="inline-flex items-center rounded-lg border border-current/15 p-0.5 self-start">
-                        <button
-                          type="button"
-                          onClick={() => setAppsView('deck')}
-                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
-                            appsView === 'deck' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
-                          }`}
-                        >
-                          Showcase Deck
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setAppsView('grid')}
-                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
-                            appsView === 'grid' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
-                          }`}
-                        >
-                          Grid View
-                        </button>
-                      </div>
+                      {attachedApps.length > 0 && (
+                        <div className="inline-flex items-center rounded-lg border border-current/15 p-0.5 self-start">
+                          <button
+                            type="button"
+                            onClick={() => setAppsView('deck')}
+                            className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                              appsView === 'deck' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                            }`}
+                          >
+                            Showcase Deck
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setAppsView('grid')}
+                            className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                              appsView === 'grid' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                            }`}
+                          >
+                            Grid View
+                          </button>
+                        </div>
+                      )}
                     </div>
 
-                    {appsView === 'deck' ? (
+                    {attachedApps.length === 0 ? (
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        {specCards.map((card, idx) => (
+                          <div
+                            key={card.id}
+                            style={themeFx.surfaceStyle}
+                            className="rounded-2xl border border-current/10 p-6 space-y-2.5"
+                          >
+                            <div className="text-[0.75rem] font-medium opacity-55 tabular-nums">
+                              0{idx + 1} / Touchpoint
+                            </div>
+                            <div className="text-[1rem] font-semibold leading-[1.35]">{card.title}</div>
+                            <p className="text-[0.8125rem] font-normal leading-[1.5] opacity-75">
+                              {card.note}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : appsView === 'deck' ? (
                       <FannedCoverFlowDeck
                         items={appDeckItems}
                         activeIndex={appsDeckIdx}
                         onChangeIndex={setAppsDeckIdx}
                         onOpenItem={(_item, idx) => {
                           setLightboxPool(
-                            appCards.map((c) => ({
+                            attachedApps.map((c) => ({
                               id: c.id,
                               url: c.img,
                               title: c.title,
@@ -623,15 +691,15 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                       />
                     ) : (
                       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-                        {appCards.map((card, idx) => {
+                        {attachedApps.map((card, idx) => {
                           const appAspect = getAspectRatioClass(layout_settings.imageAspectRatio);
                           return (
                             <button
-                              key={card.title}
+                              key={card.id}
                               type="button"
                               onClick={() => {
                                 setLightboxPool(
-                                  appCards.map((c) => ({
+                                  attachedApps.map((c) => ({
                                     id: c.id,
                                     url: c.img,
                                     title: c.title,

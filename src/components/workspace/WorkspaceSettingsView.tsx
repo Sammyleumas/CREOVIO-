@@ -237,7 +237,7 @@ export function WorkspaceSettingsView({
               required
               value={studioName}
               onChange={(e) => setStudioName(e.target.value)}
-              placeholder="Atelier Kola Studio"
+              placeholder="Your Studio Name"
               className={inputClass}
             />
           </div>
@@ -252,7 +252,7 @@ export function WorkspaceSettingsView({
               required
               value={slug}
               onChange={(e) => setSlug(e.target.value)}
-              placeholder="atelier-kola"
+              placeholder="your-studio"
               className={inputClass}
             />
           </div>
@@ -267,7 +267,7 @@ export function WorkspaceSettingsView({
               required
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="Tunde Adeyemi"
+              placeholder="Your full name"
               className={inputClass}
             />
           </div>

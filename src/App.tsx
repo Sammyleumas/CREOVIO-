@@ -38,8 +38,8 @@ function resolveRouteFromPath(pathname: string): AppRoute {
   }
   if (pathname.startsWith('/guest')) return '/guest';
   if (pathname.startsWith('/p/')) {
-    const slug = pathname.slice(3).split('/')[0] || 'lumina-editorial';
-    return `/p/${slug}`;
+    const slug = pathname.slice(3).split('/')[0];
+    return slug ? `/p/${slug}` : '/guest';
   }
   return '/';
 }

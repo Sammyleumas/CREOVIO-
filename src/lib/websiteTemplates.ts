@@ -102,7 +102,7 @@ export const TEMPLATE_BLUEPRINTS: Record<WebsiteTemplateType, TemplateBlueprint>
     description:
       'Designed for architectural, portrait, editorial, and commercial photography projects with full-bleed cover plates, masonry/grid switching, collection grouping, EXIF context, and favorites curation.',
     suitableCategory: 'Photography',
-    previewImageUrl: '/src/assets/images/showcase_photography_editorial_1795779083557.jpg',
+    previewImageUrl: '/assets/aistudio/dde4e9511f05882db4262091159e0726_cedf755f.jpg',
     highlights: [
       'Full-bleed photographic hero & location metadata',
       'Masonry & uniform grid gallery with collection filters',
@@ -425,7 +425,7 @@ export const TEMPLATE_BLUEPRINTS: Record<WebsiteTemplateType, TemplateBlueprint>
     description:
       'Tailored for print layouts, exhibition posters, social media campaigns, and advertising deliverables with category galleries, mockup staging, before-and-after comparisons, and design rationale.',
     suitableCategory: 'Graphic Design',
-    previewImageUrl: '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
+    previewImageUrl: '/src/assets/images/poster_campaign_showcase_1796375888583.jpg',
     highlights: [
       'Editorial campaign hero & project brief overview',
       'Categorized gallery (Posters, Social Media, Banners & Mockups)',
@@ -632,7 +632,7 @@ export const TEMPLATE_BLUEPRINTS: Record<WebsiteTemplateType, TemplateBlueprint>
     description:
       'Minimalist luxury brand book presenting the brand story, primary/secondary logos, construction clear-space specs, live HEX/RGB color palette swatches, typography system, stationery & merch mockups, and brand book PDF.',
     suitableCategory: 'Brand Identity',
-    previewImageUrl: '/src/assets/images/showcase_brand_stationery_1795779084555.jpg',
+    previewImageUrl: '/src/assets/images/brand_identity_stationery_1796375889886.jpg',
     highlights: [
       'Brand story & optional interactive 3D emblem showcase',
       'Primary, secondary & submark showcase + clear-space rules',

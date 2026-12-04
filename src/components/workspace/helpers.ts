@@ -125,8 +125,13 @@ export function getVisibilityLabel(visibility: ProjectVisibility): string {
 
 export const CURATED_COVER_PRESETS: Array<{ label: string; url: string; category: TemplateCategory }> = [
   {
-    label: 'Editorial Photography',
-    url: '/src/assets/images/showcase_photography_editorial_1795779083557.jpg',
+    label: 'Architectural Monochrome',
+    url: '/assets/aistudio/dde4e9511f05882db4262091159e0726_cedf755f.jpg',
+    category: 'photography',
+  },
+  {
+    label: 'Canyon Moonrise Plate',
+    url: '/assets/aistudio/49940f1070f586f072dfe219aa6953f4_b368b529.jpg',
     category: 'photography',
   },
   {
@@ -140,16 +145,6 @@ export const CURATED_COVER_PRESETS: Array<{ label: string; url: string; category
     category: 'videography',
   },
   {
-    label: 'Brand Identity Suite',
-    url: '/src/assets/images/showcase_brand_stationery_1795779084555.jpg',
-    category: 'brand_identity',
-  },
-  {
-    label: 'Graphic Design Print',
-    url: '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
-    category: 'graphic_design',
-  },
-  {
     label: 'Web Design Showcase',
     url: '/assets/aistudio/230e306f9fc5c35cfe5e1062bf1ce7c3_eed91017.jpg',
     category: 'web_design_dev',
@@ -158,5 +153,25 @@ export const CURATED_COVER_PRESETS: Array<{ label: string; url: string; category
     label: 'Web Engineering Build',
     url: '/assets/aistudio/57b8ee1a9a9adb3616fb56daf9eba43e_af91e3ab.jpg',
     category: 'web_design_dev',
+  },
+  {
+    label: 'Exhibition Poster Wall',
+    url: '/src/assets/images/poster_campaign_showcase_1796375888583.jpg',
+    category: 'graphic_design',
+  },
+  {
+    label: 'Poster & Social Kit',
+    url: '/src/assets/images/poster_social_flatlay_1796375888858.jpg',
+    category: 'graphic_design',
+  },
+  {
+    label: 'Luxury Brand Stationery',
+    url: '/src/assets/images/brand_identity_stationery_1796375889886.jpg',
+    category: 'brand_identity',
+  },
+  {
+    label: 'Packaging & Monogram Suite',
+    url: '/src/assets/images/brand_packaging_luxury_1796375889606.jpg',
+    category: 'brand_identity',
   },
 ];

@@ -83,6 +83,7 @@ import { fetchProjectFiles, fetchSignedPreviewUrl } from '../../lib/storageApi';
 import { createInitialQueueItem, executeQueuedFileUpload } from '../../lib/fileUploadEngine';
 import { ProjectWebsiteRenderer } from './ProjectWebsiteRenderer';
 import { WebsiteSectionEditor } from './WebsiteSectionEditor';
+import { TemplatePreviewVisual } from './TemplatePreviewVisual';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 
 type BuilderPanel =
@@ -1119,12 +1120,7 @@ export function ProjectWebsiteBuilder({
                 >
                   <div>
                     <div className="aspect-[16/10] bg-[#16181C] overflow-hidden">
-                      <img
-                        src={tpl.previewImageUrl}
-                        alt={tpl.name}
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
-                      />
+                      <TemplatePreviewVisual template={tpl} />
                     </div>
                     <div className="p-5 space-y-2.5">
                       <div className="text-[0.75rem] font-medium leading-[1.35] text-[#5B5F68] dark:text-[#7D9CF4]">
@@ -1345,12 +1341,7 @@ export function ProjectWebsiteBuilder({
                       >
                         <div>
                           <div className="aspect-[16/9] bg-[#16181C] overflow-hidden">
-                            <img
-                              src={tpl.previewImageUrl}
-                              alt={tpl.name}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover"
-                            />
+                            <TemplatePreviewVisual template={tpl} />
                           </div>
                           <div className="p-4 space-y-1.5">
                             <div className="flex items-center justify-between gap-2">

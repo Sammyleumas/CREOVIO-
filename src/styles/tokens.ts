@@ -130,3 +130,31 @@ export const OSMO_MOTION = {
   },
 } as const;
 
+export const SPOTLIGHT_FORM_MOTION = {
+  easeExpo: [0.16, 1, 0.3, 1] as const,
+  easeSweep: [0.22, 1, 0.36, 1] as const,
+  durations: {
+    turnOn: 0.24,
+    sweep: 0.34,
+    fieldLit: 0.22,
+    dim: 0.24,
+    ctaReady: 0.25,
+    turnOff: 0.25,
+    errorShake: 0.36,
+    feedbackEnter: 0.22,
+    cardEnter: 0.38,
+  },
+  delays: {
+    fieldSwitchLit: 0.04,
+  },
+  opacity: {
+    fixtureIdle: 0.28,
+    fixtureActive: 1,
+    headerDimmed: 0.56,
+    fieldDimmed: 0.48,
+    ctaDimmed: 0.54,
+    submittingBeam: 0.65,
+  },
+  shakeX: [0, -6, 6, -4, 4, 0] as number[],
+} as const;
+

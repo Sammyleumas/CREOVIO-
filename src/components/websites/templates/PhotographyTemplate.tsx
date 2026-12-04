@@ -28,41 +28,37 @@ import {
   type ShowcaseDeckItem,
 } from './SignatureShowcaseDecks';
 
-const PHOTO_FALLBACK_PLATES = [
+const PHOTO_HERO_SHOWCASE =
+  '/assets/aistudio/d22830be4d01473b3e235bb7b7e3f790_e1fb90eb.jpg';
+
+const PHOTOGRAPHY_SHOWCASE_FRAMES = [
   {
-    id: 'sample-photo-1',
-    url: '/src/assets/images/showcase_photography_editorial_1795779083557.jpg',
-    title: 'Editorial Plate 01 — Architectural Light Study',
-    caption: 'Sample photography plate — attach project images in Media Library to replace.',
-    collection: 'Hero Plates',
+    id: 'photo-frame-1',
+    url: '/assets/aistudio/d22830be4d01473b3e235bb7b7e3f790_e1fb90eb.jpg',
+    title: 'Editorial Lens — Monochrome Frame',
+    caption: 'Telephoto f/2.8 portrait capture with directional strobe lighting.',
+    collection: 'Editorial Selects',
   },
   {
-    id: 'sample-photo-2',
-    url: '/src/assets/images/showcase_brand_stationery_1795779084555.jpg',
-    title: 'Editorial Plate 02 — Tactile Still Life',
-    caption: 'Sample still-life study — medium-format calibrated web preview.',
-    collection: 'Editorial',
+    id: 'photo-frame-2',
+    url: '/assets/aistudio/dde4e9511f05882db4262091159e0726_cedf755f.jpg',
+    title: 'Vertical Metropolis — Architectural Study',
+    caption: 'High-contrast upward perspective framing urban geometry.',
+    collection: 'Editorial Selects',
   },
   {
-    id: 'sample-photo-3',
-    url: '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
-    title: 'Editorial Plate 03 — Contrast Framing',
-    caption: 'Sample gallery plate — originals remain preserved untouched.',
-    collection: 'Editorial',
+    id: 'photo-frame-3',
+    url: '/assets/aistudio/49940f1070f586f072dfe219aa6953f4_b368b529.jpg',
+    title: 'Canyon Moonrise — Natural Arch',
+    caption: 'Blue-hour desert exposure aligning full moon through sculpted juniper.',
+    collection: 'Editorial Selects',
   },
   {
-    id: 'sample-photo-4',
-    url: '/src/assets/images/hero_real_camera_dark_1795779658225.jpg',
-    title: 'Editorial Plate 04 — Studio Camera Study (Dark)',
-    caption: 'Sample studio hardware study under low-key lighting.',
-    collection: 'Hero Plates',
-  },
-  {
-    id: 'sample-photo-5',
-    url: '/src/assets/images/hero_real_camera_light_1795779660077.jpg',
-    title: 'Editorial Plate 05 — Studio Camera Study (Light)',
-    caption: 'Sample daylight studio equipment study.',
-    collection: 'Editorial',
+    id: 'photo-frame-4',
+    url: '/assets/aistudio/f94c3612dab9217fa82675729bf2ab62_67f1e889.jpg',
+    title: 'Shutter Grip — Studio Detail',
+    caption: 'Low-key monochrome macro study of prime lens barrel and tactile control.',
+    collection: 'Detail Studies',
   },
 ];
 
@@ -84,9 +80,7 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
 
   const heroMedia = pickMediaByRoles(media, undefined, ['hero', 'gallery']);
   const heroImageUrl =
-    heroMedia[0]?.file?.preview_url ||
-    project.cover_image_url ||
-    PHOTO_FALLBACK_PLATES[0].url;
+    heroMedia[0]?.file?.preview_url || project.cover_image_url || PHOTO_HERO_SHOWCASE;
 
   const galleryRecords = useMemo(() => {
     const attached = media.filter(
@@ -108,7 +102,7 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
               : 'Editorial',
       }));
     }
-    return PHOTO_FALLBACK_PLATES;
+    return PHOTOGRAPHY_SHOWCASE_FRAMES;
   }, [media]);
 
   const lightboxItems: LightboxItem[] = useMemo(
@@ -174,13 +168,15 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                   className={`relative w-full overflow-hidden bg-[#16181C] text-[#F6F3ED] ${heightClass} flex items-center`}
                 >
                   {/* Soft ambient atmospheric backdrop so foreground frame never has to crop */}
-                  <img
-                    src={heroImageUrl}
-                    alt=""
-                    aria-hidden="true"
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover opacity-25 blur-2xl scale-110 pointer-events-none"
-                  />
+                  {heroImageUrl && (
+                    <img
+                      src={heroImageUrl}
+                      alt=""
+                      aria-hidden="true"
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-cover opacity-25 blur-2xl scale-110 pointer-events-none"
+                    />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-br from-[#16181C]/90 via-[#16181C]/75 to-[#16181C]/90" />
 
                   <div className="relative z-10 w-full py-12 sm:py-16 space-y-6">
@@ -209,22 +205,38 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                       </div>
 
                       <div className="lg:col-span-6">
-                        <button
-                          type="button"
-                          onClick={() => setLightboxIdx(0)}
-                          className="group relative w-full rounded-2xl border border-white/10 bg-black/35 p-2 sm:p-3 overflow-hidden flex items-center justify-center"
-                          aria-label="Inspect full resolution cover frame"
-                        >
-                          <img
-                            src={heroImageUrl}
-                            alt={String(content.headline || payload.website_title)}
-                            referrerPolicy="no-referrer"
-                            className="w-full h-auto max-h-[60vh] object-contain rounded-xl transition-transform duration-500 group-hover:scale-[1.01]"
-                          />
-                          <span className="absolute top-4 right-4 p-2 rounded-lg bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-opacity">
-                            <Maximize2 className="w-4 h-4" />
-                          </span>
-                        </button>
+                        {heroImageUrl ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (lightboxItems.length > 0) setLightboxIdx(0);
+                            }}
+                            className="group relative w-full rounded-2xl border border-white/10 bg-black/35 p-2 sm:p-3 overflow-hidden flex items-center justify-center"
+                            aria-label="Inspect full resolution cover frame"
+                          >
+                            <img
+                              src={heroImageUrl}
+                              alt={String(content.headline || payload.website_title)}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-auto max-h-[60vh] object-contain rounded-xl transition-transform duration-500 group-hover:scale-[1.01]"
+                            />
+                            {lightboxItems.length > 0 && (
+                              <span className="absolute top-4 right-4 p-2 rounded-lg bg-black/70 text-white opacity-0 group-hover:opacity-100 transition-opacity">
+                                <Maximize2 className="w-4 h-4" />
+                              </span>
+                            )}
+                          </button>
+                        ) : (
+                          <div className="w-full min-h-[280px] rounded-2xl border border-dashed border-white/20 bg-white/[0.03] p-8 flex flex-col items-center justify-center text-center space-y-2.5">
+                            <Camera className="w-7 h-7 text-[#9BB4FF] opacity-80" />
+                            <div className="text-[0.9375rem] font-semibold text-[#F6F3ED]">
+                              Cover Photograph Frame
+                            </div>
+                            <p className="text-[0.8125rem] leading-[1.5] text-[#C5C8CE] max-w-sm">
+                              Attach photography deliverables or set a project cover in Media Library to display the hero plate here.
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </div>
 
@@ -393,8 +405,10 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
                     </div>
 
                     {visiblePlates.length === 0 ? (
-                      <div className="rounded-xl border border-current/15 p-10 text-center text-[0.9375rem] font-normal leading-[1.6] opacity-70">
-                        No frames match this filter yet.
+                      <div className="rounded-xl border border-current/15 p-10 text-center text-[0.9375rem] font-normal leading-[1.6] opacity-75">
+                        {galleryRecords.length === 0
+                          ? 'No photography plates attached yet. Upload or link project photographs in Media Library.'
+                          : 'No frames match this filter yet.'}
                       </div>
                     ) : galleryMode === 'coverflow' ? (
                       <FannedCoverFlowDeck

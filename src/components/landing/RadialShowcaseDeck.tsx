@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Layers } from 'lucide-react';
+import { TemplatePreviewVisual } from '../websites/TemplatePreviewVisual';
 import { OSMO_MOTION } from '../../styles/tokens';
 
 export type ShowcaseDisciplineKey =
@@ -25,8 +25,8 @@ const ORBIT_ITEMS: OrbitCardItem[] = [
     discipline: 'photography',
     title: 'Editorial Proof Gallery',
     tag: 'RAW · TIFF',
-    image: '/src/assets/images/showcase_photography_editorial_1795779083557.jpg',
-    alt: 'Editorial architectural photography gallery layout',
+    image: '/assets/aistudio/dde4e9511f05882db4262091159e0726_cedf755f.jpg',
+    alt: 'Monochrome upward architectural photography perspective',
   },
   {
     id: 'video-1',
@@ -41,16 +41,16 @@ const ORBIT_ITEMS: OrbitCardItem[] = [
     discipline: 'graphic_design',
     title: 'Pinned Poster Canvas',
     tag: 'PSD · PDF',
-    image: '/src/assets/images/showcase_graphic_poster_1795779084859.jpg',
-    alt: 'Swiss editorial graphic poster review canvas',
+    image: '/src/assets/images/poster_campaign_showcase_1796375888583.jpg',
+    alt: 'Swiss-modernist cobalt and cream exhibition posters mounted on architectural gallery wall',
   },
   {
     id: 'brand-1',
     discipline: 'brand_identity',
     title: 'Identity Brand Book',
     tag: 'AI · SVG',
-    image: '/src/assets/images/showcase_brand_stationery_1795779084555.jpg',
-    alt: 'Luxury matte brand stationery and identity guide',
+    image: '/src/assets/images/brand_identity_stationery_1796375889886.jpg',
+    alt: 'Luxury charcoal brand book, cobalt foil business cards, and brass seal on travertine stone',
   },
   {
     id: 'web-1',
@@ -69,16 +69,24 @@ const ORBIT_ITEMS: OrbitCardItem[] = [
     alt: 'Web developer dual-screen engineering and project status workstation',
   },
   {
-    id: 'brand-2',
-    discipline: 'brand_identity',
-    title: 'Packaging & Merch Kit',
-    tag: '3D · EPS',
-    image: '/src/assets/images/showcase_brand_merchandise_1795864090596.jpg',
-    alt: 'Tactile brand merchandise and packaging presentation',
+    id: 'video-2',
+    discipline: 'videography',
+    title: 'Director Monitor Rig',
+    tag: 'BTS · LOG',
+    image: '/assets/aistudio/600b78a21af6a6cd06a86caf3fdc18e4_a5b1a98f.jpg',
+    alt: 'Cinema rig operator framing full ensemble coverage with monitor',
+  },
+  {
+    id: 'photo-2',
+    discipline: 'photography',
+    title: 'Fine Art & Location',
+    tag: 'DNG · 16-BIT',
+    image: '/assets/aistudio/49940f1070f586f072dfe219aa6953f4_b368b529.jpg',
+    alt: 'Blue-hour desert moonrise framed inside canyon arch and juniper',
   },
 ];
 
-// Duplicate once around the full 360-degree ring (14 slots) so the upper arc is always populated smoothly.
+// Duplicate once around the full 360-degree ring (16 slots) so the upper arc is always populated smoothly.
 const RING_SLOTS = [...ORBIT_ITEMS, ...ORBIT_ITEMS];
 
 interface RadialShowcaseDeckProps {
@@ -154,11 +162,10 @@ export function RadialShowcaseDeck({ onSelectDiscipline }: RadialShowcaseDeckPro
                     className="group w-full text-left rounded-[6px] bg-[#201D1D] text-[#F4F4F4] p-1.5 border border-white/10 shadow-[0_14px_32px_rgba(21,19,19,0.18)] hover:border-[#4D74EA] hover:-translate-y-1 osmo-transition focus-visible:outline-2 focus-visible:outline-[#315BDB]"
                   >
                     <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[3px] bg-[#312E2E]">
-                      {isBroken ? (
-                        <div className="w-full h-full flex flex-col items-center justify-center p-4 text-center text-[#B8B8B8]">
-                          <Layers className="w-5 h-5 mb-1.5 text-[#9BB4FF]" />
-                          <span className="osmo-eyebrow">{item.title}</span>
-                        </div>
+                      {!item.image || isBroken ? (
+                        <TemplatePreviewVisual
+                          template={{ type: item.discipline, name: item.title }}
+                        />
                       ) : (
                         <img
                           src={item.image}
@@ -190,7 +197,7 @@ export function RadialShowcaseDeck({ onSelectDiscipline }: RadialShowcaseDeckPro
 
       {/* Responsive Clean Horizontal / Stacked Deck on Narrow Mobile (<640px) */}
       <div className="sm:hidden grid grid-cols-2 gap-3 px-1 pb-2">
-        {ORBIT_ITEMS.slice(0, 6).map((item) => {
+        {ORBIT_ITEMS.map((item) => {
           const isBroken = Boolean(failedImages[item.id]);
           return (
             <button
@@ -200,10 +207,10 @@ export function RadialShowcaseDeck({ onSelectDiscipline }: RadialShowcaseDeckPro
               className="text-left rounded-[6px] bg-[#201D1D] text-[#F4F4F4] p-1.5 border border-white/10 shadow-[0_8px_20px_rgba(21,19,19,0.14)]"
             >
               <div className="aspect-[16/10] w-full overflow-hidden rounded-[3px] bg-[#312E2E]">
-                {isBroken ? (
-                  <div className="w-full h-full flex items-center justify-center">
-                    <Layers className="w-4 h-4 text-[#9BB4FF]" />
-                  </div>
+                {!item.image || isBroken ? (
+                  <TemplatePreviewVisual
+                    template={{ type: item.discipline, name: item.title }}
+                  />
                 ) : (
                   <img
                     src={item.image}

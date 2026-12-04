@@ -331,31 +331,84 @@ export function createDeliveryRouter({
 
       const workspaceId = String(accessCtx.workspace.id);
 
-      const { data: saved, error: saveErr } = await client
+      const coreSettingsPayload = {
+        project_id: projectId,
+        workspace_id: workspaceId,
+        downloads_enabled: downloadsEnabled,
+        default_permission_mode: requestedMode,
+        approval_required: approvalRequired,
+        payment_required: paymentRequired,
+        zip_download_enabled: zipDownloadEnabled,
+        default_expiration: defaultExpiration,
+        delivery_instructions: deliveryInstructions,
+        updated_by: req.authUser.id,
+      };
+
+      const { data: primarySaved, error: saveErr } = await client
         .from('project_download_settings')
         .upsert(
           {
-            project_id: projectId,
-            workspace_id: workspaceId,
-            downloads_enabled: downloadsEnabled,
-            default_permission_mode: requestedMode,
-            approval_required: approvalRequired,
-            payment_required: paymentRequired,
+            ...coreSettingsPayload,
             payment_amount_kobo: paymentAmountKobo,
             payment_currency: paymentCurrency,
             payment_description: paymentDescription,
-            zip_download_enabled: zipDownloadEnabled,
-            default_expiration: defaultExpiration,
-            delivery_instructions: deliveryInstructions,
-            updated_by: req.authUser.id,
           },
           { onConflict: 'project_id' }
         )
         .select('*')
         .single();
 
-      if (saveErr || !saved) {
-        res.status(500).json({ error: saveErr?.message || 'Failed to save project download settings.' });
+      let saved = primarySaved;
+      if (saveErr) {
+        const errMsg = String(saveErr.message || '').toLowerCase();
+        const isMissingPaymentColumn =
+          saveErr.code === 'PGRST204' ||
+          saveErr.code === '42703' ||
+          errMsg.includes('payment_amount_kobo') ||
+          errMsg.includes('payment_currency') ||
+          errMsg.includes('payment_description') ||
+          errMsg.includes('schema cache');
+
+        if (!isMissingPaymentColumn) {
+          res.status(500).json({ error: saveErr.message || 'Failed to save project download settings.' });
+          return;
+        }
+
+        const { data: fallbackSaved, error: fallbackErr } = await client
+          .from('project_download_settings')
+          .upsert(coreSettingsPayload, { onConflict: 'project_id' })
+          .select('*')
+          .single();
+
+        if (fallbackErr || !fallbackSaved) {
+          res.status(500).json({ error: fallbackErr?.message || 'Failed to save project download settings.' });
+          return;
+        }
+
+        if (paymentAmountKobo > 0) {
+          res.status(409).json({
+            error:
+              'Delivery mode saved, but payment_amount_kobo is missing on project_download_settings. Run migration 0012_schema_repair_notifications_and_delivery.sql (or 0009) in Supabase SQL Editor and reload schema.',
+            projectSettings: {
+              ...fallbackSaved,
+              payment_amount_kobo: 0,
+              payment_currency: paymentCurrency,
+              payment_description: paymentDescription,
+            },
+          });
+          return;
+        }
+
+        saved = {
+          ...fallbackSaved,
+          payment_amount_kobo: 0,
+          payment_currency: paymentCurrency,
+          payment_description: paymentDescription,
+        };
+      }
+
+      if (!saved) {
+        res.status(500).json({ error: 'Failed to save project download settings.' });
         return;
       }
 
