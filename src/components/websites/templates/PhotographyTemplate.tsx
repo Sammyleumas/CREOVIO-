@@ -28,40 +28,6 @@ import {
   type ShowcaseDeckItem,
 } from './SignatureShowcaseDecks';
 
-const PHOTO_HERO_SHOWCASE =
-  '/assets/aistudio/d22830be4d01473b3e235bb7b7e3f790_e1fb90eb.jpg';
-
-const PHOTOGRAPHY_SHOWCASE_FRAMES = [
-  {
-    id: 'photo-frame-1',
-    url: '/assets/aistudio/d22830be4d01473b3e235bb7b7e3f790_e1fb90eb.jpg',
-    title: 'Editorial Lens — Monochrome Frame',
-    caption: 'Telephoto f/2.8 portrait capture with directional strobe lighting.',
-    collection: 'Editorial Selects',
-  },
-  {
-    id: 'photo-frame-2',
-    url: '/assets/aistudio/dde4e9511f05882db4262091159e0726_cedf755f.jpg',
-    title: 'Vertical Metropolis — Architectural Study',
-    caption: 'High-contrast upward perspective framing urban geometry.',
-    collection: 'Editorial Selects',
-  },
-  {
-    id: 'photo-frame-3',
-    url: '/assets/aistudio/49940f1070f586f072dfe219aa6953f4_b368b529.jpg',
-    title: 'Canyon Moonrise — Natural Arch',
-    caption: 'Blue-hour desert exposure aligning full moon through sculpted juniper.',
-    collection: 'Editorial Selects',
-  },
-  {
-    id: 'photo-frame-4',
-    url: '/assets/aistudio/f94c3612dab9217fa82675729bf2ab62_67f1e889.jpg',
-    title: 'Shutter Grip — Studio Detail',
-    caption: 'Low-key monochrome macro study of prime lens barrel and tactile control.',
-    collection: 'Detail Studies',
-  },
-];
-
 export function PhotographyTemplate({ payload }: TemplateRenderProps) {
   const { theme_settings, layout_settings, brand_profile, sections, media, studio, project } =
     payload;
@@ -79,8 +45,7 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   const heroMedia = pickMediaByRoles(media, undefined, ['hero', 'gallery']);
-  const heroImageUrl =
-    heroMedia[0]?.file?.preview_url || project.cover_image_url || PHOTO_HERO_SHOWCASE;
+  const heroImageUrl = heroMedia[0]?.file?.preview_url || project.cover_image_url || '';
 
   const galleryRecords = useMemo(() => {
     const attached = media.filter(
@@ -88,21 +53,18 @@ export function PhotographyTemplate({ payload }: TemplateRenderProps) {
         ['gallery', 'hero'].includes(m.media_role) &&
         Boolean(m.file?.preview_url)
     );
-    if (attached.length > 0) {
-      return attached.map((m, idx) => ({
-        id: m.id,
-        url: m.file!.preview_url!,
-        title: m.file?.display_name || m.file?.original_filename || `Plate ${idx + 1}`,
-        caption: m.caption,
-        collection:
-          typeof m.display_settings?.collection === 'string' && m.display_settings.collection
-            ? m.display_settings.collection
-            : idx === 0
-              ? 'Hero Plates'
-              : 'Editorial',
-      }));
-    }
-    return PHOTOGRAPHY_SHOWCASE_FRAMES;
+    return attached.map((m, idx) => ({
+      id: m.id,
+      url: m.file!.preview_url!,
+      title: m.file?.display_name || m.file?.original_filename || `Plate ${idx + 1}`,
+      caption: m.caption,
+      collection:
+        typeof m.display_settings?.collection === 'string' && m.display_settings.collection
+          ? m.display_settings.collection
+          : idx === 0
+            ? 'Hero Plates'
+            : 'Editorial',
+    }));
   }, [media]);
 
   const lightboxItems: LightboxItem[] = useMemo(

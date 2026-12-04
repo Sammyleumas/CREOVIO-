@@ -1,4 +1,8 @@
 import type { DownloadPolicyMode, ProjectStatus, TemplateCategory } from '../types/database';
+import type {
+  ClientDeliverableItem,
+  ClientProjectDeliverySummary,
+} from '../types/clientPortal';
 
 export interface PublicDeliverableFile {
   id: string;
@@ -32,6 +36,7 @@ export interface PublicFeedbackNote {
 export interface PublicProjectPayload {
   slug: string;
   requiresPasscode?: boolean;
+  allowGuestComments?: boolean;
   studio: {
     name: string;
     professionLabel: string;
@@ -60,5 +65,7 @@ export interface PublicProjectPayload {
     is_paid: boolean;
   };
   files: PublicDeliverableFile[];
+  deliverables?: ClientDeliverableItem[];
+  deliverySummary?: ClientProjectDeliverySummary;
   feedback: PublicFeedbackNote[];
 }

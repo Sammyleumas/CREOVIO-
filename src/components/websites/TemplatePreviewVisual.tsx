@@ -8,11 +8,16 @@ interface TemplatePreviewVisualProps {
     suitableCategory?: string;
     previewImageUrl?: string;
   };
+  showImage?: boolean;
   className?: string;
 }
 
-export function TemplatePreviewVisual({ template, className = '' }: TemplatePreviewVisualProps) {
-  if (template.previewImageUrl) {
+export function TemplatePreviewVisual({
+  template,
+  showImage = false,
+  className = '',
+}: TemplatePreviewVisualProps) {
+  if (showImage && template.previewImageUrl) {
     return (
       <img
         src={template.previewImageUrl}

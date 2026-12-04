@@ -20,7 +20,10 @@ import {
 } from './server/supabaseStorage.ts';
 import { createStorageRouter } from './server/storageRoutes.ts';
 import { createWebsiteRouter } from './server/websiteRoutes.ts';
-import { createClientPortalRouter } from './server/clientPortalRoutes.ts';
+import {
+  createClientPortalRouter,
+  hydrateClientDeliverables,
+} from './server/clientPortalRoutes.ts';
 import { createCollaborationRouter } from './server/collaborationRoutes.ts';
 import { createDeliveryRouter } from './server/deliveryRoutes.ts';
 import { createAnalyticsRouter } from './server/analyticsRoutes.ts';
@@ -29,7 +32,16 @@ import { createNotificationRouter } from './server/notificationRoutes.ts';
 import { createBillingRouter } from './server/billingRoutes.ts';
 import { createAdminRouter } from './server/adminRoutes.ts';
 import { checkWorkspaceProjectQuota } from './server/billingService.ts';
-import { authorizeAndSignSingleDownload } from './server/deliveryService.ts';
+import {
+  authorizeAndSignSingleDownload,
+  loadProjectDownloadContext,
+  MAX_ZIP_FILE_COUNT,
+  MAX_ZIP_TOTAL_BYTES,
+  recordDownloadAttempt,
+  resolveEffectiveFileDownloadPolicy,
+  streamAuthorizedZipArchive,
+  toLegacyPolicyMode,
+} from './server/deliveryService.ts';
 import { hashIpAddress } from './server/fileSecurity.ts';
 import {
   logWorkspaceActivity,
@@ -2355,7 +2367,7 @@ export async function createApiApp() {
             .eq('id', share.project_id)
             .maybeSingle();
 
-          if (project) {
+          if (project && project.status !== 'archived') {
             if (share.passcode_hash) {
               const { createHash, scryptSync, timingSafeEqual } = await import('crypto');
               const supplied = String(req.headers['x-share-passcode'] || '');
@@ -2402,11 +2414,20 @@ export async function createApiApp() {
               }
             }
 
-            const [{ data: files }, { data: policy }, { data: feedback }] = await Promise.all([
+            const [
+              { data: files },
+              { data: policy },
+              { data: pdSettings },
+              { data: visRows },
+              { data: feedback },
+              deliverablesBundle,
+            ] = await Promise.all([
               admin
                 .from('project_files')
                 .select('*')
                 .eq('project_id', project.id)
+                .eq('storage_status', 'stored')
+                .is('deleted_at', null)
                 .order('sort_order', { ascending: true }),
               admin
                 .from('download_policies')
@@ -2414,15 +2435,52 @@ export async function createApiApp() {
                 .eq('project_id', project.id)
                 .maybeSingle(),
               admin
+                .from('project_download_settings')
+                .select('*')
+                .eq('project_id', project.id)
+                .maybeSingle(),
+              admin
+                .from('project_client_visible_files')
+                .select('file_id, visibility_status')
+                .eq('project_id', project.id),
+              admin
                 .from('project_feedback')
                 .select('*')
                 .eq('project_id', project.id)
                 .order('created_at', { ascending: false }),
+              hydrateClientDeliverables(admin, String(project.id), {
+                workspaceId: String(project.workspace_id),
+                clientUserId: null,
+                guestExpiresAt: (share.expires_at as string | null) ?? null,
+                includeProjectFilesIfUnconfigured: true,
+                defaultFallbackVisibility: 'downloadable',
+              }),
             ]);
+
+            const hiddenIds = new Set(
+              (visRows ?? [])
+                .filter((r) => r.visibility_status === 'hidden')
+                .map((r) => String(r.file_id))
+            );
+            const visibleFiles = (files ?? []).filter((f) => !hiddenIds.has(String(f.id)));
+
+            const effectiveAllowAll = pdSettings
+              ? Boolean(pdSettings.downloads_enabled) && pdSettings.default_permission_mode !== 'disabled'
+              : (policy?.allow_all_downloads ?? true);
+            const effectiveZip = pdSettings
+              ? Boolean(pdSettings.downloads_enabled && pdSettings.zip_download_enabled)
+              : (policy?.allow_zip_download ?? true);
+            const effectiveReqApproval = pdSettings
+              ? Boolean(pdSettings.approval_required)
+              : (policy?.require_client_approval ?? true);
+            const effectiveReqPayment = pdSettings
+              ? Boolean(pdSettings.payment_required)
+              : (policy?.require_verified_payment ?? false);
 
             res.json({
               slug,
               requiresPasscode: false,
+              allowGuestComments: Boolean(share.allow_guest_comments),
               studio: {
                 name: project.workspaces?.studio_name || 'Creative Studio',
                 professionLabel: project.workspaces?.profession || 'Creative Project',
@@ -2442,15 +2500,19 @@ export async function createApiApp() {
                 client_name: 'Client Guest',
               },
               downloadPolicy: {
-                policy_mode: policy?.policy_mode || 'after_approval',
-                allow_all_downloads: policy?.allow_all_downloads ?? true,
-                allow_zip_download: policy?.allow_zip_download ?? true,
-                require_client_approval: policy?.require_client_approval ?? true,
-                require_verified_payment: policy?.require_verified_payment ?? false,
+                policy_mode: pdSettings
+                  ? toLegacyPolicyMode(pdSettings.default_permission_mode)
+                  : (policy?.policy_mode || 'after_approval'),
+                allow_all_downloads: effectiveAllowAll,
+                allow_zip_download: effectiveZip,
+                require_client_approval: effectiveReqApproval,
+                require_verified_payment: effectiveReqPayment,
                 is_approved: project.status === 'approved' || project.status === 'completed',
                 is_paid: false,
               },
-              files: files ?? [],
+              files: visibleFiles,
+              deliverables: deliverablesBundle.deliverables,
+              deliverySummary: deliverablesBundle.deliverySummary,
               feedback: feedback ?? [],
             });
             return;
@@ -2463,6 +2525,97 @@ export async function createApiApp() {
 
     res.status(404).json({ error: 'Shared project link not found.' });
   });
+
+  async function resolvePublicSlugTarget(
+    admin: ReturnType<typeof getSupabaseAdmin>,
+    slug: string,
+    suppliedPasscode: string
+  ): Promise<
+    | {
+        ok: true;
+        projectId: string;
+        workspaceId: string | null;
+        source: 'share' | 'website';
+        approvedWebsiteFileIds: string[];
+        guestExpiresAt: string | null;
+      }
+    | { ok: false; status: number; error: string }
+  > {
+    if (!admin) {
+      return { ok: false, status: 503, error: 'File download service is unavailable.' };
+    }
+
+    const { data: share } = await admin
+      .from('project_shares')
+      .select('id, project_id, passcode_hash, expires_at, is_active')
+      .eq('share_slug', slug)
+      .eq('is_active', true)
+      .maybeSingle();
+
+    if (share) {
+      if (share.expires_at && new Date(share.expires_at).getTime() < Date.now()) {
+        return { ok: false, status: 410, error: 'This shared project link has expired.' };
+      }
+      if (share.passcode_hash) {
+        const { createHash, scryptSync, timingSafeEqual } = await import('crypto');
+        let passcodeValid = false;
+        if (suppliedPasscode) {
+          if (share.passcode_hash.includes(':')) {
+            const [salt, storedHex] = share.passcode_hash.split(':');
+            if (salt && storedHex) {
+              const derived = scryptSync(suppliedPasscode, salt, 32);
+              const storedBuf = Buffer.from(storedHex, 'hex');
+              passcodeValid =
+                derived.length === storedBuf.length && timingSafeEqual(derived, storedBuf);
+            }
+          } else {
+            const a = createHash('sha256').update(suppliedPasscode).digest();
+            const b = createHash('sha256').update(share.passcode_hash).digest();
+            passcodeValid = timingSafeEqual(a, b);
+          }
+        }
+        if (!passcodeValid) {
+          return { ok: false, status: 403, error: 'Valid passcode required to download files.' };
+        }
+      }
+      return {
+        ok: true,
+        projectId: String(share.project_id),
+        workspaceId: null,
+        source: 'share',
+        approvedWebsiteFileIds: [],
+        guestExpiresAt: (share.expires_at as string | null) ?? null,
+      };
+    }
+
+    const { data: website } = await admin
+      .from('project_websites')
+      .select('project_id, workspace_id, website_status, published_snapshot')
+      .eq('slug', slug)
+      .eq('website_status', 'published')
+      .maybeSingle();
+
+    if (website?.project_id) {
+      const snap = (website.published_snapshot ?? {}) as Record<string, unknown>;
+      const mediaLinks = Array.isArray(snap.media_links)
+        ? (snap.media_links as Array<Record<string, unknown>>)
+        : [];
+      const approvedWebsiteFileIds = mediaLinks
+        .filter((m) => m.is_public_approved !== false && typeof m.file_id === 'string')
+        .map((m) => String(m.file_id));
+
+      return {
+        ok: true,
+        projectId: String(website.project_id),
+        workspaceId: String(website.workspace_id || '') || null,
+        source: 'website',
+        approvedWebsiteFileIds,
+        guestExpiresAt: null,
+      };
+    }
+
+    return { ok: false, status: 404, error: 'Published project or share link not found.' };
+  }
 
   // Public Guest Original File Download (supports both project_shares and published project_websites slugs)
   app.get('/api/public/projects/:slug/files/:fileId/download', async (req, res) => {
@@ -2480,78 +2633,31 @@ export async function createApiApp() {
     }
 
     try {
-      let projectId: string | null = null;
-      let workspaceId: string | null = null;
-
-      const { data: share } = await admin
-        .from('project_shares')
-        .select('id, project_id, passcode_hash, expires_at, is_active')
-        .eq('share_slug', slug)
-        .eq('is_active', true)
-        .maybeSingle();
-
-      if (share) {
-        if (share.expires_at && new Date(share.expires_at).getTime() < Date.now()) {
-          res.status(410).json({ error: 'This shared project link has expired.' });
-          return;
-        }
-        if (share.passcode_hash) {
-          const { createHash, scryptSync, timingSafeEqual } = await import('crypto');
-          const supplied = String(req.headers['x-share-passcode'] || '');
-          let passcodeValid = false;
-          if (supplied) {
-            if (share.passcode_hash.includes(':')) {
-              const [salt, storedHex] = share.passcode_hash.split(':');
-              if (salt && storedHex) {
-                const derived = scryptSync(supplied, salt, 32);
-                const storedBuf = Buffer.from(storedHex, 'hex');
-                passcodeValid =
-                  derived.length === storedBuf.length && timingSafeEqual(derived, storedBuf);
-              }
-            } else {
-              const a = createHash('sha256').update(supplied).digest();
-              const b = createHash('sha256').update(share.passcode_hash).digest();
-              passcodeValid = timingSafeEqual(a, b);
-            }
-          }
-          if (!passcodeValid) {
-            res.status(403).json({ error: 'Valid passcode required to download files.' });
-            return;
-          }
-        }
-        projectId = String(share.project_id);
-      } else {
-        const { data: website } = await admin
-          .from('project_websites')
-          .select('project_id, workspace_id, website_status')
-          .eq('slug', slug)
-          .eq('website_status', 'published')
-          .maybeSingle();
-        if (website?.project_id) {
-          projectId = String(website.project_id);
-          workspaceId = String(website.workspace_id || '');
-        }
-      }
-
-      if (!projectId) {
-        res.status(404).json({ error: 'Published project or share link not found.' });
+      const suppliedPasscode = String(req.headers['x-share-passcode'] || '');
+      const target = await resolvePublicSlugTarget(admin, slug, suppliedPasscode);
+      if (!target.ok) {
+        res.status(target.status).json({ error: target.error });
         return;
       }
 
-      const [{ data: project }, { data: file }] = await Promise.all([
+      const [{ data: project }, { data: file }, { count: visConfigCount }] = await Promise.all([
         admin
           .from('projects')
           .select('id, workspace_id, status')
-          .eq('id', projectId)
+          .eq('id', target.projectId)
           .maybeSingle(),
         admin
           .from('project_files')
           .select('*')
           .eq('id', fileId)
-          .eq('project_id', projectId)
+          .eq('project_id', target.projectId)
           .eq('storage_status', 'stored')
           .is('deleted_at', null)
           .maybeSingle(),
+        admin
+          .from('project_client_visible_files')
+          .select('id', { count: 'exact', head: true })
+          .eq('project_id', target.projectId),
       ]);
 
       if (!project || project.status === 'archived') {
@@ -2563,12 +2669,18 @@ export async function createApiApp() {
         return;
       }
 
+      const allowFallback =
+        (visConfigCount ?? 0) === 0 ||
+        (target.source === 'website' && target.approvedWebsiteFileIds.includes(fileId));
+
       const authz = await authorizeAndSignSingleDownload(admin, {
-        projectId,
-        workspaceId: workspaceId || String(project.workspace_id),
+        projectId: target.projectId,
+        workspaceId: target.workspaceId || String(project.workspace_id),
         file: file as Record<string, unknown>,
         clientUserId: null,
         guestAccessId: null,
+        guestExpiresAt: target.guestExpiresAt,
+        fallbackVisibility: allowFallback ? 'downloadable' : null,
         requesterLabel: `Public Link (${slug})`,
         ipHash: hashIpAddress(req.ip),
         userAgentSummary: String(req.headers['user-agent'] || '').slice(0, 180),
@@ -2590,6 +2702,247 @@ export async function createApiApp() {
       res.status(500).json({
         error: err instanceof Error ? err.message : 'Unable to generate download link.',
       });
+    }
+  });
+
+  // Public Bulk ZIP Download for both published project_websites slugs and active project_shares slugs
+  app.post('/api/public/projects/:slug/download-zip', async (req, res) => {
+    const slug = String(req.params.slug || '').trim().toLowerCase();
+    if (!/^[a-z0-9-]{2,80}$/.test(slug)) {
+      res.status(400).json({ error: 'Invalid public project link identifier.' });
+      return;
+    }
+
+    const admin = getSupabaseAdmin();
+    if (!admin || !isSupabaseStorageConfigured()) {
+      res.status(503).json({ error: 'ZIP download service is unavailable.' });
+      return;
+    }
+
+    try {
+      const suppliedPasscode = String(
+        req.headers['x-share-passcode'] || req.body?.passcode || ''
+      );
+      const target = await resolvePublicSlugTarget(admin, slug, suppliedPasscode);
+      if (!target.ok) {
+        res.status(target.status).json({ error: target.error });
+        return;
+      }
+
+      const [{ data: project }, { data: allVisRows }] = await Promise.all([
+        admin
+          .from('projects')
+          .select('id, workspace_id, title, status')
+          .eq('id', target.projectId)
+          .maybeSingle(),
+        admin
+          .from('project_client_visible_files')
+          .select('file_id, visibility_status')
+          .eq('project_id', target.projectId),
+      ]);
+
+      if (!project || project.status === 'archived') {
+        res.status(404).json({ error: 'Project is unavailable.' });
+        return;
+      }
+
+      const workspaceId = target.workspaceId || String(project.workspace_id);
+      const hiddenSet = new Set<string>();
+      const visibleIdSet = new Set<string>();
+      const fallbackVisibilityMap = new Map<string, 'downloadable'>();
+
+      for (const row of allVisRows ?? []) {
+        const fid = String(row.file_id);
+        const vis = String(row.visibility_status);
+        if (vis === 'hidden') {
+          hiddenSet.add(fid);
+        } else if (vis === 'preview_only' || vis === 'downloadable') {
+          visibleIdSet.add(fid);
+        }
+      }
+
+      if (target.source === 'website') {
+        for (const fid of target.approvedWebsiteFileIds) {
+          if (!hiddenSet.has(fid) && !visibleIdSet.has(fid)) {
+            visibleIdSet.add(fid);
+            fallbackVisibilityMap.set(fid, 'downloadable');
+          }
+        }
+      }
+
+      if ((allVisRows ?? []).length === 0) {
+        const { data: unconfiguredFiles } = await admin
+          .from('project_files')
+          .select('id')
+          .eq('project_id', target.projectId)
+          .eq('storage_status', 'stored')
+          .is('deleted_at', null);
+
+        for (const pf of unconfiguredFiles ?? []) {
+          const fid = String(pf.id);
+          if (!hiddenSet.has(fid) && !visibleIdSet.has(fid)) {
+            visibleIdSet.add(fid);
+            fallbackVisibilityMap.set(fid, 'downloadable');
+          }
+        }
+      }
+
+      const requestedIds = Array.isArray(req.body?.fileIds)
+        ? req.body.fileIds.filter((id: unknown): id is string => typeof id === 'string' && UUID_RE.test(id))
+        : [];
+      const allowedCandidateIds = Array.from(visibleIdSet);
+      const targetIds =
+        requestedIds.length > 0
+          ? Array.from(new Set<string>(requestedIds)).filter((id) => visibleIdSet.has(id))
+          : allowedCandidateIds;
+
+      if (targetIds.length === 0) {
+        res.status(400).json({ error: 'No deliverable files are available for ZIP download.' });
+        return;
+      }
+
+      const [{ data: files }, ctx] = await Promise.all([
+        admin
+          .from('project_files')
+          .select('id, original_filename, file_size_bytes, version_number, storage_status, storage_key, deleted_at')
+          .in('id', targetIds)
+          .eq('project_id', target.projectId)
+          .eq('storage_status', 'stored')
+          .is('deleted_at', null),
+        loadProjectDownloadContext(admin, target.projectId, workspaceId, targetIds),
+      ]);
+
+      const requesterLabel = `Public Link (${slug})`;
+      const ipHash = hashIpAddress(req.ip);
+      const ua = String(req.headers['user-agent'] || '').slice(0, 180);
+
+      if (!ctx.projectSettings.zip_download_enabled || !ctx.projectSettings.downloads_enabled) {
+        await recordDownloadAttempt(admin, {
+          projectId: target.projectId,
+          workspaceId,
+          fileId: null,
+          requesterLabel,
+          downloadMethod: 'zip',
+          authorizationStatus: 'denied',
+          denialReason: 'Bulk ZIP downloads disabled by creator',
+          ipHash,
+          userAgentSummary: ua,
+        });
+        res.status(403).json({ error: 'Bulk ZIP downloads are disabled for this project.' });
+        return;
+      }
+
+      const authorizedEntries: Array<{
+        fileId: string;
+        versionNumber: number;
+        fileVersionId: string | null;
+        storageKey: string;
+        originalFilename: string;
+        fileSizeBytes: number;
+      }> = [];
+
+      let totalBytes = 0;
+      let firstDeniedReason: string | null = null;
+
+      for (const f of files ?? []) {
+        const fid = String(f.id);
+        const versionNumber = Number(f.version_number ?? 1);
+        const approval = ctx.approvalMap.get(`${fid}:${versionNumber}`) ?? null;
+        const fileVersionId =
+          approval?.fileVersionId ?? ctx.latestFileVersionsMap.get(`${fid}:${versionNumber}`) ?? null;
+
+        const evaluation = resolveEffectiveFileDownloadPolicy({
+          file: {
+            id: fid,
+            version_number: versionNumber,
+            storage_status: String(f.storage_status || ''),
+            storage_key: (f.storage_key as string | null) ?? null,
+            deleted_at: (f.deleted_at as string | null) ?? null,
+          },
+          visibilityStatus: ctx.visibilityMap.get(fid) ?? fallbackVisibilityMap.get(fid) ?? null,
+          projectSettings: ctx.projectSettings,
+          fileSettings: ctx.fileSettingsMap.get(fid) ?? null,
+          approval,
+          entitlements: ctx.entitlements,
+          clientUserId: null,
+          guestExpiresAt: target.guestExpiresAt,
+        });
+
+        if (!evaluation.canDownload) {
+          if (!firstDeniedReason) firstDeniedReason = evaluation.reasonLabel;
+          await recordDownloadAttempt(admin, {
+            projectId: target.projectId,
+            workspaceId,
+            fileId: fid,
+            fileVersionId,
+            versionNumber,
+            requesterLabel,
+            downloadMethod: 'zip',
+            authorizationStatus: 'denied',
+            denialReason: evaluation.reasonLabel,
+            originalFilename: String(f.original_filename || ''),
+            fileSizeBytes: Number(f.file_size_bytes ?? 0),
+            ipHash,
+            userAgentSummary: ua,
+          });
+          continue;
+        }
+
+        const bytes = Number(f.file_size_bytes ?? 0);
+        totalBytes += bytes;
+        authorizedEntries.push({
+          fileId: fid,
+          versionNumber,
+          fileVersionId,
+          storageKey: String(f.storage_key),
+          originalFilename: String(f.original_filename || 'deliverable'),
+          fileSizeBytes: bytes,
+        });
+      }
+
+      if (authorizedEntries.length === 0) {
+        res.status(403).json({
+          error:
+            firstDeniedReason ||
+            'None of the selected deliverables are unlocked for download under the project delivery policy.',
+        });
+        return;
+      }
+
+      if (authorizedEntries.length > MAX_ZIP_FILE_COUNT || totalBytes > MAX_ZIP_TOTAL_BYTES) {
+        res.status(413).json({
+          error: `ZIP selection exceeds safety limit (max ${MAX_ZIP_FILE_COUNT} files or 2 GB per archive). Please select fewer files.`,
+        });
+        return;
+      }
+
+      for (const entry of authorizedEntries) {
+        await recordDownloadAttempt(admin, {
+          projectId: target.projectId,
+          workspaceId,
+          fileId: entry.fileId,
+          fileVersionId: entry.fileVersionId,
+          versionNumber: entry.versionNumber,
+          requesterLabel,
+          downloadMethod: 'zip',
+          authorizationStatus: 'allowed',
+          originalFilename: entry.originalFilename,
+          fileSizeBytes: entry.fileSizeBytes,
+          ipHash,
+          userAgentSummary: ua,
+        });
+      }
+
+      await streamAuthorizedZipArchive(admin, res, {
+        archiveBaseName: `${String(project.title || slug)}-deliverables`,
+        entries: authorizedEntries,
+      });
+    } catch (err) {
+      if (!res.headersSent) {
+        res.status(500).json({
+          error: err instanceof Error ? err.message : 'Unable to stream deliverables ZIP archive.',
+        });
+      }
     }
   });
 

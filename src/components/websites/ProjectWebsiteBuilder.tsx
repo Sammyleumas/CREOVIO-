@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   Copy,
+  Download,
   ExternalLink,
   Eye,
   EyeOff,
@@ -20,6 +21,7 @@ import {
   LayoutTemplate,
   Link2,
   Loader2,
+  Lock,
   Maximize2,
   Monitor,
   Palette,
@@ -32,6 +34,7 @@ import {
   Sparkles,
   Tablet,
   Trash2,
+  Unlock,
   Upload,
   Video,
   Wand2,
@@ -80,6 +83,14 @@ import {
   unpublishProjectWebsite,
 } from '../../lib/websiteApi';
 import { fetchProjectFiles, fetchSignedPreviewUrl } from '../../lib/storageApi';
+import {
+  fetchProjectDeliverySettings,
+  updateProjectDeliverySettings,
+} from '../../lib/deliveryApi';
+import type {
+  DownloadPermissionMode,
+  ProjectDownloadSettingsRecord,
+} from '../../types/delivery';
 import { createInitialQueueItem, executeQueuedFileUpload } from '../../lib/fileUploadEngine';
 import { ProjectWebsiteRenderer } from './ProjectWebsiteRenderer';
 import { WebsiteSectionEditor } from './WebsiteSectionEditor';
@@ -285,6 +296,10 @@ export function ProjectWebsiteBuilder({
   const [publishNotes, setPublishNotes] = useState('');
   const [copiedPublicUrl, setCopiedPublicUrl] = useState(false);
 
+  // Public Slug Deliverable Download policy state
+  const [deliverySettings, setDeliverySettings] = useState<ProjectDownloadSettingsRecord | null>(null);
+  const [savingDeliveryAccess, setSavingDeliveryAccess] = useState(false);
+
   const hydrateFromBundle = useCallback(
     (bundle: Awaited<ReturnType<typeof fetchProjectWebsiteBundle>>['data']) => {
       if (!bundle || !bundle.website) {
@@ -348,10 +363,68 @@ export function ProjectWebsiteBuilder({
     }
   }, [accessToken, project.id]);
 
+  const loadDeliverySettings = useCallback(async () => {
+    const res = await fetchProjectDeliverySettings(accessToken, project.id);
+    if (res.data?.projectSettings) {
+      setDeliverySettings(res.data.projectSettings);
+    }
+  }, [accessToken, project.id]);
+
   useEffect(() => {
     void loadWebsiteBundle();
     void loadVaultFiles();
-  }, [loadVaultFiles, loadWebsiteBundle]);
+    void loadDeliverySettings();
+  }, [loadDeliverySettings, loadVaultFiles, loadWebsiteBundle]);
+
+  const handleUpdatePublicDownloadPolicy = async (
+    mode: DownloadPermissionMode,
+    zipEnabledOverride?: boolean
+  ) => {
+    setSavingDeliveryAccess(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const downloadsEnabled = mode !== 'disabled';
+      const approvalRequired =
+        mode === 'approval_required' || mode === 'approval_and_payment_required';
+      const paymentRequired =
+        mode === 'payment_required' || mode === 'approval_and_payment_required';
+      const zipDownloadEnabled =
+        zipEnabledOverride !== undefined
+          ? zipEnabledOverride
+          : deliverySettings?.zip_download_enabled ?? true;
+
+      const res = await updateProjectDeliverySettings(accessToken, project.id, {
+        downloadsEnabled,
+        defaultPermissionMode: mode,
+        approvalRequired,
+        paymentRequired,
+        zipDownloadEnabled,
+        defaultExpiration: deliverySettings?.default_expiration ?? null,
+        deliveryInstructions: deliverySettings?.delivery_instructions ?? null,
+        paymentAmountKobo: deliverySettings?.payment_amount_kobo ?? 0,
+        paymentCurrency: deliverySettings?.payment_currency ?? 'NGN',
+        paymentDescription: deliverySettings?.payment_description ?? null,
+        syncVisibleFiles: true,
+      });
+
+      if (res.error || !res.data?.projectSettings) {
+        setErrorMsg(res.error || 'Could not update deliverable download policy.');
+        return;
+      }
+
+      setDeliverySettings(res.data.projectSettings);
+      setInfoMsg(
+        mode === 'always_available'
+          ? `Direct deliverable & ZIP downloads are now enabled on /p/${slug}.`
+          : mode === 'disabled'
+            ? `Public deliverable downloads paused on /p/${slug}.`
+            : `Updated /p/${slug} deliverable download mode to "${mode.replace(/_/g, ' ')}".`
+      );
+    } finally {
+      setSavingDeliveryAccess(false);
+    }
+  };
 
   const smartAttachFiles = useCallback(
     async (
@@ -1250,6 +1323,39 @@ export function ProjectWebsiteBuilder({
                     <div className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1] truncate mt-0.5">
                       {publicUrl}
                     </div>
+                    {deliverySettings && (
+                      <div className="text-[0.75rem] font-medium leading-[1.35] mt-1.5 flex flex-wrap items-center gap-2">
+                        <span
+                          className={
+                            deliverySettings.downloads_enabled &&
+                            deliverySettings.default_permission_mode === 'always_available'
+                              ? 'text-[#345040] dark:text-[#CBE0D3]'
+                              : 'text-[#5B5F68] dark:text-[#9397A1]'
+                          }
+                        >
+                          {deliverySettings.downloads_enabled &&
+                          deliverySettings.default_permission_mode === 'always_available'
+                            ? `Deliverable downloads unlocked (${projectFiles.length} project file${projectFiles.length === 1 ? '' : 's'})`
+                            : !deliverySettings.downloads_enabled ||
+                                deliverySettings.default_permission_mode === 'disabled'
+                              ? 'Deliverable downloads currently disabled on this slug'
+                              : `Deliverable downloads gated (${deliverySettings.default_permission_mode.replace(/_/g, ' ')})`}
+                        </span>
+                        {!(
+                          deliverySettings.downloads_enabled &&
+                          deliverySettings.default_permission_mode === 'always_available'
+                        ) && (
+                          <button
+                            type="button"
+                            disabled={savingDeliveryAccess}
+                            onClick={() => void handleUpdatePublicDownloadPolicy('always_available', true)}
+                            className="text-[0.75rem] font-semibold text-[#315BDB] dark:text-[#9BB4FF] hover:underline disabled:opacity-50"
+                          >
+                            {savingDeliveryAccess ? 'Updating...' : 'Enable direct downloads'}
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <button
@@ -2367,6 +2473,84 @@ export function ProjectWebsiteBuilder({
                       </span>
                     )}
                   </div>
+                </div>
+
+                {/* Deliverable Downloads on This Slug */}
+                <div className="rounded-xl border border-[#E7E5DF] dark:border-white/10 bg-[#F6F3ED] dark:bg-[#16181C] p-4 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2 text-[0.875rem] font-semibold leading-[1.35]">
+                        <Download className="w-4 h-4 text-[#315BDB] dark:text-[#9BB4FF]" />
+                        <span>Deliverable Downloads on /p/{slug}</span>
+                      </div>
+                      <p className="text-[0.8125rem] font-normal leading-[1.5] text-[#5B5F68] dark:text-[#9397A1]">
+                        {deliverySettings?.downloads_enabled &&
+                        deliverySettings?.default_permission_mode === 'always_available'
+                          ? `Visitors opening /p/${slug} can download individual deliverables (${projectFiles.length} file${projectFiles.length === 1 ? '' : 's'}) and bulk ZIP archives directly.`
+                          : !deliverySettings?.downloads_enabled ||
+                              deliverySettings?.default_permission_mode === 'disabled'
+                            ? `Deliverable downloads are currently paused for /p/${slug}.`
+                            : `Downloads on /p/${slug} currently require ${deliverySettings.default_permission_mode.replace(/_/g, ' ')}. Unlock them below if visitors should download directly from this slug.`}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      {!(
+                        deliverySettings?.downloads_enabled &&
+                        deliverySettings?.default_permission_mode === 'always_available'
+                      ) ? (
+                        <button
+                          type="button"
+                          disabled={savingDeliveryAccess}
+                          onClick={() => void handleUpdatePublicDownloadPolicy('always_available', true)}
+                          className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg bg-[#315BDB] hover:bg-[#274BB8] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#315BDB] disabled:opacity-50 whitespace-nowrap"
+                        >
+                          <Unlock className="w-3.5 h-3.5" />
+                          <span>
+                            {savingDeliveryAccess ? 'Updating...' : 'Enable Direct Downloads'}
+                          </span>
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            disabled={savingDeliveryAccess}
+                            onClick={() => void handleUpdatePublicDownloadPolicy('approval_required')}
+                            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] hover:border-[#315BDB] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#315BDB] disabled:opacity-50 whitespace-nowrap"
+                          >
+                            <Lock className="w-3.5 h-3.5" />
+                            <span>Require Approval</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={savingDeliveryAccess}
+                            onClick={() => void handleUpdatePublicDownloadPolicy('disabled')}
+                            className="min-h-[44px] inline-flex items-center gap-1.5 rounded-lg border border-[#D77B60]/40 bg-[#D77B60]/10 hover:bg-[#D77B60]/20 px-3.5 py-2 text-[0.875rem] font-semibold leading-[1.2] text-[#9A4229] dark:text-[#FAD2C5] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#315BDB] disabled:opacity-50 whitespace-nowrap"
+                          >
+                            <span>Pause Downloads</span>
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {deliverySettings?.downloads_enabled && (
+                    <label className="inline-flex items-center gap-2 pt-2 border-t border-[#E7E5DF] dark:border-white/10 text-[0.8125rem] font-medium cursor-pointer select-none">
+                      <input
+                        type="checkbox"
+                        disabled={savingDeliveryAccess}
+                        checked={deliverySettings.zip_download_enabled}
+                        onChange={(e) =>
+                          void handleUpdatePublicDownloadPolicy(
+                            deliverySettings.default_permission_mode,
+                            e.target.checked
+                          )
+                        }
+                        className="h-4 w-4 rounded border-[#E7E5DF] text-[#315BDB] focus:ring-[#315BDB]"
+                      />
+                      <span>Allow visitors to download all unlocked deliverables as a bulk ZIP archive</span>
+                    </label>
+                  )}
                 </div>
 
                 {/* SEO Inputs */}

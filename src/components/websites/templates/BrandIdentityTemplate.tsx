@@ -25,30 +25,6 @@ import {
 } from './templateUtils';
 import { FannedCoverFlowDeck, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
-const BRAND_HERO_SHOWCASE =
-  '/src/assets/images/brand_identity_stationery_1796375889886.jpg';
-
-const BRAND_APPLICATION_SHOWCASE = [
-  {
-    id: 'brand-app-stationery',
-    title: 'Luxury Stationery & Embossed Seal',
-    note: 'Cobalt-foil cotton cards, blind-debossed letterhead, and signature hardcover brand book on travertine.',
-    img: '/src/assets/images/brand_identity_stationery_1796375889886.jpg',
-  },
-  {
-    id: 'brand-app-packaging',
-    title: 'Packaging Box & Brushed Aluminum Vessel',
-    note: 'Matte obsidian rigid presentation box with blind-debossed monogram sleeve and cobalt linen ribbon.',
-    img: '/src/assets/images/brand_packaging_luxury_1796375889606.jpg',
-  },
-  {
-    id: 'brand-app-guidelines',
-    title: 'Brand Guidelines Book & Canvas Tote',
-    note: 'Printed architectural guidelines manual alongside uncoated paper stock proofs and branded canvas tote.',
-    img: '/src/assets/images/brand_guidelines_spread_1796375890075.jpg',
-  },
-];
-
 function OptionalBrandEmblem3D({ accentColor }: { accentColor: string }) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [webglFailed, setWebglFailed] = useState(false);
@@ -211,7 +187,7 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                 primaryLogos[0]?.file?.preview_url ||
                 mockups[0]?.file?.preview_url ||
                 project.cover_image_url ||
-                BRAND_HERO_SHOWCASE;
+                '';
 
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>
@@ -237,9 +213,9 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                     </div>
 
                     <div className="lg:col-span-5">
-                      {show3d || !heroUrl ? (
+                      {show3d ? (
                         <OptionalBrandEmblem3D accentColor={theme_settings.accentColor} />
-                      ) : (
+                      ) : heroUrl ? (
                         <div className="rounded-2xl overflow-hidden border border-current/10 bg-black/[0.03] dark:bg-white/[0.04]">
                           <SafeMediaImage
                             src={heroUrl}
@@ -247,6 +223,26 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                             fitMode="adaptive"
                             maxNaturalHeightClass="max-h-[520px]"
                           />
+                        </div>
+                      ) : (
+                        <div
+                          style={themeFx.surfaceStyle}
+                          className="min-h-[260px] rounded-2xl border border-dashed border-current/20 p-8 flex flex-col items-center justify-center text-center space-y-3"
+                        >
+                          <div
+                            style={{ fontFamily: themeFx.headingStyle.fontFamily }}
+                            className="w-16 h-16 rounded-2xl border border-current/15 flex items-center justify-center text-[1.5rem] font-semibold tracking-tight"
+                          >
+                            {(project.title || brand_profile.studioName || 'BR')
+                              .slice(0, 2)
+                              .toUpperCase()}
+                          </div>
+                          <div className="text-[0.9375rem] font-semibold">
+                            {project.title || 'Brand Identity System'}
+                          </div>
+                          <p className="text-[0.8125rem] leading-[1.5] opacity-70 max-w-xs">
+                            Attach your primary logo or cover artwork in Media Library to display the brand hero specimen.
+                          </p>
                         </div>
                       )}
                     </div>
@@ -575,8 +571,7 @@ export function BrandIdentityTemplate({ payload }: TemplateRenderProps) {
                 })),
               ].filter((card) => Boolean(card.img));
 
-              const attachedApps =
-                customApps.length > 0 ? customApps : BRAND_APPLICATION_SHOWCASE;
+              const attachedApps = customApps;
 
               const specCards = [
                 {

@@ -666,6 +666,7 @@ export async function authorizeAndSignSingleDownload(
     clientUserId?: string | null;
     guestAccessId?: string | null;
     guestExpiresAt?: string | null;
+    fallbackVisibility?: 'preview_only' | 'downloadable' | null;
     requesterLabel: string;
     ipHash: string;
     userAgentSummary: string;
@@ -703,7 +704,7 @@ export async function authorizeAndSignSingleDownload(
       storage_key: (params.file.storage_key as string | null) ?? null,
       deleted_at: (params.file.deleted_at as string | null) ?? null,
     },
-    visibilityStatus: ctx.visibilityMap.get(fileId) ?? null,
+    visibilityStatus: ctx.visibilityMap.get(fileId) ?? params.fallbackVisibility ?? null,
     projectSettings: ctx.projectSettings,
     fileSettings: ctx.fileSettingsMap.get(fileId) ?? null,
     approval,

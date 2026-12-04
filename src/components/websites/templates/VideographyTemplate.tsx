@@ -24,40 +24,6 @@ import {
 } from './templateUtils';
 import { FannedCoverFlowDeck, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
-const VIDEO_POSTER_SHOWCASE = '/assets/aistudio/7821b00b4ccb0f7285b803bb3c258f0d_75557d3c.jpg';
-const VIDEOGRAPHY_SHOWCASE_FRAMES = [
-  {
-    id: 'bts-frame-1',
-    url: '/assets/aistudio/7821b00b4ccb0f7285b803bb3c258f0d_75557d3c.jpg',
-    title: 'Stage Monitor Feed — Live Performance Cut',
-    caption: 'Cinema camera flip-out monitor capturing live stage set at 00:00:00:00 timecode.',
-  },
-  {
-    id: 'bts-frame-2',
-    url: '/assets/aistudio/600b78a21af6a6cd06a86caf3fdc18e4_a5b1a98f.jpg',
-    title: 'Cinema Rig & Director Monitor',
-    caption: 'Primary camera operator framing full ensemble coverage with external monitor.',
-  },
-  {
-    id: 'bts-frame-3',
-    url: '/assets/aistudio/ee67625adcee8572d8b0c9c4f4b4487d_11747a6b.jpg',
-    title: 'Steadicam Gimbal Portrait Capture',
-    caption: 'Sony mirrorless rig on motorized gimbal tracking portrait lighting at 1/200s.',
-  },
-  {
-    id: 'bts-frame-4',
-    url: '/assets/aistudio/d7accbcc8115eab8564622cb9bfb422a_b9efc216.jpg',
-    title: 'Multi-Cam Podcast Studio Angle',
-    caption: 'Synchronized A-Cam tripod framing inside acoustic podcast studio at 00:06:30.',
-  },
-  {
-    id: 'bts-frame-5',
-    url: '/assets/aistudio/5640316f327d13a790205b608f687d75_981ae45c.jpg',
-    title: 'Monochrome Interview Fluid Head',
-    caption: 'Behind-the-scenes B-Cam setup capturing two-subject stage conversation.',
-  },
-];
-
 export function VideographyTemplate({ payload }: TemplateRenderProps) {
   const { theme_settings, layout_settings, brand_profile, sections, media, studio, project } =
     payload;
@@ -88,21 +54,18 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
     selectedVideo?.file?.poster_url ||
     posterMedia[0]?.file?.preview_url ||
     project.cover_image_url ||
-    VIDEO_POSTER_SHOWCASE;
+    '';
 
   const btsRecords = useMemo(() => {
     const attached = media.filter(
       (m) => ['bts', 'gallery'].includes(m.media_role) && Boolean(m.file?.preview_url)
     );
-    if (attached.length > 0) {
-      return attached.map((m, idx) => ({
-        id: m.id,
-        url: m.file!.preview_url!,
-        title: m.file?.display_name || m.file?.original_filename || `BTS Frame ${idx + 1}`,
-        caption: m.caption,
-      }));
-    }
-    return VIDEOGRAPHY_SHOWCASE_FRAMES;
+    return attached.map((m, idx) => ({
+      id: m.id,
+      url: m.file!.preview_url!,
+      title: m.file?.display_name || m.file?.original_filename || `BTS Frame ${idx + 1}`,
+      caption: m.caption,
+    }));
   }, [media]);
 
   const btsLightbox: LightboxItem[] = btsRecords;
@@ -139,12 +102,14 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                   key={section.id}
                   className="relative overflow-hidden border-b border-current/10 bg-[#16181C] text-[#F6F3ED]"
                 >
-                  <img
-                    src={heroPosterUrl}
-                    alt={String(content.headline || payload.website_title)}
-                    referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover opacity-35"
-                  />
+                  {heroPosterUrl && (
+                    <img
+                      src={heroPosterUrl}
+                      alt={String(content.headline || payload.website_title)}
+                      referrerPolicy="no-referrer"
+                      className="absolute inset-0 w-full h-full object-cover opacity-35"
+                    />
+                  )}
                   <div className="absolute inset-0 bg-gradient-to-t from-[#16181C] via-[#16181C]/65 to-[#16181C]/45" />
 
                   <div className={`relative z-10 mx-auto ${containerClass} px-6 py-16 sm:py-24`}>
@@ -225,7 +190,7 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                           controls
                           playsInline
                           preload="metadata"
-                          poster={selectedVideo?.file?.poster_url || heroPosterUrl}
+                          poster={selectedVideo?.file?.poster_url || heroPosterUrl || undefined}
                           className="w-full h-auto max-h-[76vh] bg-black mx-auto block"
                         >
                           <source
@@ -246,12 +211,14 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                         </div>
                       ) : (
                         <div className="relative aspect-video bg-[#1E2025]">
-                          <img
-                            src={heroPosterUrl}
-                            alt="Screening frame placeholder"
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover opacity-55"
-                          />
+                          {heroPosterUrl && (
+                            <img
+                              src={heroPosterUrl}
+                              alt="Screening frame poster"
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover opacity-55"
+                            />
+                          )}
                           <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-[#F6F3ED]">
                             <Film className="w-8 h-8 mb-2 opacity-80" />
                             <div className="text-[1rem] font-semibold leading-[1.35]">Screening Player Ready</div>
@@ -303,13 +270,19 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                               }`}
                             >
                               <div className="relative aspect-video bg-black">
-                                <SafeMediaImage
-                                  src={vid.file?.poster_url || heroPosterUrl}
-                                  alt={vid.file?.display_name || `Reel ${idx + 1}`}
-                                  aspectClass="aspect-video"
-                                  fitMode="contain"
-                                  frameClassName="opacity-85"
-                                />
+                                {vid.file?.poster_url || heroPosterUrl ? (
+                                  <SafeMediaImage
+                                    src={vid.file?.poster_url || heroPosterUrl}
+                                    alt={vid.file?.display_name || `Reel ${idx + 1}`}
+                                    aspectClass="aspect-video"
+                                    fitMode="contain"
+                                    frameClassName="opacity-85"
+                                  />
+                                ) : (
+                                  <div className="w-full h-full bg-[#181A1F] flex items-center justify-center">
+                                    <Film className="w-7 h-7 text-[#9397A1] opacity-40" />
+                                  </div>
+                                )}
                                 <span className="absolute inset-0 flex items-center justify-center">
                                   <span className="w-10 h-10 rounded-full bg-black/75 text-white flex items-center justify-center">
                                     <Play className="w-4 h-4 ml-0.5" />
@@ -398,29 +371,38 @@ export function VideographyTemplate({ payload }: TemplateRenderProps) {
                         )}
                       </div>
 
-                      <div className="inline-flex items-center rounded-lg border border-current/15 p-0.5 self-start">
-                        <button
-                          type="button"
-                          onClick={() => setBtsView('deck')}
-                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
-                            btsView === 'deck' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
-                          }`}
-                        >
-                          Showcase Deck
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setBtsView('grid')}
-                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
-                            btsView === 'grid' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
-                          }`}
-                        >
-                          Grid View
-                        </button>
-                      </div>
+                      {btsRecords.length > 0 && (
+                        <div className="inline-flex items-center rounded-lg border border-current/15 p-0.5 self-start">
+                          <button
+                            type="button"
+                            onClick={() => setBtsView('deck')}
+                            className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                              btsView === 'deck' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                            }`}
+                          >
+                            Showcase Deck
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setBtsView('grid')}
+                            className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                              btsView === 'grid' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                            }`}
+                          >
+                            Grid View
+                          </button>
+                        </div>
+                      )}
                     </div>
 
-                    {btsView === 'deck' ? (
+                    {btsRecords.length === 0 ? (
+                      <div
+                        style={themeFx.surfaceStyle}
+                        className="rounded-xl border border-current/15 p-8 text-center text-[0.875rem] opacity-75"
+                      >
+                        No behind-the-scenes stills attached yet. Upload project stills with the Behind-the-Scenes or Gallery role in Media Library.
+                      </div>
+                    ) : btsView === 'deck' ? (
                       <FannedCoverFlowDeck
                         items={btsDeckItems}
                         activeIndex={btsDeckIdx}

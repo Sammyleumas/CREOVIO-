@@ -1,6 +1,9 @@
-import { Download } from 'lucide-react';
+import { useState } from 'react';
+import { Archive, ArrowDown, Download, Loader2 } from 'lucide-react';
 import type { PublicWebsitePayload } from '../../types/websiteBuilder';
+import { downloadPublicProjectZip } from '../../lib/websiteApi';
 import { ClientDeliverablesLibrary } from '../client/ClientDeliverablesLibrary';
+import { getDeliverableEffectiveStatus } from '../client/DeliverablesTemplateDecks';
 import { PhotographyTemplate } from './templates/PhotographyTemplate';
 import { VideographyTemplate } from './templates/VideographyTemplate';
 import { GraphicDesignTemplate } from './templates/GraphicDesignTemplate';
@@ -18,6 +21,9 @@ export function ProjectWebsiteRenderer({
   isPreview = false,
   onCreovioClick,
 }: ProjectWebsiteRendererProps) {
+  const [quickZipBusy, setQuickZipBusy] = useState(false);
+  const [quickZipError, setQuickZipError] = useState<string | null>(null);
+
   const renderTemplate = () => {
     switch (payload.template_type) {
       case 'videography':
@@ -35,19 +41,105 @@ export function ProjectWebsiteRenderer({
   };
 
   const deliverables = payload.deliverables ?? [];
+  const unlockedDeliverables = deliverables.filter((d) => getDeliverableEffectiveStatus(d).canDownload);
+  const canBulkZip =
+    !isPreview &&
+    unlockedDeliverables.length > 0 &&
+    payload.deliverySummary?.zipDownloadEnabled !== false;
+
+  const handleQuickDownloadAllZip = async () => {
+    if (!canBulkZip || quickZipBusy) return;
+    setQuickZipError(null);
+    setQuickZipBusy(true);
+    try {
+      const res = await downloadPublicProjectZip(
+        payload.slug,
+        unlockedDeliverables.map((d) => d.id)
+      );
+      if (!res.ok) {
+        setQuickZipError(res.error || 'Unable to download ZIP archive.');
+      }
+    } finally {
+      setQuickZipBusy(false);
+    }
+  };
+
+  const scrollToDeliverables = () => {
+    const target = document.getElementById('project-deliverables');
+    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   return (
     <div className="min-h-screen flex flex-col">
+      {!isPreview && deliverables.length > 0 && (
+        <div
+          style={{
+            backgroundColor: payload.theme_settings.surfaceColor || payload.theme_settings.backgroundColor,
+            color: payload.theme_settings.textColor,
+          }}
+          className="sticky top-0 z-30 border-b border-current/12 backdrop-blur-md"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-8 py-2.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Download className="w-4 h-4 shrink-0 text-[#315BDB] dark:text-[#9BB4FF]" />
+              <div className="text-[0.8125rem] font-medium leading-[1.35] truncate tabular-nums">
+                {unlockedDeliverables.length > 0
+                  ? `${unlockedDeliverables.length} of ${deliverables.length} deliverable${deliverables.length === 1 ? '' : 's'} unlocked for download`
+                  : `${deliverables.length} project deliverable${deliverables.length === 1 ? '' : 's'} attached`}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {canBulkZip && (
+                <button
+                  type="button"
+                  disabled={quickZipBusy}
+                  onClick={() => void handleQuickDownloadAllZip()}
+                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg bg-[#315BDB] hover:bg-[#274BB8] px-3.5 py-2 text-[0.8125rem] font-semibold leading-[1.2] text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#315BDB] disabled:opacity-60 whitespace-nowrap"
+                >
+                  {quickZipBusy ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Archive className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    {quickZipBusy
+                      ? 'Preparing ZIP...'
+                      : `Download All ZIP (${unlockedDeliverables.length})`}
+                  </span>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={scrollToDeliverables}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-lg border border-current/20 px-3.5 py-2 text-[0.8125rem] font-semibold leading-[1.2] hover:border-current/45 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#315BDB] whitespace-nowrap"
+              >
+                <span>View Deliverables</span>
+                <ArrowDown className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {quickZipError && (
+            <div className="mx-auto max-w-6xl px-4 sm:px-8 pb-2.5 text-[0.75rem] font-medium text-[#9A4229] dark:text-[#FAD2C5]">
+              {quickZipError}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="flex-1">{renderTemplate()}</div>
 
       {!isPreview && deliverables.length > 0 && (
         <section
+          id="project-deliverables"
           aria-label="Project Deliverables & Downloads"
           style={{
             backgroundColor: payload.theme_settings.backgroundColor,
             color: payload.theme_settings.textColor,
           }}
-          className="border-t border-current/12 py-14 px-5 sm:px-8"
+          className="border-t border-current/12 py-14 px-5 sm:px-8 scroll-mt-16"
         >
           <div className="mx-auto max-w-6xl space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-current/15">
@@ -88,6 +180,7 @@ export function ProjectWebsiteRenderer({
                   return { error: 'Network error while requesting file download.' };
                 }
               }}
+              onDownloadZip={(fileIds) => downloadPublicProjectZip(payload.slug, fileIds)}
             />
           </div>
         </section>
@@ -120,3 +213,4 @@ export function ProjectWebsiteRenderer({
     </div>
   );
 }
+

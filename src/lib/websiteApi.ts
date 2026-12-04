@@ -273,3 +273,43 @@ export async function fetchPublicPublishedWebsite(
   const data = (await res.json()) as PublicWebsitePayload;
   return { status: 200, data };
 }
+
+export async function downloadPublicProjectZip(
+  slug: string,
+  fileIds?: string[],
+  passcode?: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(`/api/public/projects/${encodeURIComponent(slug)}/download-zip`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(passcode ? { 'x-share-passcode': passcode } : {}),
+      },
+      body: JSON.stringify({ fileIds: fileIds && fileIds.length > 0 ? fileIds : undefined }),
+    });
+
+    if (!res.ok) {
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      return { ok: false, error: json.error || `ZIP download failed (${res.status})` };
+    }
+
+    const blob = await res.blob();
+    const disposition = res.headers.get('content-disposition') || '';
+    const match = disposition.match(/filename="([^"]+)"/i);
+    const filename = match?.[1] || `${slug}-deliverables.zip`;
+
+    const objectUrl = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = objectUrl;
+    anchor.download = filename;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 10000);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'ZIP download failed.' };
+  }
+}
+

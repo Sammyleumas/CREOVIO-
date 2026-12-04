@@ -22,40 +22,6 @@ import {
 } from './templateUtils';
 import { VerticalPerspectiveStack, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
-const POSTER_HERO_SHOWCASE =
-  '/src/assets/images/poster_campaign_showcase_1796375888583.jpg';
-
-const GRAPHIC_DESIGN_SHOWCASE_FRAMES = [
-  {
-    id: 'poster-frame-1',
-    url: '/src/assets/images/poster_campaign_showcase_1796375888583.jpg',
-    title: 'Swiss Typographic Exhibition Series',
-    caption: 'Large-format gallery installation framed in brushed aluminum under warm spotlighting.',
-    category: 'Flyers & Posters',
-  },
-  {
-    id: 'poster-frame-2',
-    url: '/src/assets/images/poster_vertical_print_1796375888539.jpg',
-    title: 'Cultural Festival Print Edition',
-    caption: 'Uncoated cotton art poster with expressive indigo and burnt amber ink plates.',
-    category: 'Flyers & Posters',
-  },
-  {
-    id: 'poster-frame-3',
-    url: '/src/assets/images/poster_social_flatlay_1796375888858.jpg',
-    title: 'Urban Beat Campaign & Social Suite',
-    caption: 'Embossed event flyers paired with synchronized social carousel device frames.',
-    category: 'Social Media',
-  },
-  {
-    id: 'poster-frame-4',
-    url: '/src/assets/images/poster_campaign_showcase_1796375888583.jpg',
-    title: 'Gallery Wall Environmental Mockup',
-    caption: 'Full-scale architectural wall framing demonstrating real-world poster contrast.',
-    category: 'Mockups',
-  },
-];
-
 export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
   const { theme_settings, layout_settings, brand_profile, sections, media, studio, project } =
     payload;
@@ -70,8 +36,7 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
 
   const heroMedia = pickMediaByRoles(media, undefined, ['hero', 'mockup', 'gallery']);
-  const heroImageUrl =
-    heroMedia[0]?.file?.preview_url || project.cover_image_url || POSTER_HERO_SHOWCASE;
+  const heroImageUrl = heroMedia[0]?.file?.preview_url || project.cover_image_url || '';
 
   const galleryRecords = useMemo(() => {
     const attached = media.filter(
@@ -79,9 +44,6 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
         ['gallery', 'mockup', 'hero'].includes(m.media_role) &&
         Boolean(m.file?.preview_url)
     );
-    if (attached.length === 0) {
-      return GRAPHIC_DESIGN_SHOWCASE_FRAMES;
-    }
     return attached.map((m, idx) => ({
       id: m.id,
       url: m.file!.preview_url!,
@@ -334,25 +296,11 @@ export function GraphicDesignTemplate({ payload }: TemplateRenderProps) {
             }
 
             if (section.section_type === 'mockup_showcase') {
-              const displayMocks =
-                mockupMedia.length > 0
-                  ? mockupMedia.map((m, i) => ({
-                      id: m.id,
-                      url: m.file!.preview_url!,
-                      title: m.caption || m.file?.display_name || `Mockup ${i + 1}`,
-                    }))
-                  : [
-                      {
-                        id: 'mockup-showcase-1',
-                        url: '/src/assets/images/poster_campaign_showcase_1796375888583.jpg',
-                        title: 'Architectural Gallery Wall Staging',
-                      },
-                      {
-                        id: 'mockup-showcase-2',
-                        url: '/src/assets/images/poster_social_flatlay_1796375888858.jpg',
-                        title: 'Print Flyers & Social Device Suite',
-                      },
-                    ];
+              const displayMocks = mockupMedia.map((m, i) => ({
+                id: m.id,
+                url: m.file!.preview_url!,
+                title: m.caption || m.file?.display_name || `Mockup ${i + 1}`,
+              }));
 
               return (
                 <section key={section.id} className={`border-b border-current/10 ${padClass}`}>

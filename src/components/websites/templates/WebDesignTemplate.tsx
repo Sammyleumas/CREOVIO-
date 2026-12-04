@@ -33,21 +33,6 @@ import {
 } from './templateUtils';
 import { FannedCoverFlowDeck, type ShowcaseDeckItem } from './SignatureShowcaseDecks';
 
-const WEB_DESIGN_SHOWCASE_FRAMES = [
-  {
-    id: 'web-frame-1',
-    url: '/assets/aistudio/230e306f9fc5c35cfe5e1062bf1ce7c3_eed91017.jpg',
-    title: 'Interactive Product Hero — Desktop Stage',
-    caption: 'High-impact 3D web launch experience & responsive landing architecture.',
-  },
-  {
-    id: 'web-frame-2',
-    url: '/assets/aistudio/57b8ee1a9a9adb3616fb56daf9eba43e_af91e3ab.jpg',
-    title: 'Full-Stack Engineering & Live Status Portal',
-    caption: 'Production TypeScript codebase paired with real-time project delivery tracker.',
-  },
-];
-
 export function WebDesignTemplate({ payload }: TemplateRenderProps) {
   const { theme_settings, layout_settings, brand_profile, sections, media, studio, project } =
     payload;
@@ -74,15 +59,12 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
         ['screenshot', 'mockup', 'hero', 'gallery'].includes(m.media_role) &&
         Boolean(m.file?.preview_url)
     );
-    if (attached.length > 0) {
-      return attached.map((m, idx) => ({
-        id: m.id,
-        url: m.file!.preview_url!,
-        title: m.file?.display_name || m.file?.original_filename || `Screen ${idx + 1}`,
-        caption: m.caption,
-      }));
-    }
-    return WEB_DESIGN_SHOWCASE_FRAMES;
+    return attached.map((m, idx) => ({
+      id: m.id,
+      url: m.file!.preview_url!,
+      title: m.file?.display_name || m.file?.original_filename || `Screen ${idx + 1}`,
+      caption: m.caption,
+    }));
   }, [media]);
 
   const handoverDocs = pickMediaByRoles(media, undefined, ['handover_doc', 'brand_guideline']);
@@ -171,12 +153,23 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                         <span className="shrink-0 opacity-75">Scrollable UI Preview</span>
                       </div>
                       <div className="max-h-[620px] overflow-y-auto bg-[#16181C]">
-                        <SafeMediaImage
-                          src={screenshots[0]?.url || project.cover_image_url}
-                          fallbackSrc="/assets/aistudio/230e306f9fc5c35cfe5e1062bf1ce7c3_eed91017.jpg"
-                          alt={String(content.headline || payload.website_title)}
-                          className="w-full h-auto block"
-                        />
+                        {screenshots[0]?.url || project.cover_image_url ? (
+                          <SafeMediaImage
+                            src={screenshots[0]?.url || project.cover_image_url}
+                            alt={String(content.headline || payload.website_title)}
+                            className="w-full h-auto block"
+                          />
+                        ) : (
+                          <div className="min-h-[260px] flex flex-col items-center justify-center p-8 text-center text-[#C5C8CE] space-y-2">
+                            <Monitor className="w-7 h-7 text-[#9BB4FF] opacity-80" />
+                            <div className="text-[0.9375rem] font-semibold text-[#F6F3ED]">
+                              UI Build Preview Frame
+                            </div>
+                            <p className="text-[0.8125rem] opacity-75 max-w-sm">
+                              Attach desktop screenshots or set a project cover in Media Library to display the build preview here.
+                            </p>
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -291,12 +284,20 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                           </span>
                         </div>
                         <div className="max-h-[560px] overflow-y-auto bg-[#16181C]">
-                          <SafeMediaImage
-                            src={activeScreenshot?.url}
-                            fallbackSrc="/assets/aistudio/230e306f9fc5c35cfe5e1062bf1ce7c3_eed91017.jpg"
-                            alt={`${deviceFrame} viewport preview`}
-                            className="w-full h-auto block"
-                          />
+                          {activeScreenshot?.url || project.cover_image_url ? (
+                            <SafeMediaImage
+                              src={activeScreenshot?.url || project.cover_image_url}
+                              alt={`${deviceFrame} viewport preview`}
+                              className="w-full h-auto block"
+                            />
+                          ) : (
+                            <div className="min-h-[240px] flex flex-col items-center justify-center p-8 text-center text-[#C5C8CE] space-y-2">
+                              <Monitor className="w-6 h-6 opacity-70" />
+                              <p className="text-[0.8125rem] opacity-75 max-w-xs">
+                                Attach web UI screenshots in Media Library to preview responsive layouts here.
+                              </p>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -392,29 +393,38 @@ export function WebDesignTemplate({ payload }: TemplateRenderProps) {
                         )}
                       </div>
 
-                      <div className="inline-flex items-center rounded-lg border border-current/15 p-0.5 self-start">
-                        <button
-                          type="button"
-                          onClick={() => setGalleryView('deck')}
-                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
-                            galleryView === 'deck' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
-                          }`}
-                        >
-                          Showcase Deck
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setGalleryView('grid')}
-                          className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
-                            galleryView === 'grid' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
-                          }`}
-                        >
-                          Grid View
-                        </button>
-                      </div>
+                      {screenshots.length > 0 && (
+                        <div className="inline-flex items-center rounded-lg border border-current/15 p-0.5 self-start">
+                          <button
+                            type="button"
+                            onClick={() => setGalleryView('deck')}
+                            className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                              galleryView === 'deck' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                            }`}
+                          >
+                            Showcase Deck
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setGalleryView('grid')}
+                            className={`px-3 py-1 rounded text-[0.8125rem] font-medium whitespace-nowrap ${
+                              galleryView === 'grid' ? 'bg-[#24262B] text-[#F6F3ED]' : 'opacity-70'
+                            }`}
+                          >
+                            Grid View
+                          </button>
+                        </div>
+                      )}
                     </div>
 
-                    {galleryView === 'deck' ? (
+                    {screenshots.length === 0 ? (
+                      <div
+                        style={themeFx.surfaceStyle}
+                        className="rounded-xl border border-current/15 p-8 text-center text-[0.875rem] opacity-75"
+                      >
+                        No UI screenshots attached yet. Upload desktop or mobile interface captures in Media Library.
+                      </div>
+                    ) : galleryView === 'deck' ? (
                       <FannedCoverFlowDeck
                         items={deckItems}
                         activeIndex={deckIdx}

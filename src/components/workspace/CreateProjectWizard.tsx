@@ -61,7 +61,6 @@ import { EmptyStage3D } from '../three/EmptyStage3D';
 import type { AppRoute } from '../layout/Navbar';
 import { Button } from '../ui';
 import {
-  CURATED_COVER_PRESETS,
   formatBytes,
   formatDateShort,
   getCategoryLabel,
@@ -311,14 +310,6 @@ export function CreateProjectWizard({
     if (match) {
       setSelectedTemplateSlug(match.slug);
       setSelectedTemplateId(match.id);
-    }
-    const presetCover = CURATED_COVER_PRESETS.find((c) => c.category === nextCategory);
-    if (
-      presetCover &&
-      coverImageUrl &&
-      CURATED_COVER_PRESETS.some((p) => p.url === coverImageUrl)
-    ) {
-      setCoverImageUrl(presetCover.url);
     }
   };
 
@@ -802,10 +793,10 @@ export function CreateProjectWizard({
                       <span>Shareable Client Link</span>
                     </div>
                     <h4 className="text-[1.125rem] font-semibold leading-[1.35]">
-                      Send this link to your client — no account or sign-up required
+                      Send this link to your client — no sign-in required
                     </h4>
                     <p className="text-[0.8125rem] text-[#DCE5F8] leading-[1.5]">
-                      Clients can view the presentation and download your shared project files directly from this link.
+                      Clients see only this project&apos;s deliverables and can preview or download originals directly.
                     </p>
                   </div>
                 </div>
@@ -813,7 +804,7 @@ export function CreateProjectWizard({
                 {setupResult.guestUrl ? (
                   <div className="space-y-3">
                     <div className="text-[0.75rem] font-medium text-[#DCE5F8]">
-                      Client Deliverables &amp; Portal Link
+                      Direct Client Deliverables Link
                     </div>
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                       <div className="flex-1 min-w-0 flex items-center gap-2 rounded-xl bg-white/15 border border-white/25 px-3.5 py-2.5 backdrop-blur-md">
@@ -855,7 +846,7 @@ export function CreateProjectWizard({
                           className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/35 bg-white/12 px-4 py-2.5 text-[0.875rem] font-semibold text-white hover:bg-white/20 studio-transition shrink-0"
                         >
                           <ExternalLink className="w-4 h-4" />
-                          <span>Open Client View</span>
+                          <span>Open Client Link</span>
                         </button>
                       )}
                     </div>
@@ -869,7 +860,7 @@ export function CreateProjectWizard({
                 {setupResult.publicUrl && (
                   <div className="pt-4 border-t border-white/20 space-y-2">
                     <div className="text-[0.75rem] font-medium text-[#DCE5F8]">
-                      Public Showcase URL
+                      Shareable Project Slug Link
                     </div>
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                       <div className="flex-1 min-w-0 flex items-center gap-2 rounded-xl bg-white/12 border border-white/20 px-3.5 py-2">
@@ -877,7 +868,7 @@ export function CreateProjectWizard({
                           type="text"
                           readOnly
                           value={setupResult.publicUrl}
-                          aria-label="Public showcase link"
+                          aria-label="Shareable project slug link"
                           onFocus={(e) => e.target.select()}
                           className="w-full bg-transparent text-[0.8125rem] font-mono text-white/95 focus:outline-none truncate"
                         />
@@ -895,7 +886,7 @@ export function CreateProjectWizard({
                         ) : (
                           <>
                             <Copy className="w-3.5 h-3.5" />
-                            <span>Copy Showcase URL</span>
+                            <span>Copy Slug Link</span>
                           </>
                         )}
                       </button>
@@ -910,7 +901,7 @@ export function CreateProjectWizard({
                           className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/30 bg-white/12 px-3.5 py-2 text-[0.8125rem] font-semibold text-white hover:bg-white/20 studio-transition shrink-0"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
-                          <span>View Showcase</span>
+                          <span>Open Slug Link</span>
                         </button>
                       )}
                     </div>
@@ -988,19 +979,36 @@ export function CreateProjectWizard({
                     <div className="sm:col-span-2 space-y-2">
                       <div className="flex flex-wrap items-center justify-between gap-2 text-[0.75rem] font-medium leading-[1.35]">
                         <span>Cover Image (Optional)</span>
-                        <div className="flex items-center gap-3">
-                          {coverImageUrl && (
-                            <button
-                              type="button"
-                              onClick={() => setCoverImageUrl('')}
-                              className="text-[0.8125rem] font-medium text-[#5B5F68] dark:text-[#9397A1] hover:underline"
-                            >
-                              Clear cover
-                            </button>
-                          )}
-                          <label className="inline-flex items-center gap-1.5 cursor-pointer text-[0.875rem] font-semibold leading-[1.2] text-[#315BDB] dark:text-[#7D9CF4] hover:underline">
+                        {coverImageUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setCoverImageUrl('')}
+                            className="text-[0.8125rem] font-medium text-[#5B5F68] dark:text-[#9397A1] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#315BDB] rounded"
+                          >
+                            Clear cover
+                          </button>
+                        )}
+                      </div>
+                      {coverImageUrl ? (
+                        <div className="rounded-xl border border-[#315BDB]/40 overflow-hidden bg-white dark:bg-[#16181C] flex items-center justify-between gap-3 p-2.5">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <img
+                              src={coverImageUrl}
+                              alt="Uploaded project cover preview"
+                              className="w-20 h-14 object-cover rounded-lg shrink-0"
+                            />
+                            <div className="min-w-0">
+                              <div className="text-[0.8125rem] font-medium text-[#24262B] dark:text-[#F6F3ED] truncate">
+                                Custom uploaded cover attached
+                              </div>
+                              <div className="text-[0.75rem] text-[#5B5F68] dark:text-[#9397A1]">
+                                Only your uploaded cover will be displayed
+                              </div>
+                            </div>
+                          </div>
+                          <label className="inline-flex items-center gap-1.5 cursor-pointer rounded-lg border border-[#E7E5DF] dark:border-white/15 px-3 py-2 text-[0.8125rem] font-semibold text-[#315BDB] dark:text-[#7D9CF4] hover:bg-[#315BDB]/8 shrink-0">
                             <ImagePlus className="w-3.5 h-3.5" />
-                            <span>Upload custom cover (up to 10 MB)</span>
+                            <span>Replace</span>
                             <input
                               type="file"
                               accept="image/png,image/jpeg,image/webp"
@@ -1009,46 +1017,32 @@ export function CreateProjectWizard({
                             />
                           </label>
                         </div>
-                      </div>
-                      {coverImageUrl && !CURATED_COVER_PRESETS.some((p) => p.url === coverImageUrl) && (
-                        <div className="rounded-xl border border-[#315BDB]/40 overflow-hidden bg-white dark:bg-[#16181C] flex items-center gap-3 p-2">
-                          <img
-                            src={coverImageUrl}
-                            alt="Uploaded project cover preview"
-                            className="w-20 h-14 object-cover rounded-lg shrink-0"
-                          />
-                          <div className="text-[0.8125rem] font-medium text-[#24262B] dark:text-[#F6F3ED]">
-                            Custom uploaded cover attached
-                          </div>
-                        </div>
-                      )}
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                        {CURATED_COVER_PRESETS.map((preset) => {
-                          const isSelected = coverImageUrl === preset.url;
-                          return (
-                            <button
-                              key={preset.url}
-                              type="button"
-                              onClick={() => setCoverImageUrl(isSelected ? '' : preset.url)}
-                              className={`rounded-xl border overflow-hidden text-left studio-transition ${
-                                isSelected
-                                  ? 'border-[#315BDB] ring-2 ring-[#315BDB]/30'
-                                  : 'border-[#E7E5DF] dark:border-white/10 opacity-85 hover:opacity-100'
-                              }`}
-                            >
-                              <img
-                                src={preset.url}
-                                alt={preset.label}
-                                referrerPolicy="no-referrer"
-                                className="w-full h-16 object-cover"
-                              />
-                              <div className="px-2 py-1 text-[0.75rem] font-medium leading-[1.35] truncate bg-white dark:bg-[#16181C]">
-                                {preset.label}
+                      ) : (
+                        <label className="rounded-xl border border-dashed border-[#E7E5DF] dark:border-white/15 bg-white/60 dark:bg-[#16181C]/60 px-4 py-4 flex items-center justify-between gap-3 cursor-pointer hover:border-[#315BDB]/60 studio-transition">
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="w-10 h-10 rounded-lg bg-[#315BDB]/10 text-[#315BDB] dark:text-[#7D9CF4] flex items-center justify-center shrink-0">
+                              <ImagePlus className="w-4 h-4" />
+                            </div>
+                            <div className="min-w-0">
+                              <div className="text-[0.875rem] font-medium text-[#24262B] dark:text-[#F6F3ED]">
+                                Upload your own cover image
                               </div>
-                            </button>
-                          );
-                        })}
-                      </div>
+                              <div className="text-[0.75rem] text-[#5B5F68] dark:text-[#9397A1]">
+                                Optional &middot; PNG, JPG, or WEBP up to 10 MB
+                              </div>
+                            </div>
+                          </div>
+                          <span className="text-[0.8125rem] font-semibold text-[#315BDB] dark:text-[#7D9CF4] whitespace-nowrap shrink-0">
+                            Choose file
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp"
+                            onChange={(e) => void handleCoverUpload(e)}
+                            className="sr-only"
+                          />
+                        </label>
+                      )}
                     </div>
 
                     <div className="sm:col-span-2 space-y-1.5">

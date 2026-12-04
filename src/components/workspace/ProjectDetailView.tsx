@@ -55,7 +55,6 @@ import {
   getStatusIcon,
 } from '../ui';
 import {
-  CURATED_COVER_PRESETS,
   computeProjectProgress,
   formatDateShort,
   formatRelativeTime,
@@ -670,37 +669,44 @@ export function ProjectDetailView({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-[0.75rem] font-medium leading-[1.35]">
                 <span>Cover Image</span>
-                <label className="cursor-pointer text-[#315BDB] dark:text-[#7D9CF4] hover:underline">
-                  Upload new (up to 10 MB)
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    onChange={(e) => void handleCoverUpload(e)}
-                    className="sr-only"
-                  />
-                </label>
-              </div>
-              <div className="flex items-center gap-2">
-                {CURATED_COVER_PRESETS.map((preset) => (
-                  <button
-                    key={preset.url}
-                    type="button"
-                    onClick={() => setCoverImageUrl(preset.url)}
-                    className={`w-12 h-9 rounded border overflow-hidden ${
-                      coverImageUrl === preset.url
-                        ? 'border-[#315BDB] ring-2 ring-[#315BDB]/35'
-                        : 'border-[#E7E5DF] dark:border-white/15 opacity-70'
-                    }`}
-                  >
-                    <img
-                      src={preset.url}
-                      alt={preset.label}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
+                <div className="flex items-center gap-3">
+                  {coverImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setCoverImageUrl('')}
+                      className="text-[#5B5F68] dark:text-[#9397A1] hover:underline"
+                    >
+                      Remove cover
+                    </button>
+                  )}
+                  <label className="cursor-pointer text-[#315BDB] dark:text-[#7D9CF4] hover:underline">
+                    Upload new (up to 10 MB)
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp"
+                      onChange={(e) => void handleCoverUpload(e)}
+                      className="sr-only"
                     />
-                  </button>
-                ))}
+                  </label>
+                </div>
               </div>
+              {coverImageUrl ? (
+                <div className="flex items-center gap-3 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED] dark:bg-[#16181C] p-2">
+                  <img
+                    src={coverImageUrl}
+                    alt="Project cover preview"
+                    referrerPolicy="no-referrer"
+                    className="w-16 h-10 rounded object-cover shrink-0"
+                  />
+                  <span className="text-[0.8125rem] text-[#5B5F68] dark:text-[#C5C8CE] truncate">
+                    Custom project cover attached
+                  </span>
+                </div>
+              ) : (
+                <div className="rounded-[10px] border border-dashed border-[#E7E5DF] dark:border-white/15 bg-[#F6F3ED]/60 dark:bg-[#16181C]/60 px-3.5 py-2.5 text-[0.8125rem] text-[#5B5F68] dark:text-[#9397A1]">
+                  No cover image set.
+                </div>
+              )}
             </div>
 
             <div className="sm:col-span-2 space-y-1.5">

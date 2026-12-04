@@ -209,6 +209,9 @@ export async function hydrateClientDeliverables(
     clientUserId?: string | null;
     guestAccessId?: string | null;
     guestExpiresAt?: string | null;
+    fallbackFileIds?: string[];
+    includeProjectFilesIfUnconfigured?: boolean;
+    defaultFallbackVisibility?: 'downloadable' | 'preview_only';
   }
 ): Promise<{
   deliverables: Array<Record<string, unknown>>;
@@ -223,12 +226,56 @@ export async function hydrateClientDeliverables(
     paymentVerified: boolean;
   };
 }> {
-  const { data: visRows } = await client
+  const { data: allVisRows } = await client
     .from('project_client_visible_files')
     .select('file_id, visibility_status, created_at')
     .eq('project_id', projectId)
-    .in('visibility_status', ['preview_only', 'downloadable'])
     .order('created_at', { ascending: false });
+
+  const hiddenSet = new Set<string>();
+  const visMap = new Map<string, string>();
+  const fileIdOrder: string[] = [];
+
+  for (const row of allVisRows ?? []) {
+    const fid = String(row.file_id);
+    const vis = String(row.visibility_status);
+    if (vis === 'hidden') {
+      hiddenSet.add(fid);
+    } else if (vis === 'preview_only' || vis === 'downloadable') {
+      if (!visMap.has(fid)) {
+        visMap.set(fid, vis);
+        fileIdOrder.push(fid);
+      }
+    }
+  }
+
+  const fallbackVisibility = options?.defaultFallbackVisibility ?? 'downloadable';
+  for (const rawId of options?.fallbackFileIds ?? []) {
+    const fid = String(rawId || '').trim();
+    if (!fid || hiddenSet.has(fid) || visMap.has(fid)) continue;
+    visMap.set(fid, fallbackVisibility);
+    fileIdOrder.push(fid);
+  }
+
+  const hasExplicitConfig = (allVisRows ?? []).length > 0;
+  if (!hasExplicitConfig && options?.includeProjectFilesIfUnconfigured) {
+    const { data: allProjectFiles } = await client
+      .from('project_files')
+      .select('id')
+      .eq('project_id', projectId)
+      .eq('storage_status', 'stored')
+      .is('deleted_at', null)
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false });
+
+    for (const pf of allProjectFiles ?? []) {
+      const fid = String(pf.id);
+      if (!hiddenSet.has(fid) && !visMap.has(fid)) {
+        visMap.set(fid, fallbackVisibility);
+        fileIdOrder.push(fid);
+      }
+    }
+  }
 
   let workspaceId = options?.workspaceId ?? '';
   if (!workspaceId) {
@@ -240,7 +287,7 @@ export async function hydrateClientDeliverables(
     workspaceId = String(pRow?.workspace_id || '');
   }
 
-  if (!visRows || visRows.length === 0) {
+  if (fileIdOrder.length === 0) {
     const emptyCtx = workspaceId
       ? await loadProjectDownloadContext(client, projectId, workspaceId, [])
       : null;
@@ -261,8 +308,7 @@ export async function hydrateClientDeliverables(
     };
   }
 
-  const fileIds = visRows.map((r) => String(r.file_id));
-  const visMap = new Map(visRows.map((r) => [String(r.file_id), String(r.visibility_status)]));
+  const fileIds = fileIdOrder;
 
   const [{ data: files }, { data: derivatives }, deliveryCtx] = await Promise.all([
     client
@@ -1124,6 +1170,13 @@ export function createClientPortalRouter({
       if (error || !created) {
         res.status(500).json({ error: error?.message || 'Failed to generate guest link.' });
         return;
+      }
+
+      if (!accessCtx.project.is_published) {
+        await client
+          .from('projects')
+          .update({ is_published: true, published_at: new Date().toISOString() })
+          .eq('id', projectId);
       }
 
       const guestUrl = `${resolveAppOrigin(req)}/guest/${rawToken}`;
@@ -2412,6 +2465,24 @@ export function createClientPortalRouter({
       return;
     }
 
+    const { data: projectRow } = await admin
+      .from('projects')
+      .select('id, status, is_published')
+      .eq('id', inv.project_id)
+      .maybeSingle();
+
+    if (!projectRow || projectRow.status === 'archived') {
+      res.status(404).json({ error: 'This project is no longer available.' });
+      return;
+    }
+
+    if (!projectRow.is_published) {
+      await admin
+        .from('projects')
+        .update({ is_published: true })
+        .eq('id', inv.project_id);
+    }
+
     const guestRawToken = generateSecureTokenHex();
     const guestTokenHash = hashTokenSha256(guestRawToken);
     const guestLabel = inv.recipient_name
@@ -2609,6 +2680,8 @@ export function createClientPortalRouter({
       clientUserId: null,
       guestAccessId: String(guest.id),
       guestExpiresAt: (guest.expires_at as string | null) ?? null,
+      includeProjectFilesIfUnconfigured: true,
+      defaultFallbackVisibility: 'downloadable',
     });
 
     await admin.from('client_access_logs').insert({

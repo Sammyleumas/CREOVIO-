@@ -1192,6 +1192,37 @@ export function createWebsiteRouter({
           notes: typeof req.body?.notes === 'string' ? req.body.notes.trim().slice(0, 240) : null,
           published_at: nowIso,
         }),
+        (async () => {
+          // Ensure published website media (without existing explicit visibility rules) is listed for client/public download
+          try {
+            const approvedMediaIds = (mediaRows ?? [])
+              .filter((m) => m.is_public_approved !== false && typeof m.file_id === 'string')
+              .map((m) => String(m.file_id));
+            if (approvedMediaIds.length > 0) {
+              const { data: existingVis } = await client
+                .from('project_client_visible_files')
+                .select('file_id')
+                .eq('project_id', projectId);
+              const existingSet = new Set((existingVis ?? []).map((r) => String(r.file_id)));
+              const toSeed = Array.from(new Set(approvedMediaIds))
+                .filter((fid) => !existingSet.has(fid))
+                .map((fid) => ({
+                  project_id: projectId,
+                  workspace_id: accessCtx.workspace.id,
+                  file_id: fid,
+                  visibility_status: 'downloadable',
+                  updated_by: req.authUser!.id,
+                }));
+              if (toSeed.length > 0) {
+                await client
+                  .from('project_client_visible_files')
+                  .upsert(toSeed, { onConflict: 'project_id,file_id' });
+              }
+            }
+          } catch {
+            // Best-effort sync; public endpoint also reads website media links safely
+          }
+        })(),
       ]);
 
       const { data: logs } = await client
@@ -1342,10 +1373,17 @@ export function createWebsiteRouter({
       : null;
     const ogFile = ogMatch?.file as { preview_url?: string | null } | undefined;
 
+    const approvedSnapshotFileIds = mediaLinks
+      .filter((m) => m.is_public_approved !== false && typeof m.file_id === 'string')
+      .map((m) => String(m.file_id));
+
     const deliverablesBundle = site.project_id
       ? await hydrateClientDeliverables(reader, String(site.project_id), {
           workspaceId: String(site.workspace_id || ''),
           clientUserId: null,
+          fallbackFileIds: approvedSnapshotFileIds,
+          includeProjectFilesIfUnconfigured: true,
+          defaultFallbackVisibility: 'downloadable',
         }).catch(() => ({
           deliverables: [],
           deliverySummary: {
