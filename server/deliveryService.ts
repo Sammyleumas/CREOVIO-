@@ -435,7 +435,7 @@ export async function loadOrInitializeProjectDownloadSettings(
 
   const defaultMode = legacy
     ? normalizeLegacyPolicyMode(legacy.policy_mode)
-    : 'approval_required';
+    : 'always_available';
   const flags = deriveModeFlags(defaultMode);
 
   const fallbackRecord: ProjectDownloadSettingsRecord = {

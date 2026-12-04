@@ -78,7 +78,7 @@ export function WorkspaceSettingsView({
     workspace?.default_project_settings?.default_revision_limit ?? 3
   );
   const [defaultDownloadMode, setDefaultDownloadMode] = useState<DownloadPermissionModeSetting>(
-    workspace?.default_project_settings?.default_download_permission_mode || 'approval_required'
+    workspace?.default_project_settings?.default_download_permission_mode || 'free'
   );
   const [defaultTemplateCategory, setDefaultTemplateCategory] = useState<TemplateCategory>(
     workspace?.default_project_settings?.default_template_category || 'photography'

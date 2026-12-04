@@ -1257,7 +1257,7 @@ export function createDeliveryRouter({
     const projectId = String(guest.project_id);
     const workspaceId = String(guest.workspace_id);
 
-    const [{ data: project }, { data: website }, { data: visRows }] = await Promise.all([
+    const [{ data: project }, { data: website }, { data: visRows }, { data: storedFiles }] = await Promise.all([
       admin
         .from('projects')
         .select('id, title, status, is_published')
@@ -1271,23 +1271,45 @@ export function createDeliveryRouter({
       admin
         .from('project_client_visible_files')
         .select('file_id, visibility_status')
+        .eq('project_id', projectId),
+      admin
+        .from('project_files')
+        .select('id')
         .eq('project_id', projectId)
-        .in('visibility_status', ['preview_only', 'downloadable']),
+        .eq('storage_status', 'stored')
+        .is('deleted_at', null),
     ]);
 
-    const published = Boolean(project?.is_published) || website?.website_status === 'published';
-    if (!project || project.status === 'archived' || !published) {
-      res.status(403).json({ error: 'Project is unpublished.' });
+    const explicitlyUnpublished = website?.website_status === 'unpublished' && !project?.is_published;
+    if (!project || project.status === 'archived' || explicitlyUnpublished) {
+      res.status(403).json({ error: 'Project is unavailable.' });
       return;
+    }
+
+    const hiddenSet = new Set(
+      (visRows ?? [])
+        .filter((r) => String(r.visibility_status) === 'hidden')
+        .map((r) => String(r.file_id))
+    );
+    const visibleIdsSet = new Set<string>(
+      (visRows ?? [])
+        .filter((r) => ['preview_only', 'downloadable'].includes(String(r.visibility_status)))
+        .map((r) => String(r.file_id))
+    );
+    for (const sf of storedFiles ?? []) {
+      const fid = String(sf.id);
+      if (!hiddenSet.has(fid)) {
+        visibleIdsSet.add(fid);
+      }
     }
 
     const requestedIds = Array.isArray(req.body?.fileIds)
       ? req.body.fileIds.filter((id: unknown): id is string => typeof id === 'string' && UUID_RE.test(id))
       : [];
-    const visibleIds = (visRows ?? []).map((r) => String(r.file_id));
+    const visibleIds = Array.from(visibleIdsSet);
     const targetIds =
       requestedIds.length > 0
-        ? Array.from(new Set<string>(requestedIds)).filter((id) => visibleIds.includes(id))
+        ? Array.from(new Set<string>(requestedIds)).filter((id) => visibleIdsSet.has(id))
         : visibleIds;
 
     if (targetIds.length === 0) {
@@ -1353,7 +1375,7 @@ export function createDeliveryRouter({
           storage_key: (f.storage_key as string | null) ?? null,
           deleted_at: (f.deleted_at as string | null) ?? null,
         },
-        visibilityStatus: ctx.visibilityMap.get(fid) ?? null,
+        visibilityStatus: ctx.visibilityMap.get(fid) ?? 'downloadable',
         projectSettings: ctx.projectSettings,
         fileSettings: ctx.fileSettingsMap.get(fid) ?? null,
         approval,

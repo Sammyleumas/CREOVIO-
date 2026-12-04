@@ -5,11 +5,14 @@ import {
   ArrowLeft,
   BarChart3,
   Calendar,
+  Check,
   Copy,
   Edit3,
+  ExternalLink,
   FileText,
   Globe,
   Layers,
+  Link2,
   RotateCcw,
   Save,
   Shield,
@@ -38,6 +41,11 @@ import {
   updateProject,
 } from '../../lib/workspaceApi';
 import { fetchProjectTeam, saveProjectTeam } from '../../lib/phase8Api';
+import { createProjectGuestLink } from '../../lib/clientPortalApi';
+import {
+  fetchProjectDeliverySettings,
+  updateProjectDeliverySettings,
+} from '../../lib/deliveryApi';
 import { processProfileOrLogoFile } from '../../lib/imageUploadHelper';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { ProjectFilesManager } from './ProjectFilesManager';
@@ -124,6 +132,11 @@ export function ProjectDetailView({
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+  const [shareBusy, setShareBusy] = useState(false);
+  const [quickShareUrl, setQuickShareUrl] = useState<string | null>(null);
+  const [quickShareCopied, setQuickShareCopied] = useState(false);
+  const [quickShareDownloadsLocked, setQuickShareDownloadsLocked] = useState(false);
+  const [unlockingDownloads, setUnlockingDownloads] = useState(false);
 
   // Edit form fields
   const [title, setTitle] = useState('');
@@ -162,6 +175,9 @@ export function ProjectDetailView({
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setQuickShareUrl(null);
+    setQuickShareCopied(false);
+    setQuickShareDownloadsLocked(false);
     Promise.all([
       fetchProjectDetail(accessToken, projectId),
       fetchProjectTeam(accessToken, projectId),
@@ -272,6 +288,88 @@ export function ProjectDetailView({
       onDuplicated(res.project);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleQuickShareLink = async () => {
+    if (!project) return;
+    setShareBusy(true);
+    setErrorMsg(null);
+    setInfoMsg(null);
+    try {
+      const [linkRes, deliveryRes] = await Promise.all([
+        createProjectGuestLink(accessToken, project.id, {
+          label: `${project.title} — Client Deliverables`,
+          expiresInDays: null,
+          requireEmailVerification: false,
+        }),
+        fetchProjectDeliverySettings(accessToken, project.id),
+      ]);
+
+      if (linkRes.error || !linkRes.data?.guestUrl) {
+        setErrorMsg(linkRes.error || 'Could not generate shareable client link.');
+        return;
+      }
+
+      const generatedUrl = linkRes.data.guestUrl;
+      setQuickShareUrl(generatedUrl);
+
+      const ps = deliveryRes.data?.projectSettings;
+      const locked = Boolean(
+        ps &&
+          (!ps.downloads_enabled ||
+            ps.default_permission_mode === 'disabled' ||
+            (ps.approval_required && !ps.payment_required))
+      );
+      setQuickShareDownloadsLocked(locked);
+
+      try {
+        await navigator.clipboard.writeText(generatedUrl);
+        setQuickShareCopied(true);
+        setTimeout(() => setQuickShareCopied(false), 2500);
+        setInfoMsg('Client deliverables link generated and copied to clipboard.');
+      } catch {
+        setInfoMsg('Client deliverables link generated.');
+      }
+    } finally {
+      setShareBusy(false);
+    }
+  };
+
+  const handleCopyQuickShareUrl = async () => {
+    if (!quickShareUrl) return;
+    try {
+      await navigator.clipboard.writeText(quickShareUrl);
+      setQuickShareCopied(true);
+      setTimeout(() => setQuickShareCopied(false), 2500);
+    } catch {
+      setErrorMsg('Clipboard access denied. Select and copy the link manually.');
+    }
+  };
+
+  const handleUnlockQuickShareDownloads = async () => {
+    if (!project) return;
+    setUnlockingDownloads(true);
+    setErrorMsg(null);
+    try {
+      const res = await updateProjectDeliverySettings(accessToken, project.id, {
+        downloadsEnabled: true,
+        defaultPermissionMode: 'always_available',
+        approvalRequired: false,
+        paymentRequired: false,
+        zipDownloadEnabled: true,
+        defaultExpiration: null,
+        deliveryInstructions: project.terms || null,
+        syncVisibleFiles: true,
+      });
+      if (res.error) {
+        setErrorMsg(res.error);
+        return;
+      }
+      setQuickShareDownloadsLocked(false);
+      setInfoMsg('Direct downloads enabled for all stored deliverables on this link.');
+    } finally {
+      setUnlockingDownloads(false);
     }
   };
 
@@ -435,6 +533,17 @@ export function ProjectDetailView({
           <Button
             variant="primary"
             size="sm"
+            disabled={busy || shareBusy}
+            loading={shareBusy}
+            icon={<Link2 className="w-3.5 h-3.5" />}
+            onClick={() => void handleQuickShareLink()}
+          >
+            {shareBusy ? 'Creating Link...' : 'Share Client Link'}
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy}
             icon={<Globe className="w-3.5 h-3.5" />}
             onClick={() => setBuilderOpen(true)}
@@ -509,6 +618,61 @@ export function ProjectDetailView({
 
       {errorMsg && <NotificationBanner tone="error" message={errorMsg} onDismiss={() => setErrorMsg(null)} />}
       {infoMsg && <NotificationBanner tone="success" message={infoMsg} onDismiss={() => setInfoMsg(null)} />}
+
+      {quickShareUrl && (
+        <div className="rounded-2xl border border-[#B8CAEE] dark:border-[#315BDB]/40 bg-[#DCE5F8]/40 dark:bg-[#315BDB]/15 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <div className="text-[0.8125rem] font-semibold leading-[1.4] text-[#1D3E9E] dark:text-[#B8CBFF]">
+              Client Deliverables Share Link Ready (No Sign-In Required)
+            </div>
+            <div className="text-[0.75rem] font-medium leading-[1.4] break-all text-[#24262B] dark:text-[#F6F3ED] bg-white/85 dark:bg-[#16181C]/85 border border-[#E7E5DF] dark:border-white/10 rounded-[10px] px-3 py-1.5">
+              {quickShareUrl}
+            </div>
+            {quickShareDownloadsLocked && (
+              <p className="text-[0.75rem] font-medium text-[#7F301B] dark:text-[#FAD2C5] pt-0.5">
+                Direct downloads are currently gated by this project&apos;s delivery rules. Unlock them so clients can download files right away.
+              </p>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {quickShareDownloadsLocked && (
+              <Button
+                variant="primary"
+                size="sm"
+                loading={unlockingDownloads}
+                onClick={() => void handleUnlockQuickShareDownloads()}
+              >
+                {unlockingDownloads ? 'Unlocking...' : 'Enable Direct Downloads'}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              icon={quickShareCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+              onClick={() => void handleCopyQuickShareUrl()}
+            >
+              {quickShareCopied ? 'Copied' : 'Copy Link'}
+            </Button>
+            <a
+              href={quickShareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-[10px] border border-[#E7E5DF] dark:border-white/15 bg-white dark:bg-[#1E2025] px-3 py-1.5 text-[0.75rem] font-semibold leading-[1.35] text-[#24262B] dark:text-[#F6F3ED] hover:bg-[#F6F3ED] dark:hover:bg-white/10 studio-transition min-h-[34px]"
+            >
+              <ExternalLink className="w-3.5 h-3.5" />
+              <span>Open Link</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => setQuickShareUrl(null)}
+              aria-label="Dismiss share link banner"
+              className="p-1.5 rounded-[8px] text-[#5B5F68] dark:text-[#9397A1] hover:bg-white/60 dark:hover:bg-white/10"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Edit Mode Form */}
       {editing ? (

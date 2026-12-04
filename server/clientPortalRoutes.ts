@@ -257,8 +257,7 @@ export async function hydrateClientDeliverables(
     fileIdOrder.push(fid);
   }
 
-  const hasExplicitConfig = (allVisRows ?? []).length > 0;
-  if (!hasExplicitConfig && options?.includeProjectFilesIfUnconfigured) {
+  if (options?.includeProjectFilesIfUnconfigured) {
     const { data: allProjectFiles } = await client
       .from('project_files')
       .select('id')
@@ -697,7 +696,7 @@ export function createClientPortalRouter({
           file_category: f.file_category,
           sha256_checksum: f.sha256_checksum,
           created_at: f.created_at,
-          visibility_status: visMap.get(String(f.id)) || 'hidden',
+          visibility_status: visMap.get(String(f.id)) || 'downloadable',
         })),
         accessLogs: logRows ?? [],
       });
@@ -1173,7 +1172,8 @@ export function createClientPortalRouter({
       }
 
       if (!accessCtx.project.is_published) {
-        await client
+        const privileged = getSupabaseAdmin() ?? client;
+        await privileged
           .from('projects')
           .update({ is_published: true, published_at: new Date().toISOString() })
           .eq('id', projectId);
@@ -2578,7 +2578,7 @@ export function createClientPortalRouter({
       return;
     }
 
-    const [{ data: project }, { data: studio }, website] = await Promise.all([
+    const [{ data: project }, { data: studio }, website, { data: websiteStatusRow }] = await Promise.all([
       admin
         .from('projects')
         .select(
@@ -2592,6 +2592,11 @@ export function createClientPortalRouter({
         .eq('id', guest.workspace_id)
         .maybeSingle(),
       loadPublishedWebsitePayload(admin, String(guest.project_id)),
+      admin
+        .from('project_websites')
+        .select('website_status')
+        .eq('project_id', guest.project_id)
+        .maybeSingle(),
     ]);
 
     if (!project || !studio || project.status === 'archived') {
@@ -2599,12 +2604,12 @@ export function createClientPortalRouter({
       return;
     }
 
-    // Security requirement: Block unpublished or unauthorized projects from guest access
-    const isProjectPublished = Boolean(project.is_published) || Boolean(website);
-    if (!isProjectPublished) {
+    // Block explicitly unpublished websites unless project itself is marked published
+    const explicitlyUnpublished = websiteStatusRow?.website_status === 'unpublished' && !project.is_published;
+    if (explicitlyUnpublished) {
       res.status(403).json({
         status: 'unpublished',
-        error: 'This project has not been published for external guest viewing yet.',
+        error: 'This project has been taken offline by the studio.',
       });
       return;
     }
@@ -2766,7 +2771,7 @@ export function createClientPortalRouter({
       }
     }
 
-    const [{ data: project }, { data: website }, { data: file }] = await Promise.all([
+    const [{ data: project }, { data: website }, { data: file }, { data: visRow }] = await Promise.all([
       admin
         .from('projects')
         .select('id, workspace_id, status, is_published')
@@ -2785,16 +2790,27 @@ export function createClientPortalRouter({
         .eq('storage_status', 'stored')
         .is('deleted_at', null)
         .maybeSingle(),
+      admin
+        .from('project_client_visible_files')
+        .select('visibility_status')
+        .eq('project_id', guest.project_id)
+        .eq('file_id', fileId)
+        .maybeSingle(),
     ]);
 
-    const published = Boolean(project?.is_published) || website?.website_status === 'published';
-    if (!project || project.status === 'archived' || !published) {
-      res.status(403).json({ error: 'Project is unpublished.' });
+    const explicitlyUnpublished = website?.website_status === 'unpublished' && !project?.is_published;
+    if (!project || project.status === 'archived' || explicitlyUnpublished) {
+      res.status(403).json({ error: 'Project is unavailable.' });
       return;
     }
 
     if (!file || !file.storage_key) {
       res.status(404).json({ error: 'Original deliverable not found.' });
+      return;
+    }
+
+    if (visRow?.visibility_status === 'hidden') {
+      res.status(404).json({ error: 'This deliverable is hidden from client access.' });
       return;
     }
 
@@ -2805,6 +2821,7 @@ export function createClientPortalRouter({
       clientUserId: null,
       guestAccessId: String(guest.id),
       guestExpiresAt: (guest.expires_at as string | null) ?? null,
+      fallbackVisibility: 'downloadable',
       requesterLabel: `Guest (${String(guest.label || 'Guest Link')})`,
       ipHash: hashIpAddress(req.ip),
       userAgentSummary: String(req.headers['user-agent'] || '').slice(0, 180),

@@ -1108,6 +1108,56 @@ export function createStorageRouter({ getSupabaseForRequest, requireSupabaseUser
           const usage = await reconcileWorkspaceStorageUsage(admin, workspaceId);
           const actorName = await resolveActorName(admin, req.authUser.id, req.authUser.email);
 
+          // Automatically make newly uploaded project deliverables visible & downloadable for clients unless explicitly hidden
+          const { data: existingVisRow } = await admin
+            .from('project_client_visible_files')
+            .select('id')
+            .eq('project_id', projectId)
+            .eq('file_id', completedFile.id)
+            .maybeSingle();
+
+          if (!existingVisRow) {
+            await admin
+              .from('project_client_visible_files')
+              .upsert(
+                {
+                  project_id: projectId,
+                  workspace_id: workspaceId,
+                  file_id: completedFile.id,
+                  visibility_status: 'downloadable',
+                  added_by: req.authUser.id,
+                },
+                { onConflict: 'project_id,file_id' }
+              )
+              .then(() => undefined, () => undefined);
+          }
+
+          // Ensure unconfigured projects have immediate download settings initialized
+          const { data: existingSettings } = await admin
+            .from('project_download_settings')
+            .select('project_id')
+            .eq('project_id', projectId)
+            .maybeSingle();
+
+          if (!existingSettings) {
+            await admin
+              .from('project_download_settings')
+              .upsert(
+                {
+                  project_id: projectId,
+                  workspace_id: workspaceId,
+                  downloads_enabled: true,
+                  default_permission_mode: 'always_available',
+                  approval_required: false,
+                  payment_required: false,
+                  zip_download_enabled: true,
+                  updated_by: req.authUser.id,
+                },
+                { onConflict: 'project_id' }
+              )
+              .then(() => undefined, () => undefined);
+          }
+
           await admin.from('project_activity').insert({
             project_id: projectId,
             workspace_id: workspaceId,

@@ -1193,25 +1193,37 @@ export function createWebsiteRouter({
           published_at: nowIso,
         }),
         (async () => {
-          // Ensure published website media (without existing explicit visibility rules) is listed for client/public download
+          // Ensure published website media & stored project deliverables (without explicit visibility rules) are downloadable
           try {
             const approvedMediaIds = (mediaRows ?? [])
               .filter((m) => m.is_public_approved !== false && typeof m.file_id === 'string')
               .map((m) => String(m.file_id));
-            if (approvedMediaIds.length > 0) {
+            const { data: storedProjectFiles } = await client
+              .from('project_files')
+              .select('id')
+              .eq('project_id', projectId)
+              .eq('storage_status', 'stored')
+              .is('deleted_at', null);
+            const allCandidateIds = Array.from(
+              new Set([
+                ...approvedMediaIds,
+                ...(storedProjectFiles ?? []).map((f) => String(f.id)),
+              ])
+            );
+            if (allCandidateIds.length > 0) {
               const { data: existingVis } = await client
                 .from('project_client_visible_files')
                 .select('file_id')
                 .eq('project_id', projectId);
               const existingSet = new Set((existingVis ?? []).map((r) => String(r.file_id)));
-              const toSeed = Array.from(new Set(approvedMediaIds))
+              const toSeed = allCandidateIds
                 .filter((fid) => !existingSet.has(fid))
                 .map((fid) => ({
                   project_id: projectId,
                   workspace_id: accessCtx.workspace.id,
                   file_id: fid,
                   visibility_status: 'downloadable',
-                  updated_by: req.authUser!.id,
+                  added_by: req.authUser!.id,
                 }));
               if (toSeed.length > 0) {
                 await client
@@ -1338,6 +1350,18 @@ export function createWebsiteRouter({
       return;
     }
 
+    if (site.project_id) {
+      const { data: projectRow } = await reader
+        .from('projects')
+        .select('status')
+        .eq('id', site.project_id)
+        .maybeSingle();
+      if (projectRow?.status === 'archived') {
+        res.status(404).json({ error: 'Project website is unavailable.' });
+        return;
+      }
+    }
+
     const snap = site.published_snapshot as Record<string, unknown>;
     const mediaLinks = Array.isArray(snap.media_links)
       ? (snap.media_links as Array<Record<string, unknown>>)
@@ -1384,14 +1408,17 @@ export function createWebsiteRouter({
           fallbackFileIds: approvedSnapshotFileIds,
           includeProjectFilesIfUnconfigured: true,
           defaultFallbackVisibility: 'downloadable',
-        }).catch(() => ({
-          deliverables: [],
-          deliverySummary: {
-            zipDownloadEnabled: false,
-            defaultExpiration: null,
-            deliveryInstructions: null,
-          },
-        }))
+        }).catch((hydrationErr) => {
+          console.error('[websiteRoutes] Failed to hydrate public website deliverables:', hydrationErr);
+          return {
+            deliverables: [],
+            deliverySummary: {
+              zipDownloadEnabled: false,
+              defaultExpiration: null,
+              deliveryInstructions: null,
+            },
+          };
+        })
       : {
           deliverables: [],
           deliverySummary: {

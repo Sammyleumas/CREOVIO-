@@ -1111,7 +1111,7 @@ export async function createApiApp() {
             String(defaultProjectSettings.default_download_permission_mode)
           )
             ? defaultProjectSettings.default_download_permission_mode
-            : currentDps.default_download_permission_mode || 'approval_required',
+            : currentDps.default_download_permission_mode || 'free',
           default_template_category: ALLOWED_CATEGORIES.has(defaultProjectSettings.default_template_category)
             ? defaultProjectSettings.default_template_category
             : currentDps.default_template_category || 'photography',
@@ -1311,7 +1311,7 @@ export async function createApiApp() {
       : 'private';
     const defaultRev =
       typeof defaults.default_revision_limit === 'number' ? defaults.default_revision_limit : 3;
-    const defaultDlMode = String(defaults.default_download_permission_mode || 'approval_required');
+    const defaultDlMode = String(defaults.default_download_permission_mode || 'free');
 
     const safeCategory: TemplateCategory = ALLOWED_CATEGORIES.has(template_category)
       ? template_category
@@ -2640,7 +2640,7 @@ export async function createApiApp() {
         return;
       }
 
-      const [{ data: project }, { data: file }, { count: visConfigCount }] = await Promise.all([
+      const [{ data: project }, { data: file }, { data: fileVisRow }] = await Promise.all([
         admin
           .from('projects')
           .select('id, workspace_id, status')
@@ -2656,8 +2656,10 @@ export async function createApiApp() {
           .maybeSingle(),
         admin
           .from('project_client_visible_files')
-          .select('id', { count: 'exact', head: true })
-          .eq('project_id', target.projectId),
+          .select('visibility_status')
+          .eq('project_id', target.projectId)
+          .eq('file_id', fileId)
+          .maybeSingle(),
       ]);
 
       if (!project || project.status === 'archived') {
@@ -2668,10 +2670,10 @@ export async function createApiApp() {
         res.status(404).json({ error: 'Original deliverable file not found.' });
         return;
       }
-
-      const allowFallback =
-        (visConfigCount ?? 0) === 0 ||
-        (target.source === 'website' && target.approvedWebsiteFileIds.includes(fileId));
+      if (fileVisRow?.visibility_status === 'hidden') {
+        res.status(404).json({ error: 'This deliverable is hidden from client access.' });
+        return;
+      }
 
       const authz = await authorizeAndSignSingleDownload(admin, {
         projectId: target.projectId,
@@ -2680,7 +2682,7 @@ export async function createApiApp() {
         clientUserId: null,
         guestAccessId: null,
         guestExpiresAt: target.guestExpiresAt,
-        fallbackVisibility: allowFallback ? 'downloadable' : null,
+        fallbackVisibility: 'downloadable',
         requesterLabel: `Public Link (${slug})`,
         ipHash: hashIpAddress(req.ip),
         userAgentSummary: String(req.headers['user-agent'] || '').slice(0, 180),
@@ -2770,20 +2772,18 @@ export async function createApiApp() {
         }
       }
 
-      if ((allVisRows ?? []).length === 0) {
-        const { data: unconfiguredFiles } = await admin
-          .from('project_files')
-          .select('id')
-          .eq('project_id', target.projectId)
-          .eq('storage_status', 'stored')
-          .is('deleted_at', null);
+      const { data: unconfiguredFiles } = await admin
+        .from('project_files')
+        .select('id')
+        .eq('project_id', target.projectId)
+        .eq('storage_status', 'stored')
+        .is('deleted_at', null);
 
-        for (const pf of unconfiguredFiles ?? []) {
-          const fid = String(pf.id);
-          if (!hiddenSet.has(fid) && !visibleIdSet.has(fid)) {
-            visibleIdSet.add(fid);
-            fallbackVisibilityMap.set(fid, 'downloadable');
-          }
+      for (const pf of unconfiguredFiles ?? []) {
+        const fid = String(pf.id);
+        if (!hiddenSet.has(fid) && !visibleIdSet.has(fid)) {
+          visibleIdSet.add(fid);
+          fallbackVisibilityMap.set(fid, 'downloadable');
         }
       }
 
