@@ -1755,7 +1755,7 @@ export async function createApiApp() {
     await admin.from('download_policies').upsert(
       {
         project_id: duplicated.id,
-        policy_mode: 'after_approval',
+        policy_mode: 'always_open',
         updated_by: req.authUser.id,
       },
       { onConflict: 'project_id' }
@@ -2518,6 +2518,119 @@ export async function createApiApp() {
             return;
           }
         }
+
+        const { data: website } = await admin
+          .from('project_websites')
+          .select('id, project_id, workspace_id, slug, website_title, website_description, website_status')
+          .eq('slug', slug)
+          .neq('website_status', 'unpublished')
+          .maybeSingle();
+
+        if (website?.project_id) {
+          const { data: project } = await admin
+            .from('projects')
+            .select('*, workspaces(studio_name, profession, contact_email, primary_color, accent_color)')
+            .eq('id', website.project_id)
+            .maybeSingle();
+
+          if (project && project.status !== 'archived') {
+            const [
+              { data: files },
+              { data: policy },
+              { data: pdSettings },
+              { data: visRows },
+              deliverablesBundle,
+            ] = await Promise.all([
+              admin
+                .from('project_files')
+                .select('*')
+                .eq('project_id', project.id)
+                .eq('storage_status', 'stored')
+                .is('deleted_at', null)
+                .order('sort_order', { ascending: true }),
+              admin
+                .from('download_policies')
+                .select('*')
+                .eq('project_id', project.id)
+                .maybeSingle(),
+              admin
+                .from('project_download_settings')
+                .select('*')
+                .eq('project_id', project.id)
+                .maybeSingle(),
+              admin
+                .from('project_client_visible_files')
+                .select('file_id, visibility_status')
+                .eq('project_id', project.id),
+              hydrateClientDeliverables(admin, String(project.id), {
+                workspaceId: String(project.workspace_id),
+                clientUserId: null,
+                includeProjectFilesIfUnconfigured: true,
+                defaultFallbackVisibility: 'downloadable',
+              }),
+            ]);
+
+            const hiddenIds = new Set(
+              (visRows ?? [])
+                .filter((r) => r.visibility_status === 'hidden')
+                .map((r) => String(r.file_id))
+            );
+            const visibleFiles = (files ?? []).filter((f) => !hiddenIds.has(String(f.id)));
+
+            const effectiveAllowAll = pdSettings
+              ? Boolean(pdSettings.downloads_enabled) && pdSettings.default_permission_mode !== 'disabled'
+              : (policy?.allow_all_downloads ?? true);
+            const effectiveZip = pdSettings
+              ? Boolean(pdSettings.downloads_enabled && pdSettings.zip_download_enabled)
+              : (policy?.allow_zip_download ?? true);
+            const effectiveReqApproval = pdSettings
+              ? Boolean(pdSettings.approval_required)
+              : (policy?.require_client_approval ?? false);
+            const effectiveReqPayment = pdSettings
+              ? Boolean(pdSettings.payment_required)
+              : (policy?.require_verified_payment ?? false);
+
+            res.json({
+              slug,
+              requiresPasscode: false,
+              allowGuestComments: false,
+              studio: {
+                name: project.workspaces?.studio_name || 'Creative Studio',
+                professionLabel: project.workspaces?.profession || 'Creative Project',
+                contactEmail: project.workspaces?.contact_email || '',
+                primaryColor: project.workspaces?.primary_color || '#171918',
+                accentColor: project.workspaces?.accent_color || '#B7D96C',
+              },
+              project: {
+                id: project.id,
+                title: website.website_title || project.title,
+                description: website.website_description || project.description,
+                template_category: project.template_category,
+                status: project.status,
+                cover_image_url: project.cover_image_url || '',
+                revision_limit: project.revision_limit,
+                revisions_used: project.revisions_used,
+                client_name: 'Client Guest',
+              },
+              downloadPolicy: {
+                policy_mode: pdSettings
+                  ? toLegacyPolicyMode(pdSettings.default_permission_mode)
+                  : (policy?.policy_mode || 'always_open'),
+                allow_all_downloads: effectiveAllowAll,
+                allow_zip_download: effectiveZip,
+                require_client_approval: effectiveReqApproval,
+                require_verified_payment: effectiveReqPayment,
+                is_approved: project.status === 'approved' || project.status === 'completed',
+                is_paid: false,
+              },
+              files: visibleFiles,
+              deliverables: deliverablesBundle.deliverables,
+              deliverySummary: deliverablesBundle.deliverySummary,
+              feedback: [],
+            });
+            return;
+          }
+        }
       } catch {
         // DB share lookup failed
       }
@@ -2592,7 +2705,7 @@ export async function createApiApp() {
       .from('project_websites')
       .select('project_id, workspace_id, website_status, published_snapshot')
       .eq('slug', slug)
-      .eq('website_status', 'published')
+      .neq('website_status', 'unpublished')
       .maybeSingle();
 
     if (website?.project_id) {

@@ -1322,7 +1322,7 @@ export function createWebsiteRouter({
     }
   );
 
-  // 11. Public Published Website Renderer Endpoint (Strictly blocks drafts & unpublished websites!)
+  // 11. Public Presentation Website Renderer Endpoint (Strictly blocks explicitly unpublished websites & archived projects)
   router.get('/public/websites/:slug', async (req, res) => {
     const slugCheck = validateSlug(req.params.slug);
     if (slugCheck.error) {
@@ -1339,35 +1339,89 @@ export function createWebsiteRouter({
     const { data: site, error } = await reader
       .from('project_websites')
       .select(
-        'id, project_id, workspace_id, slug, template_type, website_title, website_description, website_status, theme_settings, layout_settings, seo_settings, brand_profile, published_snapshot, published_at, last_published_at, publication_version'
+        'id, project_id, workspace_id, slug, template_type, website_title, website_description, website_status, theme_settings, layout_settings, seo_settings, brand_profile, published_snapshot, published_at, last_published_at, publication_version, updated_at'
       )
       .eq('slug', slugCheck.slug!)
-      .eq('website_status', 'published')
+      .neq('website_status', 'unpublished')
       .maybeSingle();
 
-    if (error || !site || !site.published_snapshot) {
+    if (error || !site) {
       res.status(404).json({ error: 'Project website not found or currently unpublished.' });
       return;
     }
 
-    if (site.project_id) {
-      const { data: projectRow } = await reader
-        .from('projects')
-        .select('status')
-        .eq('id', site.project_id)
-        .maybeSingle();
-      if (projectRow?.status === 'archived') {
-        res.status(404).json({ error: 'Project website is unavailable.' });
-        return;
-      }
+    const { data: projectRow } = site.project_id
+      ? await reader
+          .from('projects')
+          .select('id, title, description, cover_image_url, status')
+          .eq('id', site.project_id)
+          .maybeSingle()
+      : { data: null };
+
+    if (projectRow?.status === 'archived') {
+      res.status(404).json({ error: 'Project website is unavailable.' });
+      return;
     }
 
-    const snap = site.published_snapshot as Record<string, unknown>;
+    let snap =
+      site.published_snapshot && typeof site.published_snapshot === 'object'
+        ? (site.published_snapshot as Record<string, unknown>)
+        : null;
+
+    if (!snap) {
+      const [{ data: liveSections }, { data: liveMedia }, { data: workspaceRow }] =
+        await Promise.all([
+          reader
+            .from('website_sections')
+            .select('*')
+            .eq('website_id', site.id)
+            .order('sort_order', { ascending: true }),
+          reader
+            .from('website_media')
+            .select('*')
+            .eq('website_id', site.id)
+            .order('sort_order', { ascending: true }),
+          site.workspace_id
+            ? reader
+                .from('workspaces')
+                .select('studio_name, logo_url, contact_email, website_url')
+                .eq('id', site.workspace_id)
+                .maybeSingle()
+            : Promise.resolve({ data: null }),
+        ]);
+
+      snap = {
+        slug: site.slug,
+        template_type: site.template_type,
+        website_title: site.website_title || projectRow?.title || 'Project Deliverables',
+        website_description: site.website_description || projectRow?.description || '',
+        theme_settings: site.theme_settings,
+        layout_settings: site.layout_settings,
+        seo_settings: site.seo_settings,
+        brand_profile: site.brand_profile,
+        studio: {
+          name: workspaceRow?.studio_name || 'CREOVIO Studio',
+          logo_url: workspaceRow?.logo_url ?? null,
+          contact_email: workspaceRow?.contact_email ?? null,
+          website_url: workspaceRow?.website_url ?? null,
+        },
+        project: {
+          id: projectRow?.id ?? site.project_id,
+          title: projectRow?.title ?? site.website_title,
+          description: projectRow?.description ?? site.website_description,
+          cover_image_url: projectRow?.cover_image_url ?? null,
+          status: projectRow?.status ?? null,
+        },
+        sections: (liveSections ?? []).filter((s) => s.is_visible !== false),
+        media_links: (liveMedia ?? []).filter((m) => m.is_public_approved !== false),
+      };
+    }
+
     const mediaLinks = Array.isArray(snap.media_links)
       ? (snap.media_links as Array<Record<string, unknown>>)
       : [];
 
-    // Mint short-lived signed preview URLs strictly for explicitly approved media inside published_snapshot
+    // Mint short-lived signed preview URLs strictly for explicitly approved media inside snapshot
     const signedMedia = await hydrateWebsiteMedia(reader, mediaLinks);
 
     // Track public project website view non-blockingly (deduplicated per visitor hash + hour)
@@ -1428,6 +1482,11 @@ export function createWebsiteRouter({
           },
         };
 
+    const snapProject =
+      snap.project && typeof snap.project === 'object'
+        ? (snap.project as Record<string, unknown>)
+        : null;
+
     res.json({
       slug: site.slug,
       template_type: snap.template_type || site.template_type,
@@ -1440,10 +1499,18 @@ export function createWebsiteRouter({
         socialImageUrl: ogFile?.preview_url || null,
       },
       brand_profile: snap.brand_profile || site.brand_profile,
-      published_at: site.last_published_at || site.published_at,
+      published_at: site.last_published_at || site.published_at || site.updated_at,
       publication_version: site.publication_version,
       studio: snap.studio || { name: 'CREOVIO Studio', logo_url: null, contact_email: null, website_url: null },
-      project: snap.project || { title: site.website_title, description: site.website_description, cover_image_url: null },
+      project: {
+        ...(snapProject || {
+          title: site.website_title,
+          description: site.website_description,
+          cover_image_url: null,
+        }),
+        id: snapProject?.id ?? projectRow?.id ?? site.project_id,
+        status: snapProject?.status ?? projectRow?.status ?? null,
+      },
       sections: Array.isArray(snap.sections) ? snap.sections : [],
       media: signedMedia,
       deliverables: deliverablesBundle.deliverables,

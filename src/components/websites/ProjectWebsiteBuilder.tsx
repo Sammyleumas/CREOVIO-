@@ -1370,14 +1370,14 @@ export function ProjectWebsiteBuilder({
                       {copiedPublicUrl ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                       <span>{copiedPublicUrl ? 'Copied' : 'Copy Link'}</span>
                     </button>
-                    {isPublished && (
+                    {website.website_status !== 'unpublished' && (
                       <a
                         href={`/p/${slug}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1.5 rounded-lg bg-[#315BDB] px-3 py-1.5 text-[0.875rem] font-semibold leading-[1.2] text-white hover:bg-[#274BB8] whitespace-nowrap"
                       >
-                        <span>Open Live</span>
+                        <span>{isPublished ? 'Open Live' : 'Open Link'}</span>
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
                     )}

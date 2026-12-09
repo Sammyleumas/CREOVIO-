@@ -130,6 +130,8 @@ export function GuestProjectPage({ slug }: GuestProjectPageProps) {
       return {
         projectTitle: publishedSite.website_title || publishedSite.project.title,
         projectDescription: publishedSite.website_description || publishedSite.project.description || '',
+        projectId: publishedSite.project.id,
+        projectStatus: (publishedSite.project.status as ProjectStatus | undefined) ?? undefined,
         studioName: publishedSite.brand_profile?.studioName || publishedSite.studio.name,
         deliverables: publishedSite.deliverables ?? [],
         deliverySummary: publishedSite.deliverySummary,

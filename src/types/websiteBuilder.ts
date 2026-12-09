@@ -201,6 +201,8 @@ export interface PublicWebsitePayload {
     website_url: string | null;
   };
   project: {
+    id?: string;
+    status?: string | null;
     title: string;
     description: string;
     client_name: string | null;
