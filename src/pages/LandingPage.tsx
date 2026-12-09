@@ -365,20 +365,20 @@ export function LandingPage({ onNavigate, onOpenSetupGuide, isAuthenticated }: L
                   const Icon = step.icon;
                   return (
                     <OsmoPlayfulCard key={step.num} index={idx}>
-                      <div className="group creovio-workflow-card relative h-full creovio-glass rounded-[16px] p-6 sm:p-7 flex flex-col justify-between gap-6 osmo-transition">
+                      <div className="creovio-workflow-card relative h-full creovio-glass rounded-[16px] p-6 sm:p-7 flex flex-col justify-between gap-6">
                         <div className="flex items-center justify-between">
-                          <span className="osmo-eyebrow text-[var(--osmo-text-dim)] group-hover:text-white osmo-transition tabular-nums">
+                          <span className="creovio-workflow-step osmo-eyebrow text-[var(--osmo-text-dim)] tabular-nums">
                             {step.num}
                           </span>
-                          <span className="w-9 h-9 rounded-[4px] bg-[#315BDB]/12 dark:bg-[#4D74EA]/20 text-[var(--osmo-accent)] group-hover:bg-white/20 group-hover:text-white osmo-transition flex items-center justify-center">
+                          <span className="creovio-workflow-icon w-9 h-9 rounded-[4px] bg-[#315BDB]/12 dark:bg-[#4D74EA]/20 text-[var(--osmo-accent)] flex items-center justify-center">
                             <Icon className="w-4 h-4" />
                           </span>
                         </div>
                         <div className="space-y-2.5">
-                          <h3 className={`${OSMO_TYPOGRAPHY.cardHeading} group-hover:text-white osmo-transition`}>
+                          <h3 className={`creovio-workflow-title ${OSMO_TYPOGRAPHY.cardHeading}`}>
                             {step.title}
                           </h3>
-                          <p className="font-osmo-sans text-[0.9375rem] leading-[1.5] text-[var(--osmo-text-muted)] group-hover:text-white osmo-transition">
+                          <p className="creovio-workflow-body font-osmo-sans text-[0.9375rem] leading-[1.5] text-[var(--osmo-text-muted)]">
                             {step.body}
                           </p>
                         </div>

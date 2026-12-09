@@ -253,10 +253,41 @@ html.dark .creovio-glass {
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
+.creovio-workflow-card {
+  transition:
+    background-color 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.creovio-workflow-card .creovio-workflow-step,
+.creovio-workflow-card .creovio-workflow-icon,
+.creovio-workflow-card .creovio-workflow-title,
+.creovio-workflow-card .creovio-workflow-body {
+  transition:
+    color 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .creovio-workflow-card:hover,
 html.dark .creovio-workflow-card:hover {
   background-color: var(--osmo-accent);
   border-color: var(--osmo-accent);
+  color: #ffffff;
+  box-shadow: 0 18px 40px rgba(49, 91, 219, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.creovio-workflow-card:hover .creovio-workflow-step,
+.creovio-workflow-card:hover .creovio-workflow-title,
+.creovio-workflow-card:hover .creovio-workflow-body {
+  color: #ffffff;
+}
+
+.creovio-workflow-card:hover .creovio-workflow-icon {
+  background-color: rgba(255, 255, 255, 0.2);
   color: #ffffff;
 }
 
@@ -405,7 +436,12 @@ html.dark .creovio-glass-subtle {
     scroll-behavior: auto;
   }
   .studio-transition,
-  .osmo-transition {
+  .osmo-transition,
+  .creovio-workflow-card,
+  .creovio-workflow-card .creovio-workflow-step,
+  .creovio-workflow-card .creovio-workflow-icon,
+  .creovio-workflow-card .creovio-workflow-title,
+  .creovio-workflow-card .creovio-workflow-body {
     transition-duration: 0ms;
   }
   .animate-osmo-orbit,
