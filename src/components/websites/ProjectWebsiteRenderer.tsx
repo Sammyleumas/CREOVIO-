@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Archive, ArrowDown, Download, Loader2 } from 'lucide-react';
 import type { PublicWebsitePayload } from '../../types/websiteBuilder';
 import { downloadPublicProjectZip } from '../../lib/websiteApi';
+import { useClientProofing } from '../../hooks/useClientProofing';
 import { ClientDeliverablesLibrary } from '../client/ClientDeliverablesLibrary';
 import { getDeliverableEffectiveStatus } from '../client/DeliverablesTemplateDecks';
 import { PhotographyTemplate } from './templates/PhotographyTemplate';
@@ -23,6 +24,12 @@ export function ProjectWebsiteRenderer({
 }: ProjectWebsiteRendererProps) {
   const [quickZipBusy, setQuickZipBusy] = useState(false);
   const [quickZipError, setQuickZipError] = useState<string | null>(null);
+
+  const proofing = useClientProofing({
+    mode: 'slug',
+    identifier: payload.slug,
+    active: !isPreview && Boolean(payload.slug),
+  });
 
   const renderTemplate = () => {
     switch (payload.template_type) {
@@ -157,6 +164,7 @@ export function ProjectWebsiteRenderer({
             <ClientDeliverablesLibrary
               deliverables={deliverables}
               deliverySummary={payload.deliverySummary}
+              proofing={proofing}
               onDownloadOriginal={async (file) => {
                 try {
                   const res = await fetch(

@@ -9,6 +9,7 @@ import {
 } from '../lib/clientPortalApi';
 import { downloadGuestSelectedZip } from '../lib/deliveryApi';
 import { trackAnalyticsEvent } from '../lib/phase8Api';
+import { useClientProofing } from '../hooks/useClientProofing';
 import { ClientDeliverablesLibrary } from '../components/client/ClientDeliverablesLibrary';
 import {
   formatDateShort,
@@ -40,6 +41,13 @@ export function TokenGuestAccessPage({ token }: TokenGuestAccessPageProps) {
   const [passwordInput, setPasswordInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
   const trackedGuestRef = useRef<string | null>(null);
+
+  const proofing = useClientProofing({
+    mode: 'guest_token',
+    identifier: token,
+    secret: guestSessionToken || null,
+    active: payload?.status === 'ok',
+  });
 
   const verify = useCallback(
     async (factors?: { password?: string; email?: string; guestSessionToken?: string }) => {
@@ -253,6 +261,7 @@ export function TokenGuestAccessPage({ token }: TokenGuestAccessPageProps) {
         <ClientDeliverablesLibrary
           deliverables={deliverables}
           deliverySummary={payload.deliverySummary}
+          proofing={proofing}
           onTrackPreview={(file) => {
             void trackAnalyticsEvent({
               projectId: project.id,

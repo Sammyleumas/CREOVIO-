@@ -101,7 +101,7 @@ export function registerGuestSessionProofValidator(
   sharedGuestProofValidator = fn;
 }
 
-function checkGuestProof(proof: string, accessId: string, tokenHash: string): boolean {
+export function checkGuestProof(proof: string, accessId: string, tokenHash: string): boolean {
   if (sharedGuestProofValidator) {
     return sharedGuestProofValidator(proof, accessId, tokenHash);
   }

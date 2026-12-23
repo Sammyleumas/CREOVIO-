@@ -31,6 +31,7 @@ import { createTeamRouter } from './server/teamRoutes.ts';
 import { createNotificationRouter } from './server/notificationRoutes.ts';
 import { createBillingRouter } from './server/billingRoutes.ts';
 import { createAdminRouter } from './server/adminRoutes.ts';
+import { createProofingRouter } from './server/proofingRoutes.ts';
 import { checkWorkspaceProjectQuota } from './server/billingService.ts';
 import {
   authorizeAndSignSingleDownload,
@@ -2331,6 +2332,16 @@ export async function createApiApp() {
   app.use(
     '/api',
     createAdminRouter({
+      getSupabaseForRequest,
+      getSupabaseAdmin,
+      requireSupabaseUser,
+    })
+  );
+
+  // Client Favorites & Proofing Selects
+  app.use(
+    '/api',
+    createProofingRouter({
       getSupabaseForRequest,
       getSupabaseAdmin,
       requireSupabaseUser,

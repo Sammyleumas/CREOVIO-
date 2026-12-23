@@ -24,6 +24,7 @@ import {
   FolderPlus,
   Grid,
   HardDrive,
+  Heart,
   History,
   Image as ImageIcon,
   Layers,
@@ -68,6 +69,12 @@ import {
   DEFAULT_UPLOAD_CONCURRENCY,
   executeQueuedFileUpload,
 } from '../../lib/fileUploadEngine';
+import {
+  downloadCreatorProofingZip,
+  downloadProofingCsv,
+  fetchCreatorProofingSummary,
+} from '../../lib/proofingApi';
+import type { CreatorProofingSummary } from '../../types/proofing';
 import { ConfirmDialog } from '../common/ConfirmDialog';
 import { Button, NotificationBanner } from '../ui';
 import { formatBytes, formatDateShort, formatRelativeTime } from './helpers';
@@ -193,6 +200,25 @@ export function ProjectFilesManager({
   const [sortBy, setSortBy] = useState<SortOption>('newest');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list');
   const [latestOnly, setLatestOnly] = useState(true);
+  const [selectsOnly, setSelectsOnly] = useState(false);
+  const [proofingSummary, setProofingSummary] = useState<CreatorProofingSummary | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    void fetchCreatorProofingSummary(accessToken, projectId).then((res) => {
+      if (mounted && res.ok && res.data && !res.data.migrationRequired) {
+        setProofingSummary(res.data);
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [accessToken, projectId]);
+
+  const shortlistedFileIdSet = useMemo(
+    () => new Set(proofingSummary?.selectedFileIds ?? []),
+    [proofingSummary?.selectedFileIds]
+  );
 
   // Folder Creation / Rename / Delete
   const [newFolderOpen, setNewFolderOpen] = useState(false);
@@ -388,16 +414,19 @@ export function ProjectFilesManager({
       (f) => f.storage_status === 'stored' || f.storage_status === 'verifying'
     );
     const folderScoped = storedOnly.filter((f) => {
-      if (searchQuery.trim()) return true; // Global search across project folders
+      if (searchQuery.trim() || selectsOnly) return true; // Global search/selects across folders
       return (f.folder_id ?? null) === currentFolderId;
     });
     const versionScoped = latestOnly
       ? folderScoped.filter((f) => f.is_latest_version)
       : folderScoped;
+    const selectsScoped = selectsOnly
+      ? versionScoped.filter((f) => shortlistedFileIdSet.has(f.id))
+      : versionScoped;
     const catScoped =
       categoryFilter === 'all'
-        ? versionScoped
-        : versionScoped.filter((f) => f.file_category === categoryFilter);
+        ? selectsScoped
+        : selectsScoped.filter((f) => f.file_category === categoryFilter);
     const searched = searchQuery.trim()
       ? catScoped.filter((f) => {
           const q = searchQuery.trim().toLowerCase();
@@ -415,7 +444,7 @@ export function ProjectFilesManager({
       if (sortBy === 'type') return a.file_extension.localeCompare(b.file_extension);
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-  }, [files, searchQuery, currentFolderId, latestOnly, categoryFilter, sortBy]);
+  }, [files, searchQuery, selectsOnly, shortlistedFileIdSet, currentFolderId, latestOnly, categoryFilter, sortBy]);
 
   const handleCreateFolder = async () => {
     if (!newFolderName.trim()) return;
@@ -993,6 +1022,75 @@ export function ProjectFilesManager({
             </select>
           </div>
         </div>
+
+        {proofingSummary && proofingSummary.totalSelectedCount > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E7E5DF]/70 dark:border-white/10">
+            <button
+              type="button"
+              onClick={() => setSelectsOnly((prev) => !prev)}
+              aria-pressed={selectsOnly}
+              className={`inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg border text-[0.8125rem] font-semibold tabular-nums studio-transition ${
+                selectsOnly
+                  ? 'bg-[#C94A5A] border-[#C94A5A] text-white'
+                  : 'border-[#E7E5DF] dark:border-white/15 text-[#24262B] dark:text-[#F6F3ED] hover:border-[#C94A5A]/50'
+              }`}
+            >
+              <Heart className={`w-3.5 h-3.5 ${selectsOnly ? 'fill-current' : 'text-[#C94A5A]'}`} />
+              <span>Client Selects Only ({proofingSummary.totalSelectedCount})</span>
+            </button>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={async () => {
+                  const text = proofingSummary.selectedFiles.map((f) => f.filename).join(', ');
+                  try {
+                    await navigator.clipboard.writeText(text);
+                    setInfoMsg(`Copied ${proofingSummary.selectedFiles.length} shortlisted filenames.`);
+                  } catch {
+                    setErrorMsg('Clipboard access denied. Export CSV instead.');
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg border border-[#E7E5DF] dark:border-white/15 text-[0.75rem] font-semibold text-[#24262B] dark:text-[#F6F3ED] hover:bg-[#F6F3ED] dark:hover:bg-white/5"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy Filenames</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const rows = proofingSummary.selectedFiles.flatMap((file) =>
+                    file.sessions.map((s) => ({
+                      filename: file.filename,
+                      clientLabel:
+                        s.clientLabel || (s.shareSource === 'guest_token' ? 'Guest Link' : 'Public Link'),
+                      status: s.status === 'submitted' ? 'Submitted' : 'In Progress',
+                      shareSource: s.shareSource === 'guest_token' ? 'Guest Link' : 'Share Link',
+                      note: s.note || '',
+                      selectedAt: s.selectedAt,
+                    }))
+                  );
+                  downloadProofingCsv(projectTitle, rows);
+                }}
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg border border-[#E7E5DF] dark:border-white/15 text-[0.75rem] font-semibold text-[#24262B] dark:text-[#F6F3ED] hover:bg-[#F6F3ED] dark:hover:bg-white/5"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>CSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  const res = await downloadCreatorProofingZip(accessToken, projectId);
+                  if (!res.ok) setErrorMsg(res.error || 'Could not download selects ZIP.');
+                }}
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3 rounded-lg bg-[#24262B] dark:bg-[#315BDB] text-white text-[0.75rem] font-semibold hover:opacity-90"
+              >
+                <FileArchive className="w-3.5 h-3.5" />
+                <span>Selects ZIP</span>
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Subfolders Grid */}

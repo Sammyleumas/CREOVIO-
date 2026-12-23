@@ -1117,6 +1117,7 @@ export function ProjectDetailView({
           ) : detailTab === 'client_access' ? (
             <ProjectClientAccessPanel
               projectId={project.id}
+              projectTitle={project.title}
               accessToken={accessToken}
               clients={clients}
               onOpenWebsiteBuilder={() => setBuilderOpen(true)}

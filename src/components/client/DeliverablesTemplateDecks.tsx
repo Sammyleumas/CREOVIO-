@@ -11,6 +11,7 @@ import {
   File,
   FileText,
   Film,
+  Heart,
   Image as ImageIcon,
   Lock,
   Play,
@@ -455,6 +456,10 @@ export function ClientDeliverableFannedDeck({
   zipEnabled,
   selectedIds,
   onToggleSelect,
+  favoriteIds,
+  favoriteBusyFileId,
+  favoriteDisabled,
+  onToggleFavorite,
   onPreview,
   onDownload,
 }: {
@@ -465,6 +470,10 @@ export function ClientDeliverableFannedDeck({
   zipEnabled: boolean;
   selectedIds: string[];
   onToggleSelect?: (fileId: string) => void;
+  favoriteIds?: Set<string>;
+  favoriteBusyFileId?: string | null;
+  favoriteDisabled?: boolean;
+  onToggleFavorite?: (fileId: string) => void;
   onPreview: (file: ClientDeliverableItem) => void;
   onDownload: (file: ClientDeliverableItem) => void;
 }) {
@@ -622,6 +631,32 @@ export function ClientDeliverableFannedDeck({
                     {isChecked && <Check className="w-3.5 h-3.5" />}
                   </label>
                 )}
+                {onToggleFavorite && (
+                  <button
+                    type="button"
+                    disabled={favoriteDisabled || favoriteBusyFileId === file.id}
+                    aria-pressed={favoriteIds?.has(file.id) ?? false}
+                    aria-label={
+                      favoriteIds?.has(file.id)
+                        ? `Remove ${file.display_name} from favorites`
+                        : `Add ${file.display_name} to favorites`
+                    }
+                    title={favoriteIds?.has(file.id) ? 'Favorited' : 'Save to favorites'}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleFavorite(file.id);
+                    }}
+                    className={`absolute top-2.5 right-2.5 z-20 min-w-[40px] min-h-[40px] rounded-full flex items-center justify-center border transition-[transform,opacity,background-color,color] duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#315BDB] ${
+                      favoriteIds?.has(file.id)
+                        ? 'bg-[#C94A5A] border-[#C94A5A] text-white'
+                        : 'bg-black/60 border-white/25 text-white hover:bg-black/80'
+                    } ${favoriteDisabled ? 'opacity-60 cursor-not-allowed' : ''}`}
+                  >
+                    <Heart
+                      className={`w-4 h-4 ${favoriteIds?.has(file.id) ? 'fill-current' : ''}`}
+                    />
+                  </button>
+                )}
                 {isVideo && (
                   <span className="absolute bottom-3 right-3 z-20 w-8 h-8 rounded-full bg-black/75 text-white flex items-center justify-center border border-white/20">
                     <Play className="w-3.5 h-3.5 ml-0.5" />
@@ -683,6 +718,28 @@ export function ClientDeliverableFannedDeck({
             <div className="rounded-2xl overflow-hidden bg-white text-[#24262B] border border-white/80 shadow-xl">
               <div className="relative h-[220px] bg-[#14161A]">
                 <AdaptiveDeliverableVisual file={activeFile} />
+                {onToggleFavorite && (
+                  <button
+                    type="button"
+                    disabled={favoriteDisabled || favoriteBusyFileId === activeFile.id}
+                    aria-pressed={favoriteIds?.has(activeFile.id) ?? false}
+                    aria-label={
+                      favoriteIds?.has(activeFile.id)
+                        ? `Remove ${activeFile.display_name} from favorites`
+                        : `Add ${activeFile.display_name} to favorites`
+                    }
+                    onClick={() => onToggleFavorite(activeFile.id)}
+                    className={`absolute top-3 right-3 z-20 min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center border transition-[transform,opacity,background-color,color] duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#315BDB] ${
+                      favoriteIds?.has(activeFile.id)
+                        ? 'bg-[#C94A5A] border-[#C94A5A] text-white'
+                        : 'bg-black/60 border-white/25 text-white hover:bg-black/80'
+                    } ${favoriteDisabled ? 'opacity-60 cursor-not-allowed' : ''}`}
+                  >
+                    <Heart
+                      className={`w-4 h-4 ${favoriteIds?.has(activeFile.id) ? 'fill-current' : ''}`}
+                    />
+                  </button>
+                )}
               </div>
               <div className="p-4 space-y-3">
                 <div>
@@ -760,6 +817,10 @@ export function ClientDeliverablePerspectiveStack({
   activeIndex,
   onChangeIndex,
   busyFileId,
+  favoriteIds,
+  favoriteBusyFileId,
+  favoriteDisabled,
+  onToggleFavorite,
   onPreview,
   onDownload,
 }: {
@@ -767,6 +828,10 @@ export function ClientDeliverablePerspectiveStack({
   activeIndex: number;
   onChangeIndex: (index: number) => void;
   busyFileId: string | null;
+  favoriteIds?: Set<string>;
+  favoriteBusyFileId?: string | null;
+  favoriteDisabled?: boolean;
+  onToggleFavorite?: (fileId: string) => void;
   onPreview: (file: ClientDeliverableItem) => void;
   onDownload: (file: ClientDeliverableItem) => void;
 }) {
@@ -826,12 +891,30 @@ export function ClientDeliverablePerspectiveStack({
             <p className="text-[0.75rem] text-white/65 truncate">{activeFile.original_filename}</p>
 
             <div className="flex flex-wrap items-center gap-2 pt-2">
+              {onToggleFavorite && (
+                <button
+                  type="button"
+                  disabled={favoriteDisabled || favoriteBusyFileId === activeFile.id}
+                  aria-pressed={favoriteIds?.has(activeFile.id) ?? false}
+                  onClick={() => onToggleFavorite(activeFile.id)}
+                  className={`inline-flex items-center gap-1.5 min-h-[40px] rounded-lg border px-3 py-2 text-[0.8125rem] font-semibold transition-[transform,opacity,background-color,color] duration-150 active:scale-95 focus-visible:outline-2 focus-visible:outline-[#315BDB] ${
+                    favoriteIds?.has(activeFile.id)
+                      ? 'bg-[#C94A5A] border-[#C94A5A] text-white'
+                      : 'border-white/20 text-white hover:bg-white/10'
+                  } ${favoriteDisabled ? 'opacity-60 cursor-not-allowed' : ''}`}
+                >
+                  <Heart
+                    className={`w-3.5 h-3.5 ${favoriteIds?.has(activeFile.id) ? 'fill-current' : ''}`}
+                  />
+                  <span>{favoriteIds?.has(activeFile.id) ? 'Favorited' : 'Favorite'}</span>
+                </button>
+              )}
               {canPreview && (
                 <button
                   type="button"
                   disabled={isBusy}
                   onClick={() => onPreview(activeFile)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/20 px-3 py-2 text-[0.8125rem] font-semibold text-white hover:bg-white/10 studio-transition"
+                  className="inline-flex items-center gap-1.5 min-h-[40px] rounded-lg border border-white/20 px-3 py-2 text-[0.8125rem] font-semibold text-white hover:bg-white/10 studio-transition"
                 >
                   <Eye className="w-3.5 h-3.5" />
                   <span>Preview</span>

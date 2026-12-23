@@ -8,6 +8,7 @@ import type {
 import type { PublicWebsitePayload } from '../types/websiteBuilder';
 import { downloadPublicProjectZip, fetchPublicPublishedWebsite } from '../lib/websiteApi';
 import { trackAnalyticsEvent } from '../lib/phase8Api';
+import { useClientProofing } from '../hooks/useClientProofing';
 import { useAuth } from '../context/AuthContext';
 import type { AppRoute } from '../components/layout/Navbar';
 import { ClientDeliverablesLibrary } from '../components/client/ClientDeliverablesLibrary';
@@ -40,6 +41,14 @@ export function GuestProjectPage({ slug }: GuestProjectPageProps) {
   const [passcodeAttempted, setPasscodeAttempted] = useState(false);
 
   const trackedSlugRef = useRef<string | null>(null);
+
+  const proofingActive = Boolean(publishedSite || (data && !data.requiresPasscode));
+  const proofing = useClientProofing({
+    mode: 'slug',
+    identifier: slug,
+    secret: activePasscode || null,
+    active: proofingActive,
+  });
 
   useEffect(() => {
     let mounted = true;
@@ -290,6 +299,7 @@ export function GuestProjectPage({ slug }: GuestProjectPageProps) {
         <ClientDeliverablesLibrary
           deliverables={resolvedView.deliverables}
           deliverySummary={resolvedView.deliverySummary}
+          proofing={proofing}
           onTrackPreview={(file) => {
             void trackAnalyticsEvent({
               slug,

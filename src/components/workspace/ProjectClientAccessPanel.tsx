@@ -34,11 +34,13 @@ import {
   updateProjectClientInfo,
 } from '../../lib/clientPortalApi';
 import { ConfirmDialog } from '../common/ConfirmDialog';
+import { ProjectProofingPanel } from './ProjectProofingPanel';
 import { Button, NotificationBanner, StatusIndicator } from '../ui';
 import { formatDateShort, formatRelativeTime } from './helpers';
 
 interface ProjectClientAccessPanelProps {
   projectId: string;
+  projectTitle?: string;
   accessToken: string;
   clients: ClientRecord[];
   onOpenWebsiteBuilder?: () => void;
@@ -53,6 +55,7 @@ function formatBytes(bytes: number): string {
 
 export function ProjectClientAccessPanel({
   projectId,
+  projectTitle,
   accessToken,
   clients,
   onOpenWebsiteBuilder,
@@ -984,6 +987,12 @@ export function ProjectClientAccessPanel({
           )}
         </div>
       </div>
+
+      <ProjectProofingPanel
+        projectId={projectId}
+        projectTitle={projectTitle || bundle?.project.title || 'project'}
+        accessToken={accessToken}
+      />
 
       <ConfirmDialog
         isOpen={Boolean(revokeAccessTarget)}
